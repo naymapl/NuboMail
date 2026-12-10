@@ -2,6 +2,7 @@ import SwiftUI
 import MailflareCore
 
 struct SidebarView: View {
+	@State private var settingsHover = false
 	@Environment(MailStore.self) private var store
 	@Environment(AppUpdater.self) private var updater
 	@State private var switcherOpen = false
@@ -564,11 +565,13 @@ private func actionRow(_ icon: AppIcon, _ title: String, action: @escaping () ->
 					}
 					// Centered over the Compose button below.
 					.frame(maxWidth: .infinity)
-					.foregroundStyle(Color.secondary)
+					.foregroundStyle(settingsHover ? Color.primary : Color.secondary)
+					.animation(.easeOut(duration: 0.18), value: settingsHover)
 					.padding(.vertical, 6)
 					.contentShape(Rectangle())
 				}
 				.buttonStyle(.plain)
+				.onHover { settingsHover = $0 }
 				.help("Ustawienia (⌘,)")
 				composeButton
 			}
