@@ -571,10 +571,6 @@ private func actionRow(_ icon: AppIcon, _ title: String, action: @escaping () ->
 				.help("Ustawienia (⌘,)")
 				composeButton
 			}
-			HStack(spacing: 6) {
-				Text("\(store.displayBrandName) v\(MailStore.appVersion)").font(Typography.meta.weight(.medium)).foregroundStyle(.tertiary).lineLimit(1)
-				Spacer(minLength: 0)
-			}
 		}
 		.frame(maxWidth: .infinity, alignment: .leading)
 		.padding(.horizontal, Self.gutter * 2).padding(.top, 8).padding(.bottom, 12)

@@ -155,7 +155,14 @@ struct ContentView: View {
 		.overlay(alignment: .topLeading) { if let menu = store.overlayMenu { OverlayMenuHost(menu: menu) } }
 		// An empty toolbar keeps the unified titlebar band, which centres the traffic lights on
 		// `titlebarRowCenter`; everything in the band is drawn by this view.
-		.toolbar { ToolbarItem(placement: .navigation) { Color.clear.frame(width: 1, height: 1) } }
+		.toolbar {
+			if #available(macOS 26.0, *) {
+				// Without this macOS 26 draws a glass backing behind the empty item: a thin line beside the traffic lights.
+				ToolbarItem(placement: .navigation) { Color.clear.frame(width: 1, height: 1) }.sharedBackgroundVisibility(.hidden)
+			} else {
+				ToolbarItem(placement: .navigation) { Color.clear.frame(width: 1, height: 1) }
+			}
+		}
 		.toolbarBackground(.hidden, for: .windowToolbar)
 		.overlay { if let session = store.imageEditor { ImageEditorView(session: session) { store.imageEditor = nil }.id(session.id).transition(.opacity) } }
 		.sheet(item: $store.compose) { draft in ComposeView(draft: draft) }
@@ -487,7 +494,7 @@ struct ContentView: View {
 	private func hiddenShortcut(_ action: HeaderAction, message: MessageSummary) -> some View {
 		let button = Button("") { perform(action, on: message) }
 		switch action {
-		case .reply: button.keyboardShortcut("r")
+		case .reply: button.keyboardShortcut("r", modifiers: [.command, .option])
 		case .replyAll: button.keyboardShortcut("r", modifiers: [.command, .shift])
 		case .forward: button.keyboardShortcut("f", modifiers: [.command, .shift])
 		case .archive: button.keyboardShortcut("a", modifiers: [.command, .control])
@@ -514,8 +521,8 @@ struct ContentView: View {
 			if let message {
 				if !isDraft {
 					if shown.contains(.reply) {
-						TitlebarIconButton(icon: .reply, help: "Odpowiedz (⌘R)") { store.reply(to: message.id, all: false) }
-							.keyboardShortcut("r")
+						TitlebarIconButton(icon: .reply, help: "Odpowiedz (⌥⌘R)") { store.reply(to: message.id, all: false) }
+							.keyboardShortcut("r", modifiers: [.command, .option])
 					}
 					if shown.contains(.replyAll) {
 						TitlebarIconButton(icon: .replyAll, help: "Odpowiedz wszystkim (⇧⌘R)") { store.reply(to: message.id, all: true) }

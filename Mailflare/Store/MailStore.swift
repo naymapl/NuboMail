@@ -852,6 +852,17 @@ final class MailStore {
 		}
 	}
 
+	/// ⌘R: fetches new mail now, a full sync of the account in view and a quick one of every other
+	/// account, whatever the poll interval says.
+	func checkMailNow() {
+		guard phase == .ready else { return }
+		let current = account?.id
+		for other in accountList where other.id != current { lastPolled[other.id] = nil }
+		if let current { lastPolled[current] = Date() }
+		sync()
+		pollAll()
+	}
+
 	/// Back to the sign-in screen without discarding anything cached: signing in again to the
 	/// same account replaces its key and the saved mail is still there.
 	private func endSession(_ notice: String) {

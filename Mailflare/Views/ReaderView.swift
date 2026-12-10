@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 import WebKit
 import MailflareCore
 
@@ -106,15 +107,15 @@ private struct MessageDetail: View {
 
 				if store.detail == nil { bodySkeleton }
 				if let body = store.detail {
+					if !body.attachments.isEmpty {
+						AttachmentStrip(attachments: body.attachments)
+						Divider().overlay(AppTheme.cardStroke)
+					}
 					if body.hasRemoteContent && !allowsRemote {
 						remoteContentNotice
 					}
 					MessageWebView(html: body.html, mode: mode(for: body.html), allowsRemote: allowsRemote, contentHeight: $webHeight)
 						.frame(height: max(webHeight, 40))
-					if !body.attachments.isEmpty {
-						Divider().overlay(AppTheme.cardStroke)
-						AttachmentStrip(attachments: body.attachments)
-					}
 				}
 				conversationRows(earlier: false)
 				// Replies sent from the reply box slide in at the end, like the rest of the conversation.
@@ -300,12 +301,12 @@ private struct ConversationRow: View {
 			.buttonStyle(.plain)
 			if isOpen {
 				if let detail {
+					if !detail.attachments.isEmpty { AttachmentStrip(attachments: detail.attachments) }
 					if detail.hasRemoteContent && !allowsRemote {
 						Text("Zawartość zdalna jest zablokowana.").font(Typography.notice).foregroundStyle(.secondary).padding(.horizontal, 20)
 					}
 					MessageWebView(html: detail.html, mode: mode(for: detail.html), allowsRemote: allowsRemote, contentHeight: $height)
 						.frame(height: max(height, 40))
-					if !detail.attachments.isEmpty { AttachmentStrip(attachments: detail.attachments) }
 				} else if let error {
 					Text(error).font(Typography.meta).foregroundStyle(.orange).padding(.horizontal, 20).padding(.bottom, 10)
 				} else {
@@ -337,7 +338,9 @@ private struct AttachmentStrip: View {
 				ForEach(attachments) { a in
 					Button { store.save(a) } label: {
 						HStack(spacing: 6) {
-							HIcon(.attachment, size: 14)
+							Image(nsImage: Self.icon(for: a))
+								.resizable().interpolation(.high)
+								.frame(width: 26, height: 26)
 							Text(a.displayName).font(Typography.notice).lineLimit(1)
 							Text(ByteCountFormatter.string(fromByteCount: Int64(a.size), countStyle: .file))
 								.font(Typography.meta).foregroundStyle(.secondary)
@@ -349,6 +352,13 @@ private struct AttachmentStrip: View {
 			}
 			.padding(12)
 		}
+	}
+
+	/// The Finder icon for the file's type (PDF, JPEG, Word…), from its extension or else its MIME type.
+	static func icon(for a: Attachment) -> NSImage {
+		let ext = (a.displayName as NSString).pathExtension
+		let type = (ext.isEmpty ? nil : UTType(filenameExtension: ext)) ?? UTType(mimeType: a.mimeType) ?? .data
+		return NSWorkspace.shared.icon(for: type)
 	}
 }
 

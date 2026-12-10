@@ -34,6 +34,10 @@ struct MailflareApp: App {
 					.disabled(store.phase != .ready)
 				Button("Dodaj konto…") { store.showAddAccount = true }
 					.disabled(store.phase != .ready)
+				Divider()
+				Button("Sprawdź pocztę") { store.checkMailNow() }
+					.keyboardShortcut("r")
+					.disabled(store.phase != .ready)
 			}
 			CommandGroup(replacing: .appSettings) {
 				Button("Ustawienia…") { store.settingsPage = store.settingsPage ?? .general }
