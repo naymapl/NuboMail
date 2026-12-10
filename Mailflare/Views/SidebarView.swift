@@ -561,8 +561,9 @@ private func actionRow(_ icon: AppIcon, _ title: String, action: @escaping () ->
 					HStack(spacing: 8) {
 						HIcon(.settings, size: 15)
 						Text("Ustawienia").font(Typography.body)
-						Spacer(minLength: 0)
 					}
+					// Centered over the Compose button below.
+					.frame(maxWidth: .infinity)
 					.foregroundStyle(Color.secondary)
 					.padding(.vertical, 6)
 					.contentShape(Rectangle())
