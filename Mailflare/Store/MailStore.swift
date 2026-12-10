@@ -2143,6 +2143,8 @@ final class MailStore {
 
 	func archive(ids: [String]) { moveToRole(ids, "archive") }
 	func junk(ids: [String]) { moveToRole(ids, "junk") }
+	/// Back to the Inbox, e.g. out of Trash, Spam or the Archive.
+	func moveToInbox(ids: [String]) { moveToRole(ids, "inbox") }
 	private func moveToRole(_ ids: [String], _ role: String) {
 		bulk(ids) { account, raw in _ = try core?.moveMessages(accountId: account, messageIds: raw, target: .role(role: role)) }
 	}

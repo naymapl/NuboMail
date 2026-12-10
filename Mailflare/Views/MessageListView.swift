@@ -269,6 +269,9 @@ struct MessageListView: View {
 			DropdownRow(label: "Archiwizuj", icon: .archive, isEnabled: role != "archive", labelFont: font, verticalPadding: 3.5) { choose { store.archive(ids: ids) } }
 			DropdownRow(label: "Przenieś do spamu", icon: .junk, isEnabled: role != "junk", labelFont: font, verticalPadding: 3.5) { choose { store.junk(ids: ids) } }
 			DropdownRow(label: "Usuń", icon: .trash, labelFont: font, verticalPadding: 3.5) { choose { store.trash(ids: ids) } }
+			if role == "trash" || role == "junk" || role == "archive" {
+				DropdownRow(label: "Przenieś do skrzynki odbiorczej", icon: .inbox, labelFont: font, verticalPadding: 3.5) { choose { store.moveToInbox(ids: ids) } }
+			}
 			let folders = role == "drafts" ? [] : store.moveTargets(for: ids)
 			if !folders.isEmpty {
 				DropdownDivider()
