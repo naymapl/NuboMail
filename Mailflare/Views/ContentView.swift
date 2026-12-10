@@ -414,8 +414,9 @@ struct ContentView: View {
 			}
 		}
 		.padding(.leading, leading)
-		// 6 pt above and below: centered between the window's top edge and the list card (at 40).
-		.padding(.top, (WindowChromeMetrics.titlebarHeight - 28) / 2)
+		// Measured 6 pt above and below, but the window's edge makes the top look tighter:
+		// 7 pt above and 5 pt (plus the card's hairline) below look even.
+		.padding(.top, (WindowChromeMetrics.titlebarHeight - 28) / 2 + 1)
 	}
 
 	/// Where the search field starts: the list's leading edge, or past the sidebar toggle.

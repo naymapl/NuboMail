@@ -565,9 +565,14 @@ private func actionRow(_ icon: AppIcon, _ title: String, action: @escaping () ->
 					}
 					// Centered over the Compose button below.
 					.frame(maxWidth: .infinity)
-					.foregroundStyle(settingsHover ? Color.primary : Color.secondary)
-					.animation(.easeOut(duration: 0.18), value: settingsHover)
 					.padding(.vertical, 6)
+					.foregroundStyle(settingsHover ? Color.primary : Color.secondary)
+					// The same grey box as the mailbox rows above when the pointer is over it.
+					.background(
+						RoundedRectangle(cornerRadius: 8, style: .continuous)
+							.fill(settingsHover ? AppTheme.rowHighlight : .clear)
+					)
+					.animation(.easeOut(duration: 0.18), value: settingsHover)
 					.contentShape(Rectangle())
 				}
 				.buttonStyle(.plain)
