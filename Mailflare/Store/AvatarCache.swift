@@ -114,12 +114,15 @@ final class AvatarCache {
 		let key = Self.contactKey(address)
 		guard requested.insert(key).inserted else { return }
 		let base = directory.appendingPathComponent("contact_" + Self.sha256Hex(address))
-		// "miss2": misses noted before domain logos were looked up do not count.
-		let file = base.appendingPathExtension("img"), miss = base.appendingPathExtension("miss2")
+		// "img2"/"miss3": pictures and misses from before the logos were cropped and centered do not count.
+		let file = base.appendingPathExtension("img2"), miss = base.appendingPathExtension("miss3")
 		// A picture chosen on this Mac is never replaced by Gravatar's.
 		if let image = NSImage(contentsOf: localFile(key)) { images[key] = image; return }
 		Task {
-			let cached = await Task.detached(priority: .utility) { Self.readContact(file: file, miss: miss) }.value
+			let cached = await Task.detached(priority: .utility) {
+				for old in ["img", "miss", "miss2"] { try? FileManager.default.removeItem(at: base.appendingPathExtension(old)) }
+				return Self.readContact(file: file, miss: miss)
+			}.value
 			if hasLocal(key) { return }
 			if let data = cached.data, let image = NSImage(data: data) { images[key] = image }
 			if cached.isFresh { return }
@@ -163,32 +166,169 @@ final class AvatarCache {
 		return await task.value
 	}
 
-	/// The site's touch icon (large, made for home screens), else DuckDuckGo's copy of its favicon.
-	/// A subdomain such as news.ikea.com falls back to ikea.com.
-	private static func fetchLogo(_ domain: String) async -> Data? {
-		var hosts = [domain]
-		let labels = domain.split(separator: ".")
-		if labels.count > 2 {
-			let secondLevel = ["com", "co", "org", "net", "gov", "edu", "biz", "info"].contains(String(labels[labels.count - 2]))
-			let parent = labels.suffix(secondLevel ? 3 : 2).joined(separator: ".")
-			if parent != domain { hosts.append(parent) }
+	/// Keeps the sharpest icon seen so far; "good enough" once it is large.
+	private struct LogoPicker {
+		var best: NSImage?
+		var pixels = 0
+
+		mutating func take(_ image: NSImage?) -> Bool {
+			guard let image else { return false }
+			let size = AvatarCache.pixelSize(image)
+			if size > pixels { best = image; pixels = size }
+			return pixels >= 96
 		}
-		for host in hosts {
-			if let data = await image(at: "https://\(host)/apple-touch-icon.png") { return data }
-			if let data = await image(at: "https://icons.duckduckgo.com/ip3/\(host).ico") { return data }
-		}
-		return nil
 	}
 
-	private static func image(at address: String) async -> Data? {
+	/// Tries, from sharpest to roughest: the site's touch icon, the icons its home page declares,
+	/// Google's and DuckDuckGo's favicon copies. A subdomain such as news.ikea.com falls back to ikea.com.
+	/// The winner is cropped, centered and given a background (see `prepareLogo`).
+	private static func fetchLogo(_ domain: String) async -> Data? {
+		let labels = domain.split(separator: ".")
+		let secondLevel = labels.count > 2 && ["com", "co", "org", "net", "gov", "edu", "biz", "info"].contains(String(labels[labels.count - 2]))
+		let root = labels.suffix(secondLevel ? 3 : 2).joined(separator: ".")
+		let hosts = root == domain ? [domain] : [domain, root]
+		var picker = LogoPicker()
+		for host in hosts {
+			let bare = host == root
+			var touch = ["https://\(host)/apple-touch-icon.png"]
+			if bare { touch.append("https://www.\(host)/apple-touch-icon.png") }
+			for address in touch where picker.take(await image(at: address)) { return prepareLogo(picker.best!) }
+			for address in await pageIcons(host, tryWWW: bare) where picker.take(await image(at: address)) { return prepareLogo(picker.best!) }
+			if picker.take(await image(at: "https://www.google.com/s2/favicons?domain=\(host)&sz=128")) { return prepareLogo(picker.best!) }
+			if picker.take(await image(at: "https://icons.duckduckgo.com/ip3/\(host).ico")) { return prepareLogo(picker.best!) }
+		}
+		return picker.best.flatMap(prepareLogo)
+	}
+
+	private static let browserAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 15_0) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15"
+
+	/// The icons a site's home page lists in its <link rel="…icon…"> tags, largest first.
+	private static func pageIcons(_ host: String, tryWWW: Bool) async -> [URL] {
+		for page in (tryWWW ? ["https://www.\(host)/", "https://\(host)/"] : ["https://\(host)/"]) {
+			guard let url = URL(string: page) else { continue }
+			var request = URLRequest(url: url, timeoutInterval: 6)
+			request.setValue(browserAgent, forHTTPHeaderField: "User-Agent")
+			guard let (data, response) = try? await URLSession.shared.data(for: request),
+				  let http = response as? HTTPURLResponse, http.statusCode == 200 else { continue }
+			let html = String(decoding: data.prefix(400_000), as: UTF8.self)
+			let base = http.url ?? url
+			var found: [(url: URL, score: Int)] = []
+			for tag in matches(#"<link\b[^>]*>"#, in: html) {
+				guard let rel = attribute("rel", in: tag)?.lowercased(), rel.contains("icon"), !rel.contains("mask"),
+					  let href = attribute("href", in: tag)?.replacingOccurrences(of: "&amp;", with: "&"),
+					  !href.hasPrefix("data:"), let link = URL(string: href, relativeTo: base)?.absoluteURL else { continue }
+				let sizes = attribute("sizes", in: tag)?.lowercased() ?? ""
+				var score = Int(sizes.split(separator: "x").first ?? "") ?? (sizes == "any" || href.lowercased().hasSuffix(".svg") ? 256 : 32)
+				if rel.contains("apple-touch") { score += 1000 }
+				found.append((link, score))
+			}
+			return Array(found.sorted { $0.score > $1.score }.map(\.url).prefix(4))
+		}
+		return []
+	}
+
+	private static func matches(_ pattern: String, in text: String) -> [String] {
+		guard let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]) else { return [] }
+		let range = NSRange(text.startIndex..., in: text)
+		return regex.matches(in: text, range: range).compactMap { Range($0.range, in: text).map { String(text[$0]) } }
+	}
+
+	private static func attribute(_ name: String, in tag: String) -> String? {
+		guard let regex = try? NSRegularExpression(pattern: #"\b"# + name + #"\s*=\s*["']([^"']*)["']"#, options: [.caseInsensitive]),
+			  let match = regex.firstMatch(in: tag, range: NSRange(tag.startIndex..., in: tag)),
+			  let range = Range(match.range(at: 1), in: tag) else { return nil }
+		return String(tag[range])
+	}
+
+	private static func image(at address: String) async -> NSImage? {
 		guard let url = URL(string: address) else { return nil }
+		return await image(at: url)
+	}
+
+	private static func image(at url: URL) async -> NSImage? {
 		var request = URLRequest(url: url, timeoutInterval: 6)
 		request.setValue("image/*", forHTTPHeaderField: "Accept")
+		request.setValue(browserAgent, forHTTPHeaderField: "User-Agent")
 		guard let (data, response) = try? await URLSession.shared.data(for: request),
 			  let http = response as? HTTPURLResponse, http.statusCode == 200,
-			  (http.value(forHTTPHeaderField: "Content-Type") ?? "").lowercased().hasPrefix("image"),
-			  let image = NSImage(data: data), image.size.width >= 16 else { return nil }
-		return data
+			  !(http.value(forHTTPHeaderField: "Content-Type") ?? "").lowercased().hasPrefix("text"),
+			  let image = NSImage(data: data), image.size.width >= 1, pixelSize(image) >= 16 else { return nil }
+		return image
+	}
+
+	/// The largest bitmap in the file (an .ico holds several); vector images count as large.
+	fileprivate nonisolated static func pixelSize(_ image: NSImage) -> Int {
+		let bitmap = image.representations.map { min($0.pixelsWide, $0.pixelsHigh) }.max() ?? 0
+		return bitmap > 0 ? bitmap : 256
+	}
+
+	/// Makes a logo fit the round avatar: trims the empty margin around the mark, centers it with
+	/// room to spare inside the circle, and fills the rest with the logo's own background color
+	/// (or white, or dark grey for a white mark on a transparent background).
+	private static func prepareLogo(_ image: NSImage) -> Data? {
+		let largest = image.representations.max { $0.pixelsWide < $1.pixelsWide }
+		var sourceSize = CGSize(width: largest?.pixelsWide ?? 0, height: largest?.pixelsHigh ?? 0)
+		if sourceSize.width <= 0 || sourceSize.height <= 0 {
+			let aspect = image.size.height > 0 ? image.size.width / image.size.height : 1
+			sourceSize = aspect >= 1 ? CGSize(width: 256, height: 256 / aspect) : CGSize(width: 256 * aspect, height: 256)
+		}
+		let scale = min(1, 256 / max(sourceSize.width, sourceSize.height))
+		let w = max(1, Int(sourceSize.width * scale)), h = max(1, Int(sourceSize.height * scale))
+		var proposed = CGRect(x: 0, y: 0, width: w, height: h)
+		guard let source = image.cgImage(forProposedRect: &proposed, context: nil, hints: nil) else { return nil }
+
+		// Read the pixels (rows top to bottom, RGBA premultiplied).
+		let space = CGColorSpace(name: CGColorSpace.sRGB)!
+		guard let reader = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: space,
+									 bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+		reader.interpolationQuality = .high
+		reader.draw(source, in: CGRect(x: 0, y: 0, width: w, height: h))
+		guard let raster = reader.makeImage(), let buffer = reader.data else { return nil }
+		let px = buffer.bindMemory(to: UInt8.self, capacity: w * h * 4)
+		func pixel(_ x: Int, _ y: Int) -> (r: Int, g: Int, b: Int, a: Int) {
+			let i = (y * w + x) * 4
+			return (Int(px[i]), Int(px[i + 1]), Int(px[i + 2]), Int(px[i + 3]))
+		}
+
+		// Opaque corners of one color: that is the logo's background.
+		let corners = [pixel(0, 0), pixel(w - 1, 0), pixel(0, h - 1), pixel(w - 1, h - 1)]
+		let opaque = corners.allSatisfy { $0.a > 240 }
+			&& corners.allSatisfy { c in abs(c.r - corners[0].r) + abs(c.g - corners[0].g) + abs(c.b - corners[0].b) < 40 }
+		let bg = opaque ? (r: corners.map(\.r).reduce(0, +) / 4, g: corners.map(\.g).reduce(0, +) / 4, b: corners.map(\.b).reduce(0, +) / 4) : (r: 255, g: 255, b: 255)
+
+		var minX = w, minY = h, maxX = -1, maxY = -1
+		var lightness = 0, counted = 0
+		for y in 0..<h {
+			for x in 0..<w {
+				let p = pixel(x, y)
+				guard p.a > 28 else { continue }
+				if opaque && abs(p.r - bg.r) + abs(p.g - bg.g) + abs(p.b - bg.b) < 48 { continue }
+				minX = min(minX, x); maxX = max(maxX, x); minY = min(minY, y); maxY = max(maxY, y)
+				if !opaque { lightness += (p.r + p.g + p.b) * 255 / max(p.a, 1); counted += 1 }
+			}
+		}
+		var crop = CGRect(x: 0, y: 0, width: w, height: h)
+		if maxX >= minX && maxY >= minY {
+			crop = CGRect(x: minX, y: minY, width: maxX - minX + 1, height: maxY - minY + 1)
+		}
+		// A white mark on a transparent background would vanish on white.
+		var fill = bg
+		if !opaque && counted > 0 && lightness / counted > 3 * 235 { fill = (r: 52, g: 52, b: 56) }
+		guard let mark = raster.cropping(to: crop) else { return nil }
+
+		let side: CGFloat = 128
+		guard let canvas = CGContext(data: nil, width: Int(side), height: Int(side), bitsPerComponent: 8, bytesPerRow: Int(side) * 4,
+									 space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+		canvas.setFillColor(CGColor(srgbRed: CGFloat(fill.r) / 255, green: CGFloat(fill.g) / 255, blue: CGFloat(fill.b) / 255, alpha: 1))
+		canvas.fill(CGRect(x: 0, y: 0, width: side, height: side))
+		// The mark's corners stay inside the circle, with a margin.
+		let cw = crop.width, ch = crop.height
+		let fit = min(0.66 * side / max(cw, ch), 0.84 * side / (cw * cw + ch * ch).squareRoot())
+		let dw = cw * fit, dh = ch * fit
+		canvas.interpolationQuality = .high
+		canvas.draw(mark, in: CGRect(x: (side - dw) / 2, y: (side - dh) / 2, width: dw, height: dh))
+		guard let result = canvas.makeImage() else { return nil }
+		return NSBitmapImageRep(cgImage: result).representation(using: .png, properties: [:])
 	}
 
 	private nonisolated static func readContact(file: URL, miss: URL) -> (data: Data?, isFresh: Bool) {

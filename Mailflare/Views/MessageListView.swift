@@ -480,6 +480,7 @@ struct MessageRow: View {
 /// A sender's picture: their Gravatar when they have one, otherwise their initial on a color
 /// picked from a hash of the address (the same palette and hash as the web app).
 struct SenderAvatar: View {
+	@Environment(\.displayScale) private var displayScale
 	@Environment(MailStore.self) private var store
 
 	let email: String
@@ -499,8 +500,7 @@ struct SenderAvatar: View {
 	var body: some View {
 		Group {
 			if let image = store.avatars.images[AvatarCache.contactKey(email)] {
-				// Logos often have a transparent background; white keeps them readable in dark mode.
-				Image(nsImage: image).resizable().scaledToFill().background(Color.white)
+				Image(nsImage: image).resizable().interpolation(.high).scaledToFill()
 			} else {
 				Text(initial.isEmpty ? "?" : initial)
 					.font(.system(size: size * 0.42, weight: .semibold))
@@ -511,6 +511,8 @@ struct SenderAvatar: View {
 		}
 		.frame(width: size, height: size)
 		.clipShape(Circle())
+		// A hairline (one screen pixel) of very light grey keeps white logos from melting into the list.
+		.overlay(Circle().strokeBorder(Color.primary.opacity(0.1), lineWidth: 1 / displayScale))
 		.task(id: email) { store.avatars.loadContact(email: email) }
 	}
 }
