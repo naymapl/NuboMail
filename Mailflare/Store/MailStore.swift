@@ -2250,6 +2250,12 @@ final class MailStore {
 		let (acct, raw) = owner(of: id)
 		leaving(id) { _ = try core?.moveMessages(accountId: acct, messageIds: [raw], target: .role(role: role)) }
 	}
+	/// ⌘⌫: the messages picked in the list, or else the open one, go to Trash (or are deleted from Trash).
+	func trashSelection() {
+		if !multiSelection.isEmpty { trash(ids: Array(multiSelection)) }
+		else if let id = selectedID { trash(id) }
+	}
+
 	/// Moves to Trash, or deletes permanently from Trash and Drafts.
 	func trash(_ id: String) {
 		let (acct, raw) = owner(of: id)

@@ -343,7 +343,7 @@ private struct AttachmentStrip: View {
 	@State private var clickMonitor: Any?
 	@FocusState private var focused: Bool
 
-	private static let ring = Animation.spring(response: 0.26, dampingFraction: 0.68)
+	private static let ring = Animation.spring(response: 0.15, dampingFraction: 0.72)
 
 	var body: some View {
 		VStack(alignment: .leading, spacing: 0) {
@@ -436,7 +436,7 @@ private struct AttachmentStrip: View {
 		)
 		.scaleEffect(pressed == a.id ? 0.95 : 1)
 		.animation(Self.ring, value: isSelected)
-		.animation(.spring(response: 0.18, dampingFraction: 0.6), value: pressed)
+		.animation(.spring(response: 0.1, dampingFraction: 0.6), value: pressed)
 		.contentShape(Rectangle())
 		.onTapGesture(count: 2) { select(a); open(a) }
 		.onTapGesture { select(a) }
@@ -471,7 +471,7 @@ private struct AttachmentStrip: View {
 		focused = true
 		// A short press-in that springs back, so the click is felt.
 		pressed = a.id
-		DispatchQueue.main.asyncAfter(deadline: .now() + 0.09) { if pressed == a.id { pressed = nil } }
+		DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { if pressed == a.id { pressed = nil } }
 	}
 
 	private func deselect() {

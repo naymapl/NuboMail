@@ -39,6 +39,19 @@ struct MailflareApp: App {
 					.keyboardShortcut("r")
 					.disabled(store.phase != .ready)
 			}
+			CommandGroup(after: .pasteboard) {
+				Divider()
+				Button("Usuń wiadomość") {
+					// In a text field ⌘⌫ keeps its usual meaning: delete to the start of the line.
+					if NSApp.keyWindow?.firstResponder is NSText {
+						NSApp.sendAction(#selector(NSResponder.deleteToBeginningOfLine(_:)), to: nil, from: nil)
+					} else {
+						store.trashSelection()
+					}
+				}
+				.keyboardShortcut(.delete, modifiers: .command)
+				.disabled(store.phase != .ready || (store.selectedID == nil && store.multiSelection.isEmpty))
+			}
 			CommandGroup(replacing: .appSettings) {
 				Button("Ustawienia…") { store.settingsPage = store.settingsPage ?? .general }
 					.keyboardShortcut(",")

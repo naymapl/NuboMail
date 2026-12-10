@@ -114,7 +114,8 @@ final class AvatarCache {
 		let key = Self.contactKey(address)
 		guard requested.insert(key).inserted else { return }
 		let base = directory.appendingPathComponent("contact_" + Self.sha256Hex(address))
-		let file = base.appendingPathExtension("img"), miss = base.appendingPathExtension("miss")
+		// "miss2": misses noted before domain logos were looked up do not count.
+		let file = base.appendingPathExtension("img"), miss = base.appendingPathExtension("miss2")
 		// A picture chosen on this Mac is never replaced by Gravatar's.
 		if let image = NSImage(contentsOf: localFile(key)) { images[key] = image; return }
 		Task {
@@ -122,7 +123,10 @@ final class AvatarCache {
 			if hasLocal(key) { return }
 			if let data = cached.data, let image = NSImage(data: data) { images[key] = image }
 			if cached.isFresh { return }
-			guard let result = await Self.gravatar(address, size: 96), !hasLocal(key) else { return }
+			guard let gravatar = await Self.gravatar(address, size: 96), !hasLocal(key) else { return }
+			// No Gravatar: the logo of the sender's company, from its domain.
+			let result: Data? = if let gravatar { gravatar } else { await domainLogo(for: address) }
+			guard !hasLocal(key) else { return }
 			switch result {
 			case .none:
 				try? FileManager.default.removeItem(at: file)
@@ -135,6 +139,56 @@ final class AvatarCache {
 				images[key] = image
 			}
 		}
+	}
+
+	// MARK: Domain logos
+
+	/// Mailboxes anyone can sign up for: their logo says nothing about the sender.
+	private static let freeMail: Set<String> = [
+		"gmail.com", "googlemail.com", "outlook.com", "hotmail.com", "live.com", "msn.com", "icloud.com", "me.com", "mac.com",
+		"yahoo.com", "aol.com", "gmx.com", "gmx.net", "gmx.de", "proton.me", "protonmail.com", "yandex.com", "yandex.ru",
+		"mail.ru", "fastmail.com", "zoho.com", "wp.pl", "o2.pl", "onet.pl", "op.pl", "onet.eu", "vp.pl", "interia.pl",
+		"interia.eu", "poczta.fm", "int.pl", "gazeta.pl", "tlen.pl", "autograf.pl", "buziaczek.pl", "go2.pl", "poczta.onet.pl",
+	]
+
+	/// One lookup per domain per launch, shared by all its senders.
+	@ObservationIgnored private var domainLogos: [String: Task<Data?, Never>] = [:]
+
+	private func domainLogo(for address: String) async -> Data? {
+		guard let domain = address.split(separator: "@").last.map(String.init), !domain.isEmpty,
+			  !Self.freeMail.contains(domain) else { return nil }
+		if let task = domainLogos[domain] { return await task.value }
+		let task = Task { await Self.fetchLogo(domain) }
+		domainLogos[domain] = task
+		return await task.value
+	}
+
+	/// The site's touch icon (large, made for home screens), else DuckDuckGo's copy of its favicon.
+	/// A subdomain such as news.ikea.com falls back to ikea.com.
+	private static func fetchLogo(_ domain: String) async -> Data? {
+		var hosts = [domain]
+		let labels = domain.split(separator: ".")
+		if labels.count > 2 {
+			let secondLevel = ["com", "co", "org", "net", "gov", "edu", "biz", "info"].contains(String(labels[labels.count - 2]))
+			let parent = labels.suffix(secondLevel ? 3 : 2).joined(separator: ".")
+			if parent != domain { hosts.append(parent) }
+		}
+		for host in hosts {
+			if let data = await image(at: "https://\(host)/apple-touch-icon.png") { return data }
+			if let data = await image(at: "https://icons.duckduckgo.com/ip3/\(host).ico") { return data }
+		}
+		return nil
+	}
+
+	private static func image(at address: String) async -> Data? {
+		guard let url = URL(string: address) else { return nil }
+		var request = URLRequest(url: url, timeoutInterval: 6)
+		request.setValue("image/*", forHTTPHeaderField: "Accept")
+		guard let (data, response) = try? await URLSession.shared.data(for: request),
+			  let http = response as? HTTPURLResponse, http.statusCode == 200,
+			  (http.value(forHTTPHeaderField: "Content-Type") ?? "").lowercased().hasPrefix("image"),
+			  let image = NSImage(data: data), image.size.width >= 16 else { return nil }
+		return data
 	}
 
 	private nonisolated static func readContact(file: URL, miss: URL) -> (data: Data?, isFresh: Bool) {

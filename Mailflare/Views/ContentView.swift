@@ -498,7 +498,7 @@ struct ContentView: View {
 		case .replyAll: button.keyboardShortcut("r", modifiers: [.command, .shift])
 		case .forward: button.keyboardShortcut("f", modifiers: [.command, .shift])
 		case .archive: button.keyboardShortcut("a", modifiers: [.command, .control])
-		case .trash: button.keyboardShortcut(.delete, modifiers: .command)
+		case .trash: EmptyView()
 		case .junk: button.keyboardShortcut("j", modifiers: [.command, .shift])
 		case .summarize, .colors: EmptyView()
 		}
@@ -540,7 +540,6 @@ struct ContentView: View {
 				}
 				if shown.contains(.trash) {
 					TitlebarIconButton(icon: .trash, help: "Przenieś do kosza (⌘⌫)") { store.trash(message.id) }
-						.keyboardShortcut(.delete, modifiers: .command)
 				}
 				if shown.contains(.junk) {
 					TitlebarIconButton(icon: .junk, help: "Przenieś do spamu (⇧⌘J)") { store.junk(message.id) }

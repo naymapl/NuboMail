@@ -496,7 +496,8 @@ struct SenderAvatar: View {
 	var body: some View {
 		Group {
 			if let image = store.avatars.images[AvatarCache.contactKey(email)] {
-				Image(nsImage: image).resizable().scaledToFill()
+				// Logos often have a transparent background; white keeps them readable in dark mode.
+				Image(nsImage: image).resizable().scaledToFill().background(Color.white)
 			} else {
 				Text(initial.isEmpty ? "?" : initial)
 					.font(.system(size: size * 0.42, weight: .semibold))
