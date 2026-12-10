@@ -755,3 +755,14 @@ struct SkeletonBar: View {
 			.onAppear { withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) { isDim = true } }
 	}
 }
+
+extension View {
+	/// The pointing hand over something that acts like a link.
+	@ViewBuilder func linkCursor() -> some View {
+		if #available(macOS 15.0, *) {
+			pointerStyle(.link)
+		} else {
+			onHover { inside in if inside { NSCursor.pointingHand.push() } else { NSCursor.pop() } }
+		}
+	}
+}

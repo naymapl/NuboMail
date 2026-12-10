@@ -228,6 +228,7 @@ private struct MessageDetail: View {
 							.textSelection(.enabled)
 						// Right after the last recipient, not at the far edge.
 						Button(showDetails ? "Ukryj" : "Szczegóły") { showDetails.toggle() }
+							.linkCursor()
 							.buttonStyle(.light).font(Typography.notice).foregroundStyle(Color.accentColor)
 							.fixedSize()
 					}
@@ -473,6 +474,8 @@ private struct AttachmentStrip: View {
 		.buttonStyle(.light)
 		.onHover { saveHover = $0 }
 		.animation(.easeOut(duration: 0.18), value: saveHover)
+		// The pointing hand, as over a link.
+		.linkCursor()
 		.help(attachments.count == 1 ? "Zapisz \(attachments[0].displayName)…" : "Zapisz wszystkie załączniki (\(attachments.count)) w wybranym folderze")
 	}
 
