@@ -2544,6 +2544,23 @@ final class MailStore {
 
 	// MARK: Attachments
 
+	/// Downloads an attachment into a temporary folder under its own file name, so Quick Look and other
+	/// apps can tell its type. Reused while the file is still there.
+	func attachmentFileURL(_ attachment: Attachment) async throws -> URL {
+		guard let core else { throw CoreError.Storage(message: "Baza poczty jest niedostępna.") }
+		let acct = selectedID.map { owner(of: $0).account } ?? accountID
+		let folder = attachment.blobId.map { $0.isLetter || $0.isNumber ? $0 : "_" }
+		let dir = FileManager.default.temporaryDirectory.appendingPathComponent("MailflarePreview/\(String(folder))", isDirectory: true)
+		let name = attachment.displayName.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: "-")
+		let url = dir.appendingPathComponent(name.isEmpty ? "zalacznik" : name)
+		if FileManager.default.fileExists(atPath: url.path) { return url }
+		let path = try await core.downloadAttachment(accountId: acct, attachment: attachment)
+		try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+		try? FileManager.default.removeItem(at: url)
+		try FileManager.default.copyItem(at: URL(fileURLWithPath: path), to: url)
+		return url
+	}
+
 	func save(_ attachment: Attachment) {
 		guard let core else { return }
 		let acct = selectedID.map { owner(of: $0).account } ?? accountID

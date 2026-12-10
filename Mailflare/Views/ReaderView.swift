@@ -1,4 +1,5 @@
 import SwiftUI
+import QuickLook
 import UniformTypeIdentifiers
 import WebKit
 import MailflareCore
@@ -327,30 +328,104 @@ private struct ConversationRow: View {
 	}
 }
 
-/// A message's attachments in a row; clicking one saves it.
+/// A message's attachments in a row, used like files in Finder: a click selects one, Space shows it in
+/// Quick Look, a double-click opens it in its app, and the right-click menu also saves it.
 private struct AttachmentStrip: View {
 	@Environment(MailStore.self) private var store
 	let attachments: [Attachment]
+
+	@State private var selected: String?
+	@State private var previewURL: URL?
+	@State private var loading: String?
+	@FocusState private var focused: Bool
 
 	var body: some View {
 		ScrollView(.horizontal) {
 			HStack(spacing: 8) {
 				ForEach(attachments) { a in
-					Button { store.save(a) } label: {
-						HStack(spacing: 6) {
-							Image(nsImage: Self.icon(for: a))
-								.resizable().interpolation(.high)
-								.frame(width: 26, height: 26)
-							Text(a.displayName).font(Typography.notice).lineLimit(1)
+					let isSelected = selected == a.id
+					HStack(spacing: 6) {
+						Image(nsImage: Self.icon(for: a))
+							.resizable().interpolation(.high)
+							.frame(width: 26, height: 26)
+						Text(a.displayName).font(Typography.notice).lineLimit(1)
+						if loading == a.id {
+							ProgressView().controlSize(.mini)
+						} else {
 							Text(ByteCountFormatter.string(fromByteCount: Int64(a.size), countStyle: .file))
 								.font(Typography.meta).foregroundStyle(.secondary)
 						}
-						.noticeSurface(radius: 10)
 					}
-					.buttonStyle(.light).help("Zapisz \(a.displayName)…")
+					.noticeSurface(radius: 10)
+					.overlay(
+						RoundedRectangle(cornerRadius: 10, style: .continuous)
+							.stroke(Color.accentColor, lineWidth: isSelected ? 2 : 0)
+					)
+					.background(
+						RoundedRectangle(cornerRadius: 10, style: .continuous)
+							.fill(isSelected ? Color.accentColor.opacity(0.15) : Color.clear)
+					)
+					.contentShape(Rectangle())
+					.onTapGesture(count: 2) { select(a); open(a) }
+					.onTapGesture { select(a) }
+					.contextMenu {
+						Button("Podgląd") { select(a); preview(a) }
+						Button("Otwórz") { open(a) }
+						Divider()
+						Button("Zapisz…") { store.save(a) }
+					}
+					.help("\(a.displayName) — spacja: podgląd, dwuklik: otwórz, prawy przycisk: zapisz")
 				}
 			}
 			.padding(12)
+		}
+		.focusable()
+		.focused($focused)
+		.focusEffectDisabled()
+		.onKeyPress(.space) {
+			guard let a = attachments.first(where: { $0.id == selected }) else { return .ignored }
+			preview(a)
+			return .handled
+		}
+		.onKeyPress(.leftArrow) { move(-1) }
+		.onKeyPress(.rightArrow) { move(1) }
+		.onKeyPress(.return) {
+			guard let a = attachments.first(where: { $0.id == selected }) else { return .ignored }
+			open(a)
+			return .handled
+		}
+		.quickLookPreview($previewURL)
+	}
+
+	private func select(_ a: Attachment) {
+		selected = a.id
+		focused = true
+	}
+
+	private func move(_ step: Int) -> KeyPress.Result {
+		guard let index = attachments.firstIndex(where: { $0.id == selected }) else { return .ignored }
+		let next = attachments[max(0, min(attachments.count - 1, index + step))]
+		selected = next.id
+		// An open preview follows the selection, as in Finder.
+		if previewURL != nil { preview(next, toggle: false) }
+		return .handled
+	}
+
+	/// Space again closes the preview, as in Finder.
+	private func preview(_ a: Attachment, toggle: Bool = true) {
+		if toggle, previewURL != nil { previewURL = nil; return }
+		fetch(a) { previewURL = $0 }
+	}
+
+	private func open(_ a: Attachment) {
+		fetch(a) { NSWorkspace.shared.open($0) }
+	}
+
+	private func fetch(_ a: Attachment, then use: @escaping (URL) -> Void) {
+		loading = a.id
+		Task {
+			defer { loading = nil }
+			do { use(try await store.attachmentFileURL(a)) } catch { store.banner = describe(error) }
 		}
 	}
 
