@@ -717,7 +717,7 @@ struct CountBadge: View {
 }
 
 /// "Napisz": on hover it fills with the accent color in a soft gradient, lifts a little with a glow,
-/// and the pen tips as if about to write; it gives way under the click. All quick springs.
+/// and gives way under the click. All quick springs.
 private struct ComposeButton: View {
 	let title: String
 	let action: () -> Void
@@ -727,8 +727,6 @@ private struct ComposeButton: View {
 	var body: some View {
 		HStack(spacing: 6) {
 			HIcon(.compose, size: 15)
-				.rotationEffect(.degrees(hovering ? -14 : 0), anchor: .bottomLeading)
-				.offset(x: hovering ? 1 : 0, y: hovering ? -1 : 0)
 			Text(title)
 		}
 		.font(.system(size: 13, weight: .medium))
