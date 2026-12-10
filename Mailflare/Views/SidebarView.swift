@@ -578,15 +578,7 @@ private func actionRow(_ icon: AppIcon, _ title: String, action: @escaping () ->
 
 	/// New Message, the primary action, below Settings and clear of the footer text.
 	private var composeButton: some View {
-		Button { store.newMessage() } label: {
-			HStack(spacing: 6) {
-				HIcon(.compose, size: 15)
-				Text(store.minimizedDraft == nil ? "Napisz" : "Piszesz…")
-			}
-			.frame(maxWidth: .infinity)
-			.padding(.vertical, 3)
-		}
-		.buttonStyle(.pillProminent)
+		ComposeButton(title: store.minimizedDraft == nil ? "Napisz" : "Piszesz…") { store.newMessage() }
 		.help(store.minimizedDraft == nil ? "Nowa wiadomość (⌘N)" : "Kontynuuj wersję roboczą (⌘N)")
 		.padding(.top, 6).padding(.bottom, 10)
 	}
@@ -721,5 +713,52 @@ struct CountBadge: View {
 			.padding(.horizontal, 7).padding(.vertical, 1)
 			.frame(minWidth: 22)
 			.background(Capsule().fill(AppTheme.rowHighlight))
+	}
+}
+
+/// "Napisz": on hover it fills with the accent color in a soft gradient, lifts a little with a glow,
+/// and the pen tips as if about to write; it gives way under the click. All quick springs.
+private struct ComposeButton: View {
+	let title: String
+	let action: () -> Void
+	@State private var hovering = false
+	@State private var pressed = false
+
+	var body: some View {
+		HStack(spacing: 6) {
+			HIcon(.compose, size: 15)
+				.rotationEffect(.degrees(hovering ? -14 : 0), anchor: .bottomLeading)
+				.offset(x: hovering ? 1 : 0, y: hovering ? -1 : 0)
+			Text(title)
+		}
+		.font(.system(size: 13, weight: .medium))
+		.foregroundStyle(hovering ? Color.white : AppTheme.prominentPillText)
+		.frame(maxWidth: .infinity)
+		.padding(.vertical, 10)
+		.background {
+			ZStack {
+				RoundedRectangle(cornerRadius: 10, style: .continuous).fill(AppTheme.prominentPillFill)
+				RoundedRectangle(cornerRadius: 10, style: .continuous)
+					.fill(LinearGradient(colors: [Color.accentColor.opacity(0.85), Color.accentColor],
+										 startPoint: .topLeading, endPoint: .bottomTrailing))
+					.opacity(hovering ? 1 : 0)
+			}
+		}
+		.shadow(color: Color.accentColor.opacity(hovering ? 0.35 : 0), radius: hovering ? 8 : 0, y: hovering ? 3 : 0)
+		.scaleEffect(pressed ? 0.96 : hovering ? 1.02 : 1)
+		.contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+		.onHover { hovering = $0 }
+		.gesture(
+			DragGesture(minimumDistance: 0)
+				.onChanged { _ in pressed = true }
+				.onEnded { value in
+					pressed = false
+					if abs(value.translation.width) < 30 && abs(value.translation.height) < 30 { action() }
+				}
+		)
+		.animation(.spring(response: 0.2, dampingFraction: 0.7), value: hovering)
+		.animation(.spring(response: 0.12, dampingFraction: 0.6), value: pressed)
+		.accessibilityAddTraits(.isButton)
+		.accessibilityAction { action() }
 	}
 }

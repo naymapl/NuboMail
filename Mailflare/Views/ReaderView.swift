@@ -352,7 +352,7 @@ private struct AttachmentStrip: View {
 				Text("\(attachments.count) \(plural(attachments.count, "załącznik", "załączniki", "załączników"))")
 					.font(Typography.meta.weight(.medium))
 				Spacer(minLength: 8)
-				if attachments.count > 1 { saveAllButton }
+				saveAllButton
 			}
 			.foregroundStyle(.secondary)
 			.padding(.horizontal, 14).padding(.top, 10)
@@ -453,17 +453,20 @@ private struct AttachmentStrip: View {
 	}
 
 	private var saveAllButton: some View {
-		Button { store.saveAll(attachments) } label: {
+		Button {
+			// One file: the usual save panel, with its own name filled in.
+			if attachments.count == 1, let only = attachments.first { store.save(only) } else { store.saveAll(attachments) }
+		} label: {
 			HStack(spacing: 5) {
 				HIcon(.download, size: 13)
-				Text("Zapisz wszystkie").font(Typography.meta.weight(.medium))
+				Text(attachments.count == 1 ? "Zapisz załącznik" : "Zapisz wszystkie").font(Typography.meta.weight(.medium))
 			}
 			.foregroundStyle(Color.accentColor)
 			.padding(.horizontal, 8).padding(.vertical, 4)
 			.contentShape(Rectangle())
 		}
 		.buttonStyle(.light)
-		.help("Zapisz wszystkie załączniki (\(attachments.count)) w wybranym folderze")
+		.help(attachments.count == 1 ? "Zapisz \(attachments[0].displayName)…" : "Zapisz wszystkie załączniki (\(attachments.count)) w wybranym folderze")
 	}
 
 	private func select(_ a: Attachment) {
