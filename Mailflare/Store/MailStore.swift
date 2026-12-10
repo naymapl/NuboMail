@@ -2561,6 +2561,42 @@ final class MailStore {
 		return url
 	}
 
+	/// Saves every attachment of a message into a folder the user picks. Names already taken there get
+	/// a number, as Finder does.
+	func saveAll(_ attachments: [Attachment]) {
+		let panel = NSOpenPanel()
+		panel.canChooseFiles = false
+		panel.canChooseDirectories = true
+		panel.canCreateDirectories = true
+		panel.prompt = "Zapisz tutaj"
+		panel.message = "Wybierz folder na załączniki (\(attachments.count))"
+		guard panel.runModal() == .OK, let dir = panel.url else { return }
+		Task {
+			var saved = 0
+			for attachment in attachments {
+				do {
+					let source = try await attachmentFileURL(attachment)
+					try FileManager.default.copyItem(at: source, to: Self.freeURL(dir.appendingPathComponent(source.lastPathComponent)))
+					saved += 1
+				} catch { banner = describe(error) }
+			}
+			showToast("Zapisano \(saved) \(plural(saved, "załącznik", "załączniki", "załączników"))", detail: dir.lastPathComponent, icon: .check)
+		}
+	}
+
+	/// The URL itself when nothing is there yet, otherwise "name 2.ext", "name 3.ext"…
+	private static func freeURL(_ url: URL) -> URL {
+		let fm = FileManager.default
+		guard fm.fileExists(atPath: url.path) else { return url }
+		let base = url.deletingPathExtension().lastPathComponent, ext = url.pathExtension, dir = url.deletingLastPathComponent()
+		var n = 2
+		while true {
+			let candidate = dir.appendingPathComponent(ext.isEmpty ? "\(base) \(n)" : "\(base) \(n).\(ext)")
+			if !fm.fileExists(atPath: candidate.path) { return candidate }
+			n += 1
+		}
+	}
+
 	func save(_ attachment: Attachment) {
 		guard let core else { return }
 		let acct = selectedID.map { owner(of: $0).account } ?? accountID

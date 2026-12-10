@@ -329,83 +329,174 @@ private struct ConversationRow: View {
 }
 
 /// A message's attachments in a row, used like files in Finder: a click selects one, Space shows it in
-/// Quick Look, a double-click opens it in its app, and the right-click menu also saves it.
+/// Quick Look, the arrow keys move the selection, a double-click opens it in its app, and the
+/// right-click menu also saves it. A click anywhere else clears the selection.
 private struct AttachmentStrip: View {
 	@Environment(MailStore.self) private var store
 	let attachments: [Attachment]
 
 	@State private var selected: String?
+	@State private var pressed: String?
 	@State private var previewURL: URL?
 	@State private var loading: String?
+	@State private var frame: CGRect = .zero
+	@State private var clickMonitor: Any?
 	@FocusState private var focused: Bool
 
+	private static let ring = Animation.spring(response: 0.26, dampingFraction: 0.68)
+
 	var body: some View {
-		ScrollView(.horizontal) {
-			HStack(spacing: 8) {
-				ForEach(attachments) { a in
-					let isSelected = selected == a.id
-					HStack(spacing: 6) {
-						Image(nsImage: Self.icon(for: a))
-							.resizable().interpolation(.high)
-							.frame(width: 26, height: 26)
-						Text(a.displayName).font(Typography.notice).lineLimit(1)
-						if loading == a.id {
-							ProgressView().controlSize(.mini)
-						} else {
-							Text(ByteCountFormatter.string(fromByteCount: Int64(a.size), countStyle: .file))
-								.font(Typography.meta).foregroundStyle(.secondary)
+		VStack(alignment: .leading, spacing: 0) {
+			HStack(spacing: 6) {
+				HIcon(.attachment, size: 13)
+				Text("\(attachments.count) \(plural(attachments.count, "załącznik", "załączniki", "załączników"))")
+					.font(Typography.meta.weight(.medium))
+				Spacer(minLength: 8)
+				if attachments.count > 1 { saveAllButton }
+			}
+			.foregroundStyle(.secondary)
+			.padding(.horizontal, 14).padding(.top, 10)
+			ScrollViewReader { scroller in
+				ScrollView(.horizontal) {
+					HStack(spacing: 8) {
+						ForEach(attachments) { a in
+							chip(a).id(a.id)
 						}
 					}
-					.noticeSurface(radius: 10)
-					.overlay(
-						RoundedRectangle(cornerRadius: 10, style: .continuous)
-							.stroke(Color.accentColor, lineWidth: isSelected ? 2 : 0)
-					)
-					.background(
-						RoundedRectangle(cornerRadius: 10, style: .continuous)
-							.fill(isSelected ? Color.accentColor.opacity(0.15) : Color.clear)
-					)
-					.contentShape(Rectangle())
-					.onTapGesture(count: 2) { select(a); open(a) }
-					.onTapGesture { select(a) }
-					.contextMenu {
-						Button("Podgląd") { select(a); preview(a) }
-						Button("Otwórz") { open(a) }
-						Divider()
-						Button("Zapisz…") { store.save(a) }
-					}
-					.help("\(a.displayName) — spacja: podgląd, dwuklik: otwórz, prawy przycisk: zapisz")
+					.padding(12)
+				}
+				.onChange(of: selected) { _, id in
+					guard let id else { return }
+					withAnimation(.easeOut(duration: 0.2)) { scroller.scrollTo(id, anchor: .center) }
 				}
 			}
-			.padding(12)
 		}
+		.background(GeometryReader { g in Color.clear.onAppear { frame = g.frame(in: .global) }.onChange(of: g.frame(in: .global)) { _, f in frame = f } })
 		.focusable()
 		.focused($focused)
 		.focusEffectDisabled()
 		.onKeyPress(.space) {
-			guard let a = attachments.first(where: { $0.id == selected }) else { return .ignored }
+			guard let a = selectedAttachment else { return .ignored }
 			preview(a)
 			return .handled
 		}
 		.onKeyPress(.leftArrow) { move(-1) }
 		.onKeyPress(.rightArrow) { move(1) }
 		.onKeyPress(.return) {
-			guard let a = attachments.first(where: { $0.id == selected }) else { return .ignored }
+			guard let a = selectedAttachment else { return .ignored }
 			open(a)
 			return .handled
 		}
+		.onKeyPress(.escape) {
+			guard selected != nil else { return .ignored }
+			deselect()
+			return .handled
+		}
+		.onChange(of: focused) { _, isFocused in
+			// Focus moved elsewhere (the message text, the reply box…), unless Quick Look took it.
+			if !isFocused && previewURL == nil { deselect() }
+		}
+		.onAppear(perform: watchClicks)
+		.onDisappear {
+			if let clickMonitor { NSEvent.removeMonitor(clickMonitor) }
+			clickMonitor = nil
+		}
 		.quickLookPreview($previewURL)
+	}
+
+	private var selectedAttachment: Attachment? { attachments.first { $0.id == selected } }
+
+	private func chip(_ a: Attachment) -> some View {
+		let isSelected = selected == a.id
+		return HStack(spacing: 6) {
+			Image(nsImage: Self.icon(for: a))
+				.resizable().interpolation(.high)
+				.frame(width: 26, height: 26)
+			Text(a.displayName).font(Typography.notice).lineLimit(1)
+			if loading == a.id {
+				ProgressView().controlSize(.mini)
+			} else {
+				Text(ByteCountFormatter.string(fromByteCount: Int64(a.size), countStyle: .file))
+					.font(Typography.meta).foregroundStyle(.secondary)
+			}
+		}
+		.noticeSurface(radius: 10)
+		.background(
+			RoundedRectangle(cornerRadius: 10, style: .continuous)
+				.fill(Color.accentColor.opacity(isSelected ? 0.14 : 0))
+		)
+		// The ring closes in from slightly outside the chip and glows as it lands.
+		.overlay(
+			RoundedRectangle(cornerRadius: 11, style: .continuous)
+				.stroke(Color.accentColor, lineWidth: 2)
+				.padding(-1)
+				.scaleEffect(isSelected ? 1 : 1.08)
+				.opacity(isSelected ? 1 : 0)
+				.shadow(color: Color.accentColor.opacity(isSelected ? 0.45 : 0), radius: isSelected ? 6 : 0)
+		)
+		.scaleEffect(pressed == a.id ? 0.95 : 1)
+		.animation(Self.ring, value: isSelected)
+		.animation(.spring(response: 0.18, dampingFraction: 0.6), value: pressed)
+		.contentShape(Rectangle())
+		.onTapGesture(count: 2) { select(a); open(a) }
+		.onTapGesture { select(a) }
+		.contextMenu {
+			Button("Podgląd") { select(a); preview(a) }
+			Button("Otwórz") { open(a) }
+			Divider()
+			Button("Zapisz…") { store.save(a) }
+			if attachments.count > 1 {
+				Button("Zapisz wszystkie (\(attachments.count))…") { store.saveAll(attachments) }
+			}
+		}
+		.help("\(a.displayName) — spacja: podgląd, dwuklik: otwórz, prawy przycisk: zapisz")
+	}
+
+	private var saveAllButton: some View {
+		Button { store.saveAll(attachments) } label: {
+			HStack(spacing: 5) {
+				HIcon(.download, size: 13)
+				Text("Zapisz wszystkie").font(Typography.meta.weight(.medium))
+			}
+			.foregroundStyle(Color.accentColor)
+			.padding(.horizontal, 8).padding(.vertical, 4)
+			.contentShape(Rectangle())
+		}
+		.buttonStyle(.light)
+		.help("Zapisz wszystkie załączniki (\(attachments.count)) w wybranym folderze")
 	}
 
 	private func select(_ a: Attachment) {
 		selected = a.id
 		focused = true
+		// A short press-in that springs back, so the click is felt.
+		pressed = a.id
+		DispatchQueue.main.asyncAfter(deadline: .now() + 0.09) { if pressed == a.id { pressed = nil } }
+	}
+
+	private func deselect() {
+		selected = nil
+		pressed = nil
+	}
+
+	/// A click outside the strip, in the reader's window, clears the selection as in Finder.
+	private func watchClicks() {
+		guard clickMonitor == nil else { return }
+		clickMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { event in
+			guard selected != nil, let window = event.window, let content = window.contentView,
+				!(window is NSPanel) else { return event }
+			let p = event.locationInWindow
+			let point = CGPoint(x: p.x, y: content.bounds.height - p.y)
+			if !frame.contains(point) { deselect() }
+			return event
+		}
 	}
 
 	private func move(_ step: Int) -> KeyPress.Result {
 		guard let index = attachments.firstIndex(where: { $0.id == selected }) else { return .ignored }
 		let next = attachments[max(0, min(attachments.count - 1, index + step))]
-		selected = next.id
+		guard next.id != selected else { return .handled }
+		select(next)
 		// An open preview follows the selection, as in Finder.
 		if previewURL != nil { preview(next, toggle: false) }
 		return .handled
