@@ -29,19 +29,19 @@ struct MailflareApp: App {
 		.defaultSize(width: 1180, height: 740)
 		.commands {
 			CommandGroup(replacing: .newItem) {
-				Button("New Message") { store.newMessage() }
+				Button("Nowa wiadomość") { store.newMessage() }
 					.keyboardShortcut("n")
 					.disabled(store.phase != .ready)
-				Button("Add Account…") { store.showAddAccount = true }
+				Button("Dodaj konto…") { store.showAddAccount = true }
 					.disabled(store.phase != .ready)
 			}
 			CommandGroup(replacing: .appSettings) {
-				Button("Settings…") { store.settingsPage = store.settingsPage ?? .general }
+				Button("Ustawienia…") { store.settingsPage = store.settingsPage ?? .general }
 					.keyboardShortcut(",")
 					.disabled(store.phase != .ready)
 			}
 			CommandGroup(after: .appInfo) {
-				Button("Check for Updates…") { Task { await updater.check() } }
+				Button("Sprawdź uaktualnienia…") { Task { await updater.check() } }
 			}
 		}
 	}

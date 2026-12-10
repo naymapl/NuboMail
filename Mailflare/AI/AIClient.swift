@@ -117,10 +117,10 @@ struct AIClient {
 			if let message = errorText(json) { return message }
 		}
 		switch status {
-		case 401, 403: return "The provider rejected the API key."
-		case 404: return "The provider does not know this model or address."
-		case 429: return "The provider is rate limiting requests. Try again shortly."
-		default: return "The provider answered with status \(status)."
+		case 401, 403: return "Dostawca odrzucił klucz API."
+		case 404: return "Dostawca nie zna tego modelu lub adresu."
+		case 429: return "Dostawca ogranicza liczbę zapytań. Spróbuj ponownie za chwilę."
+		default: return "Dostawca odpowiedział kodem \(status)."
 		}
 	}
 
@@ -134,13 +134,13 @@ struct AIClient {
 			if let message = error["message"] as? String, !message.isEmpty { parts.append(message) }
 			if let metadata = error["metadata"] as? [String: Any] {
 				var detail = rawDetail(metadata["raw"])
-				if detail == nil, let reasons = metadata["reasons"] as? [String], !reasons.isEmpty { detail = "Flagged: " + reasons.joined(separator: ", ") }
+				if detail == nil, let reasons = metadata["reasons"] as? [String], !reasons.isEmpty { detail = "Oznaczono: " + reasons.joined(separator: ", ") }
 				if let detail {
 					let who = (metadata["provider_name"] as? String).map { "\($0): " } ?? ""
 					parts.append(who + detail)
 				}
 			}
-			if parts.isEmpty, let code = error["code"] { parts.append("Error \(code)") }
+			if parts.isEmpty, let code = error["code"] { parts.append("Błąd \(code)") }
 			if !parts.isEmpty { return parts.joined(separator: ". ") }
 		}
 		return json["message"] as? String

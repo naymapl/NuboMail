@@ -18,7 +18,7 @@ enum AISummarizer {
 			if case .text(let part) = event { summary += part }
 		}
 		summary = summary.trimmingCharacters(in: .whitespacesAndNewlines)
-		guard !summary.isEmpty else { throw AIError(message: "The model returned no text.") }
+		guard !summary.isEmpty else { throw AIError(message: "Model nie zwrócił tekstu.") }
 		return summary
 	}
 }

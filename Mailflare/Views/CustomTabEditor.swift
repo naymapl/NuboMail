@@ -17,25 +17,25 @@ struct CustomTabEditor: View {
 	}
 
 	var body: some View {
-		ModalScaffold(title: isNew ? "New Custom Tab" : "Edit Custom Tab", width: 520) {
+		ModalScaffold(title: isNew ? "Nowa karta własna" : "Edytuj kartę własną", width: 520) {
 			VStack(alignment: .leading, spacing: 16) {
 				VStack(alignment: .leading, spacing: 6) {
-					label("Name")
-					TextField("Invoices, Newsletters, Boss…", text: $tab.name)
+					label("Nazwa")
+					TextField("Faktury, Newslettery, Szef…", text: $tab.name)
 						.textFieldStyle(.card)
 						.focused($nameFocused)
 						.onSubmit { if tab.isValid { save() } }
 				}
 				VStack(alignment: .leading, spacing: 6) {
-					label("Icon")
+					label("Ikona")
 					iconGrid
 				}
 				VStack(alignment: .leading, spacing: 8) {
-					label("Show mail that matches")
+					label("Pokazuj wiadomości, które spełniają")
 					rulesList
 					HStack(spacing: 8) {
-						Button("Add Rule") { tab.rules.append(CustomTab.Rule(kind: nextKind(tab.rules))) }
-						Button("Add Group") { tab.groups.append(CustomTab.Group(matchAll: !tab.matchAll, rules: [CustomTab.Rule(kind: nextKind([]))])) }
+						Button("Dodaj regułę") { tab.rules.append(CustomTab.Rule(kind: nextKind(tab.rules))) }
+						Button("Dodaj grupę") { tab.groups.append(CustomTab.Group(matchAll: !tab.matchAll, rules: [CustomTab.Rule(kind: nextKind([]))])) }
 					}
 					.buttonStyle(.pill)
 					preview
@@ -45,12 +45,12 @@ struct CustomTabEditor: View {
 		} footer: {
 			HStack(spacing: 8) {
 				if !isNew {
-					Button("Delete") { store.deleteCustomTab(tab.id); dismiss() }
+					Button("Usuń") { store.deleteCustomTab(tab.id); dismiss() }
 						.buttonStyle(.pill).foregroundStyle(.red)
 				}
 				Spacer()
-				Button("Cancel") { dismiss() }.buttonStyle(.pill).keyboardShortcut(.cancelAction)
-				Button(isNew ? "Create" : "Save") { save() }
+				Button("Anuluj") { dismiss() }.buttonStyle(.pill).keyboardShortcut(.cancelAction)
+				Button(isNew ? "Utwórz" : "Zapisz") { save() }
 					.buttonStyle(.pillProminent).disabled(!tab.isValid).keyboardShortcut(.defaultAction)
 			}
 		}
@@ -118,8 +118,8 @@ struct CustomTabEditor: View {
 					ruleLine($rule) { group.wrappedValue.rules.removeAll { $0.id == rule.id } }
 				}
 				HStack(spacing: 8) {
-					Button("Add Rule") { group.wrappedValue.rules.append(CustomTab.Rule(kind: nextKind(group.wrappedValue.rules))) }
-					Button("Remove Group") { tab.groups.removeAll { $0.id == group.wrappedValue.id } }.foregroundStyle(.red)
+					Button("Dodaj regułę") { group.wrappedValue.rules.append(CustomTab.Rule(kind: nextKind(group.wrappedValue.rules))) }
+					Button("Usuń grupę") { tab.groups.removeAll { $0.id == group.wrappedValue.id } }.foregroundStyle(.red)
 				}
 				.buttonStyle(.pill)
 			}
@@ -160,7 +160,7 @@ struct CustomTabEditor: View {
 			Button(action: remove) {
 				HIcon(.close, size: 12).foregroundStyle(.secondary).frame(width: 36, height: 38).contentShape(Rectangle())
 			}
-			.buttonStyle(.plain).help("Remove rule")
+			.buttonStyle(.plain).help("Usuń regułę")
 		}
 		.background(AppTheme.composerContextFill, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
 		.overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(AppTheme.composerStroke, lineWidth: 1))
@@ -175,11 +175,11 @@ struct CustomTabEditor: View {
 	@ViewBuilder
 	private var preview: some View {
 		if tab.activeRules.isEmpty && tab.activeGroups.isEmpty {
-			Text("Add a rule to choose which mail this tab shows. Separate several values with commas: any of them matches.")
+			Text("Dodaj regułę, aby wybrać, które wiadomości pokazuje ta karta. Kilka wartości oddziel przecinkami: wystarczy dopasowanie dowolnej z nich.")
 				.font(Typography.meta).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
 		} else {
 			let found = store.preview(of: tab)
-			Text("Right now: \(found.total) message\(found.total == 1 ? "" : "s") in the Inbox, \(found.unread) unread.")
+			Text("Obecnie: \(found.total) \(plural(found.total, "wiadomość", "wiadomości", "wiadomości")) w skrzynce odbiorczej, nieprzeczytane: \(found.unread).")
 				.font(Typography.meta).foregroundStyle(.secondary)
 		}
 	}

@@ -34,17 +34,17 @@ struct InboxViewEditor: View {
 	}
 
 	var body: some View {
-		ModalScaffold(title: isNew ? "New Inbox View" : "Edit Inbox View") {
+		ModalScaffold(title: isNew ? "Nowy widok skrzynek" : "Edytuj widok skrzynek") {
 			VStack(alignment: .leading, spacing: 14) {
 				VStack(alignment: .leading, spacing: 6) {
-					Text("Inbox name").font(Typography.meta.weight(.medium)).foregroundStyle(.secondary)
-					TextField("Work, Personal, …", text: $view.name)
+					Text("Nazwa skrzynki").font(Typography.meta.weight(.medium)).foregroundStyle(.secondary)
+					TextField("Praca, Prywatne, …", text: $view.name)
 						.textFieldStyle(.card)
 						.focused($nameFocused)
 						.onSubmit { if canSave { save() } }
 				}
 				VStack(alignment: .leading, spacing: 6) {
-					Text("Show mail from").font(Typography.meta.weight(.medium)).foregroundStyle(.secondary)
+					Text("Pokazuj pocztę z").font(Typography.meta.weight(.medium)).foregroundStyle(.secondary)
 					VStack(alignment: .leading, spacing: 2) {
 						ForEach(choices) { choice in accountRows(choice) }
 					}
@@ -55,12 +55,12 @@ struct InboxViewEditor: View {
 		} footer: {
 			HStack(spacing: 8) {
 				if !isNew {
-					Button("Delete") { store.deleteInboxView(view.id); dismiss() }
+					Button("Usuń") { store.deleteInboxView(view.id); dismiss() }
 						.buttonStyle(.pill).foregroundStyle(.red)
 				}
 				Spacer()
-				Button("Cancel") { dismiss() }.buttonStyle(.pill).keyboardShortcut(.cancelAction)
-				Button(isNew ? "Create" : "Save") { save() }
+				Button("Anuluj") { dismiss() }.buttonStyle(.pill).keyboardShortcut(.cancelAction)
+				Button(isNew ? "Utwórz" : "Zapisz") { save() }
 					.buttonStyle(.pillProminent).disabled(!canSave).keyboardShortcut(.defaultAction)
 			}
 		}
@@ -75,7 +75,7 @@ struct InboxViewEditor: View {
 					 title: store.accountName(account), subtitle: account.email, indent: false)
 		} else {
 			checkRow(isOn: accountBinding(choice), account: account.id, inbox: nil,
-					 title: store.accountName(account), subtitle: "\(account.email) (\(choice.inboxes.count) inboxes)", indent: false)
+					 title: store.accountName(account), subtitle: "\(account.email) (\(choice.inboxes.count) \(plural(choice.inboxes.count, "skrzynka", "skrzynki", "skrzynek")))", indent: false)
 			ForEach(choice.inboxes) { inbox in
 				checkRow(isOn: binding(.init(accountID: account.id, inboxID: inbox.id)), account: account.id, inbox: inbox,
 						 title: store.label(inbox), subtitle: inbox.inboxEmail, indent: true)

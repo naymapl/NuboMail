@@ -56,7 +56,7 @@ struct ComposeView: View {
 			HStack {
 				Text(draft.title)
 					.font(Typography.bodySemibold).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
-				TitlebarIconButton(icon: .minimize, help: "Minimize (keeps what you wrote)") { if hasChanges { store.minimize(draft) } else { store.compose = nil } }
+				TitlebarIconButton(icon: .minimize, help: "Zminimalizuj (zachowuje treść)") { if hasChanges { store.minimize(draft) } else { store.compose = nil } }
 			}
 			.padding(.horizontal, 12).padding(.leading, 4).padding(.vertical, 8)
 			rule
@@ -66,7 +66,7 @@ struct ComposeView: View {
 				fromRow
 				rule
 			}
-			recipientField("To", text: $draft.to, trailing: AnyView(ccToggles))
+			recipientField("Do", text: $draft.to, trailing: AnyView(ccToggles))
 			rule
 			if showCc {
 				field("Cc", text: $draft.cc)
@@ -76,7 +76,7 @@ struct ComposeView: View {
 				field("Bcc", text: $draft.bcc)
 				rule
 			}
-			field("Subject", text: $draft.subject)
+			field("Temat", text: $draft.subject)
 			rule
 			// Above the editor (a web view), so tooltips and the link popover are not drawn under it.
 			formattingBar.zIndex(3)
@@ -104,12 +104,12 @@ struct ComposeView: View {
 		.background(AppTheme.background)
 		.overlay { if isDropTarget { Rectangle().stroke(Color.accentColor, lineWidth: 2) } }
 		.attachmentDrop(isTargeted: $isDropTarget) { addFiles($0) }
-		.alert("Save as Template", isPresented: $saveTemplateOpen) {
-			TextField("Title", text: $templateTitle)
-			Button("Save") { store.templates.add(title: templateTitle, html: draft.body) }
-			Button("Cancel", role: .cancel) {}
+		.alert("Zapisz jako szablon", isPresented: $saveTemplateOpen) {
+			TextField("Tytuł", text: $templateTitle)
+			Button("Zapisz") { store.templates.add(title: templateTitle, html: draft.body) }
+			Button("Anuluj", role: .cancel) {}
 		} message: {
-			Text("Saves the message body so you can insert it in later messages.")
+			Text("Zapisuje treść wiadomości, aby można było wstawiać ją w kolejnych wiadomościach.")
 		}
 	}
 
@@ -130,7 +130,7 @@ struct ComposeView: View {
 				.contentShape(Rectangle())
 		}
 		.buttonStyle(.plain)
-		.help(isOn ? "Hide \(title)" : "Show \(title)")
+		.help(isOn ? "Ukryj \(title)" : "Pokaż \(title)")
 	}
 
 	// MARK: Body tools
@@ -146,11 +146,11 @@ struct ComposeView: View {
 			if quoteNeedsAdapting {
 				TitlebarIconButton(
 					icon: .colors,
-					help: store.adaptColors ? "Show Original Colors" : "Adapt Colors to Dark Mode",
+					help: store.adaptColors ? "Pokaż oryginalne kolory" : "Dopasuj kolory do trybu ciemnego",
 					isActive: !store.adaptColors
 				) { store.toggleAdaptColors() }
 			}
-			TitlebarIconButton(icon: .attachment, help: "Attach files (up to 10 MB each)", tooltipTrailing: true) { attach() }
+			TitlebarIconButton(icon: .attachment, help: "Załącz pliki (do 10 MB każdy)", tooltipTrailing: true) { attach() }
 		}
 		.padding(.horizontal, 12).padding(.vertical, 4)
 	}
@@ -161,7 +161,7 @@ struct ComposeView: View {
 			Button { withAnimation(.snappy(duration: 0.2)) { showQuoted.toggle() } } label: {
 				HStack(spacing: 6) {
 					HIcon(.chevronRight, size: 10).rotationEffect(.degrees(showQuoted ? 90 : 0))
-					Text(showQuoted ? "Hide quoted text" : "Show quoted text").font(Typography.notice)
+					Text(showQuoted ? "Ukryj cytowany tekst" : "Pokaż cytowany tekst").font(Typography.notice)
 				}
 				.foregroundStyle(.secondary)
 				.padding(.horizontal, 16).padding(.vertical, 6)
@@ -204,16 +204,16 @@ struct ComposeView: View {
 
 	private var actionBar: some View {
 		HStack(spacing: 8) {
-			Button("Discard") { writeTask?.cancel(); store.compose = nil }.buttonStyle(.pill)
+			Button("Odrzuć") { writeTask?.cancel(); store.compose = nil }.buttonStyle(.pill)
 			TitlebarIconButton(
 				icon: .sparkles,
-				help: aiReady ? "AI Writer" : "Set AI Provider to enable AI Writer",
+				help: aiReady ? "AI Writer" : "Ustaw dostawcę AI, aby włączyć AI Writer",
 				isActive: promptOpen,
 				isDimmed: !aiReady,
 				tooltipAbove: true
 			) { if aiReady { togglePrompt() } }
 			Spacer()
-			Button("Save Draft") { run(send: false) }.buttonStyle(.pill)
+			Button("Zapisz wersję roboczą") { run(send: false) }.buttonStyle(.pill)
 			sendButton
 		}
 	}
@@ -231,7 +231,7 @@ struct ComposeView: View {
 	private var promptBar: some View {
 		HStack(spacing: 8) {
 			HIcon(.sparkles, size: 14).foregroundStyle(.secondary)
-			TextField(draft.body.isEmpty ? "Describe the message to write…" : "Tell AI how to change this message…", text: $prompt)
+			TextField(draft.body.isEmpty ? "Opisz wiadomość do napisania…" : "Powiedz AI, jak zmienić tę wiadomość…", text: $prompt)
 				.textFieldStyle(.plain).font(Typography.body)
 				.focused($promptFocused)
 				.disabled(writing)
@@ -239,9 +239,9 @@ struct ComposeView: View {
 				.onExitCommand { togglePrompt() }
 			if writing {
 				ProgressView().controlSize(.small)
-				TitlebarIconButton(icon: .close, help: "Stop") { writeTask?.cancel() }
+				TitlebarIconButton(icon: .close, help: "Zatrzymaj") { writeTask?.cancel() }
 			} else {
-				TitlebarIconButton(icon: .send, help: "Write (↩)", isEnabled: !prompt.trimmingCharacters(in: .whitespaces).isEmpty) { writeWithAI() }
+				TitlebarIconButton(icon: .send, help: "Napisz (↩)", isEnabled: !prompt.trimmingCharacters(in: .whitespaces).isEmpty) { writeWithAI() }
 			}
 		}
 		.padding(.horizontal, 12).padding(.vertical, 6)
@@ -277,7 +277,7 @@ struct ComposeView: View {
 			Button(action: submit) {
 				HStack(spacing: 5) {
 					HIcon(.send, size: 13)
-					Text("Send")
+					Text("Wyślij")
 				}
 				.padding(.leading, 14).padding(.trailing, 12).padding(.vertical, 7)
 				.contentShape(Rectangle())
@@ -293,7 +293,7 @@ struct ComposeView: View {
 					.rotationEffect(.degrees(sendMenuOpen ? 180 : 0))
 			}
 			.buttonStyle(.plain)
-			.help("Templates")
+			.help("Szablony")
 		}
 		.font(.system(size: 13, weight: .medium))
 		.foregroundStyle(AppTheme.prominentPillText)
@@ -310,10 +310,10 @@ struct ComposeView: View {
 
 	private var sendDropdown: some View {
 		DropdownCard(width: 270, anchor: .bottomTrailing) {
-			DropdownLabel(title: "Templates")
+			DropdownLabel(title: "Szablony")
 			let items = store.templates.items
 			if items.isEmpty {
-				DropdownRow(label: "No templates yet", isEnabled: false) {}
+				DropdownRow(label: "Brak szablonów", isEnabled: false) {}
 			} else {
 				ScrollView {
 					VStack(spacing: 2) {
@@ -328,7 +328,7 @@ struct ComposeView: View {
 				.frame(height: min(CGFloat(items.count) * 34, 204))
 			}
 			DropdownDivider()
-			DropdownRow(label: "Save Message as Template…", icon: .add, isEnabled: !draft.body.isEmpty) {
+			DropdownRow(label: "Zapisz wiadomość jako szablon…", icon: .add, isEnabled: !draft.body.isEmpty) {
 				templateTitle = draft.subject
 				closeSendMenu()
 				saveTemplateOpen = true
@@ -347,7 +347,7 @@ struct ComposeView: View {
 	/// with its chevron at the far right, opening the same card below it.
 	private var fromRow: some View {
 		HStack(spacing: 0) {
-			label("From")
+			label("Od")
 			FromPickerButton(text: fromLabel, isOpen: fromOpen) {
 				withAnimation(.snappy(duration: 0.2)) { fromOpen.toggle() }
 			}
@@ -443,10 +443,10 @@ struct ComposeView: View {
 	private func addFiles(_ urls: [URL]) {
 		for url in urls {
 			let values = try? url.resourceValues(forKeys: [.fileSizeKey, .isDirectoryKey])
-			if values?.isDirectory == true { error = "\(url.lastPathComponent) is a folder. Compress it first."; continue }
+			if values?.isDirectory == true { error = "\(url.lastPathComponent) to folder. Najpierw go skompresuj."; continue }
 			if draft.attachments.contains(where: { $0.filePath == url.path }) { continue }
 			let size = values?.fileSize ?? 0
-			if size > Self.attachmentLimit { error = "\(url.lastPathComponent) is over the 10 MB upload limit."; continue }
+			if size > Self.attachmentLimit { error = "\(url.lastPathComponent) przekracza limit 10 MB."; continue }
 			let type = UTType(filenameExtension: url.pathExtension)?.preferredMIMEType ?? "application/octet-stream"
 			draft.attachments.append(OutgoingAttachment(filePath: url.path, blobId: nil, name: url.lastPathComponent, mimeType: type, size: UInt64(size)))
 		}

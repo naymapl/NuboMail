@@ -13,7 +13,7 @@ enum AIWriter {
 			if case .text(let part) = event { text += part }
 		}
 		let html = clean(text)
-		guard !html.isEmpty else { throw AIError(message: "The model returned no text.") }
+		guard !html.isEmpty else { throw AIError(message: "Model nie zwrócił tekstu.") }
 		return html
 	}
 

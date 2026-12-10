@@ -2,6 +2,12 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>pl</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>pl</string>
+	</array>
 	<key>MAILFLARE_OAUTH_MICROSOFT_CLIENT_ID</key>
 	<string>$(MAILFLARE_OAUTH_MICROSOFT_CLIENT_ID)</string>
 	<key>MAILFLARE_OAUTH_MICROSOFT_REDIRECT_SCHEME</key>

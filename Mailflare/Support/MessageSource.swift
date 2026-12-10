@@ -78,13 +78,13 @@ struct MessageSourceSummary {
 		else { return nil }
 		let seconds = Int(deliveredAt.timeIntervalSince(sentAt).rounded())
 		guard seconds >= 0 else { return nil }
-		func unit(_ n: Int, _ word: String) -> String { "Delivered after \(n) \(word)\(n == 1 ? "" : "s")" }
-		if seconds < 60 { return unit(seconds, "second") }
+		func unit(_ n: Int, _ word: [String]) -> String { "Dostarczono po \(n) \(plural(n, word[0], word[1], word[2]))" }
+		if seconds < 60 { return unit(seconds, ["sekundzie", "sekundach", "sekundach"]) }
 		let minutes = Int((Double(seconds) / 60).rounded())
-		if minutes < 60 { return unit(minutes, "minute") }
+		if minutes < 60 { return unit(minutes, ["minucie", "minutach", "minutach"]) }
 		let hours = Int((Double(minutes) / 60).rounded())
-		if hours < 48 { return unit(hours, "hour") }
-		return unit(Int((Double(hours) / 24).rounded()), "day")
+		if hours < 48 { return unit(hours, ["godzinie", "godzinach", "godzinach"]) }
+		return unit(Int((Double(hours) / 24).rounded()), ["dniu", "dniach", "dniach"])
 	}
 
 	private static func authentication(_ headers: [String: [String]], _ method: String) -> Authentication? {
@@ -105,11 +105,11 @@ struct MessageSourceSummary {
 		switch method {
 		case "spf":
 			let ip = match(#"client-ip\s*=\s*[^\s;)]+"#, in: section) ?? match(#"client-ip\s*=\s*[^\s;)]+"#, in: spfHeader)
-			return Authentication(status: status, detail: ip.map { "with IP \($0)" })
+			return Authentication(status: status, detail: ip.map { "z IP \($0)" })
 		case "dkim":
 			let domain = match(#"header\.d\s*=\s*[^\s;)]+"#, in: section)
 				?? match(#"(^|;)\s*d\s*=\s*[^\s;)]+"#, in: headers["dkim-signature"]?.first)
-			return Authentication(status: status, detail: domain.map { "with domain \($0)" })
+			return Authentication(status: status, detail: domain.map { "z domeną \($0)" })
 		default:
 			return Authentication(status: status, detail: nil)
 		}

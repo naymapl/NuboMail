@@ -100,25 +100,25 @@ struct AIMailTools {
 	/// The line shown in the chat while a tool runs, and once it is done.
 	static func activity(_ name: String, done: Bool) -> String {
 		switch name {
-		case "list_emails": done ? "Listed emails" : "Listing emails…"
-		case "get_current_email": done ? "Read the open email" : "Reading the open email…"
-		case "get_email": done ? "Read an email" : "Reading an email…"
-		case "get_thread": done ? "Read the conversation" : "Reading the conversation…"
-		case "search_emails": done ? "Searched emails" : "Searching emails…"
-		case "draft_email": done ? "Saved a draft" : "Writing a draft…"
-		case "draft_reply": done ? "Saved a reply draft" : "Writing a reply…"
-		case "edit_draft": done ? "Updated the draft" : "Editing the draft…"
-		case "review_draft_send": done ? "Opened the draft for review" : "Opening the draft…"
-		case "discard_draft": done ? "Discarded a draft" : "Discarding a draft…"
-		case "mark_email_read": done ? "Updated read state" : "Updating read state…"
-		case "move_email", "move_emails": done ? "Moved mail" : "Moving mail…"
-		case "read_file": done ? "Read a file" : "Reading a file…"
-		case "list_templates": done ? "Listed templates" : "Listing templates…"
-		case "get_template": done ? "Read a template" : "Reading a template…"
-		case "propose_emails": done ? "Prepared emails for review" : "Preparing emails…"
-		case "mcp_list_servers": done ? "Listed MCP servers" : "Listing MCP servers…"
-		case "mcp_list_tools": done ? "Listed MCP tools" : "Listing MCP tools…"
-		case "mcp_call_tool": done ? "Ran an MCP tool" : "Running an MCP tool…"
+		case "list_emails": done ? "Wyświetlono wiadomości" : "Wyświetlanie wiadomości…"
+		case "get_current_email": done ? "Odczytano otwartą wiadomość" : "Odczytywanie otwartej wiadomości…"
+		case "get_email": done ? "Odczytano wiadomość" : "Odczytywanie wiadomości…"
+		case "get_thread": done ? "Odczytano rozmowę" : "Odczytywanie rozmowy…"
+		case "search_emails": done ? "Przeszukano wiadomości" : "Przeszukiwanie wiadomości…"
+		case "draft_email": done ? "Zapisano wersję roboczą" : "Pisanie wersji roboczej…"
+		case "draft_reply": done ? "Zapisano odpowiedź roboczą" : "Pisanie odpowiedzi…"
+		case "edit_draft": done ? "Zaktualizowano wersję roboczą" : "Edytowanie wersji roboczej…"
+		case "review_draft_send": done ? "Otwarto wersję roboczą do przejrzenia" : "Otwieranie wersji roboczej…"
+		case "discard_draft": done ? "Odrzucono wersję roboczą" : "Odrzucanie wersji roboczej…"
+		case "mark_email_read": done ? "Zmieniono stan przeczytania" : "Zmienianie stanu przeczytania…"
+		case "move_email", "move_emails": done ? "Przeniesiono pocztę" : "Przenoszenie poczty…"
+		case "read_file": done ? "Odczytano plik" : "Odczytywanie pliku…"
+		case "list_templates": done ? "Wyświetlono szablony" : "Wyświetlanie szablonów…"
+		case "get_template": done ? "Odczytano szablon" : "Odczytywanie szablonu…"
+		case "propose_emails": done ? "Przygotowano wiadomości do przejrzenia" : "Przygotowywanie wiadomości…"
+		case "mcp_list_servers": done ? "Wyświetlono serwery MCP" : "Wyświetlanie serwerów MCP…"
+		case "mcp_list_tools": done ? "Wyświetlono narzędzia MCP" : "Wyświetlanie narzędzi MCP…"
+		case "mcp_call_tool": done ? "Uruchomiono narzędzie MCP" : "Uruchamianie narzędzia MCP…"
 		default: done ? name : "\(name)…"
 		}
 	}
@@ -133,7 +133,7 @@ struct AIMailTools {
 		case "mcp_list_tools": return args["server"] as? String
 		case "get_template": return args["title"] as? String
 		case "read_file": return args["name"] as? String
-		case "propose_emails": return (args["emails"] as? [Any]).map { "\($0.count) email\($0.count == 1 ? "" : "s")" }
+		case "propose_emails": return (args["emails"] as? [Any]).map { "\($0.count) \(plural($0.count, "wiadomość", "wiadomości", "wiadomości"))" }
 		default: return nil
 		}
 	}

@@ -345,9 +345,9 @@ struct ContentView: View {
 		// With the sidebar docked the toggle ends where the account dropdown does, and the
 		// notification warning sits to its left. Otherwise the toggle starts past the traffic lights.
 		let docked = sidebarDocked
-		let toggle = TitlebarIconButton(icon: .sidebar, help: "Toggle sidebar (⌃⌘S)") { toggleSidebar() }
+		let toggle = TitlebarIconButton(icon: .sidebar, help: "Pokaż/ukryj pasek boczny (⌃⌘S)") { toggleSidebar() }
 			.keyboardShortcut("s", modifiers: [.control, .command])
-		let warning = TitlebarIconButton(icon: .notificationOff, help: "Notification is off", tint: .orange) {
+		let warning = TitlebarIconButton(icon: .notificationOff, help: "Powiadomienia są wyłączone", tint: .orange) {
 			// macOS blocks it: only System Settings can lift that. Otherwise it is Mailflare's own switch.
 			if blockedBySystem { MailNotifier.openSystemSettings() } else { store.settingsPage = .notifications }
 		}
@@ -362,7 +362,7 @@ struct ContentView: View {
 			toggle.offset(x: toggleX)
 			// Narrow windows show one column at a time; this goes from the message back to the list.
 			if layout.single && !narrowChat && store.selectedID != nil && store.settingsPage == nil {
-				TitlebarIconButton(icon: .arrowLeft, help: "Back to messages") { store.select(nil) }
+				TitlebarIconButton(icon: .arrowLeft, help: "Wróć do wiadomości") { store.select(nil) }
 					.offset(x: backX)
 			}
 		}
@@ -384,7 +384,7 @@ struct ContentView: View {
 		let width = backShown ? Self.narrowSearchWidth : max(120, listEnd - leading)
 		let field = HStack(spacing: 6) {
 			HIcon(.search, size: 14).foregroundStyle(.secondary)
-			TextField("Search", text: $store.searchText)
+			TextField("Szukaj", text: $store.searchText)
 				.textFieldStyle(.plain).font(Typography.body)
 				.focused($searchFocused)
 				.onExitCommand { store.searchText = ""; searchFocused = false }
@@ -403,7 +403,7 @@ struct ContentView: View {
 		return HStack(spacing: 6) {
 			field
 			if backShown {
-				TitlebarIconButton(icon: .arrowLeft, help: "Back to messages") { store.select(nil) }
+				TitlebarIconButton(icon: .arrowLeft, help: "Wróć do wiadomości") { store.select(nil) }
 			}
 		}
 		.padding(.leading, leading)
@@ -514,41 +514,41 @@ struct ContentView: View {
 			if let message {
 				if !isDraft {
 					if shown.contains(.reply) {
-						TitlebarIconButton(icon: .reply, help: "Reply (⌘R)") { store.reply(to: message.id, all: false) }
+						TitlebarIconButton(icon: .reply, help: "Odpowiedz (⌘R)") { store.reply(to: message.id, all: false) }
 							.keyboardShortcut("r")
 					}
 					if shown.contains(.replyAll) {
-						TitlebarIconButton(icon: .replyAll, help: "Reply All (⇧⌘R)") { store.reply(to: message.id, all: true) }
+						TitlebarIconButton(icon: .replyAll, help: "Odpowiedz wszystkim (⇧⌘R)") { store.reply(to: message.id, all: true) }
 							.keyboardShortcut("r", modifiers: [.command, .shift])
 					}
 					if shown.contains(.forward) {
-						TitlebarIconButton(icon: .forward, help: "Forward (⇧⌘F)") { store.forward(message.id) }
+						TitlebarIconButton(icon: .forward, help: "Przekaż dalej (⇧⌘F)") { store.forward(message.id) }
 							.keyboardShortcut("f", modifiers: [.command, .shift])
 					}
 					if shown.contains(.reply) || shown.contains(.replyAll) || shown.contains(.forward) { separator }
 				}
 				if shown.contains(.archive) {
-					TitlebarIconButton(icon: .archive, help: "Archive (⌃⌘A)") { store.archive(message.id) }
+					TitlebarIconButton(icon: .archive, help: "Archiwizuj (⌃⌘A)") { store.archive(message.id) }
 						.keyboardShortcut("a", modifiers: [.command, .control])
 				}
 				if shown.contains(.trash) {
-					TitlebarIconButton(icon: .trash, help: "Move to Trash (⌘⌫)") { store.trash(message.id) }
+					TitlebarIconButton(icon: .trash, help: "Przenieś do kosza (⌘⌫)") { store.trash(message.id) }
 						.keyboardShortcut(.delete, modifiers: .command)
 				}
 				if shown.contains(.junk) {
-					TitlebarIconButton(icon: .junk, help: "Move to Junk (⇧⌘J)") { store.junk(message.id) }
+					TitlebarIconButton(icon: .junk, help: "Przenieś do spamu (⇧⌘J)") { store.junk(message.id) }
 						.keyboardShortcut("j", modifiers: [.command, .shift])
 				}
 				if !isDraft {
 					if shown.contains(.archive) || shown.contains(.trash) || shown.contains(.junk) { separator }
 					if shown.contains(.summarize) {
-						TitlebarIconButton(icon: .aiContent, help: store.summarizingID == message.id ? "Summarizing…" : "Summarize with AI",
+						TitlebarIconButton(icon: .aiContent, help: store.summarizingID == message.id ? "Podsumowywanie…" : "Podsumuj z AI",
 										   isEnabled: store.detail?.summary.id == message.id, isLoading: store.summarizingID == message.id) { store.summarizeSelected() }
 					}
 					if shown.contains(.colors) {
 						TitlebarIconButton(
 							icon: .colors,
-							help: store.adaptColors ? "Show Original Colors" : "Adapt Colors to Dark Mode",
+							help: store.adaptColors ? "Pokaż oryginalne kolory" : "Dopasuj kolory do trybu ciemnego",
 							tint: store.adaptColors ? nil : .blue,
 							isActive: !store.adaptColors
 						) { store.toggleAdaptColors() }
@@ -572,7 +572,7 @@ struct ContentView: View {
 
 	/// The sparkles button at the far right of the header; it opens and closes the assistant.
 	private var assistantToggle: some View {
-		TitlebarIconButton(icon: .sparkles, help: store.chatOpen ? "Close Assistant" : "Assistant", tint: store.chatOpen ? .blue : nil, isActive: store.chatOpen, tooltipTrailing: true) {
+		TitlebarIconButton(icon: .sparkles, help: store.chatOpen ? "Zamknij asystenta" : "Asystent", tint: store.chatOpen ? .blue : nil, isActive: store.chatOpen, tooltipTrailing: true) {
 			withAnimation(.easeInOut(duration: 0.2)) { store.chatOpen.toggle() }
 		}
 		.padding(.trailing, WindowChromeMetrics.cardInset + 8)
@@ -591,41 +591,41 @@ struct ContentView: View {
 			withAnimation(.snappy(duration: 0.2)) { moreOpen = false }
 			action()
 		}
-		return TitlebarIconButton(icon: .more, help: "More", tint: moreOpen ? .blue : nil, isActive: moreOpen) {
+		return TitlebarIconButton(icon: .more, help: "Więcej", tint: moreOpen ? .blue : nil, isActive: moreOpen) {
 			withAnimation(.snappy(duration: 0.2)) { moreOpen.toggle() }
 		}
 		.overlay(alignment: .topTrailing) {
 			if moreOpen {
 				DropdownCard(width: 210, anchor: .topTrailing) {
-					// Header actions that no longer fit. Archive, Junk and Trash are already under "Move to".
+					// Header actions that no longer fit. Archive, Junk and Trash are already under "Przenieś do".
 					let moved = hidden.filter { ![.archive, .trash, .junk].contains($0) }
 					ForEach(moved, id: \.self) { action in
 						switch action {
-						case .reply: DropdownRow(label: "Reply", icon: .reply) { choose { perform(action, on: message) } }
-						case .replyAll: DropdownRow(label: "Reply All", icon: .replyAll) { choose { perform(action, on: message) } }
-						case .forward: DropdownRow(label: "Forward", icon: .forward) { choose { perform(action, on: message) } }
+						case .reply: DropdownRow(label: "Odpowiedz", icon: .reply) { choose { perform(action, on: message) } }
+						case .replyAll: DropdownRow(label: "Odpowiedz wszystkim", icon: .replyAll) { choose { perform(action, on: message) } }
+						case .forward: DropdownRow(label: "Przekaż dalej", icon: .forward) { choose { perform(action, on: message) } }
 						case .summarize:
-							DropdownRow(label: "Summarize with AI", icon: .aiContent, isEnabled: store.detail?.summary.id == message.id && store.summarizingID != message.id) {
+							DropdownRow(label: "Podsumuj z AI", icon: .aiContent, isEnabled: store.detail?.summary.id == message.id && store.summarizingID != message.id) {
 								choose { perform(action, on: message) }
 							}
 						case .colors:
-							DropdownRow(label: store.adaptColors ? "Show Original Colors" : "Adapt Colors to Dark Mode", icon: .colors) {
+							DropdownRow(label: store.adaptColors ? "Pokaż oryginalne kolory" : "Dopasuj kolory do trybu ciemnego", icon: .colors) {
 								choose { perform(action, on: message) }
 							}
 						case .archive, .trash, .junk: EmptyView()
 						}
 					}
 					if !moved.isEmpty { DropdownDivider() }
-					DropdownRow(label: "Unsubscribe", icon: .unsubscribe, isEnabled: unsubscribe != nil) {
+					DropdownRow(label: "Wypisz się", icon: .unsubscribe, isEnabled: unsubscribe != nil) {
 						choose { if let unsubscribe { NSWorkspace.shared.open(unsubscribe) } }
 					}
-					DropdownRow(label: "Block Contact", icon: .block) { choose { store.block(message.sender, messageID: message.id) } }
-					DropdownRow(label: "Show Original", icon: .sourceCode) { choose { store.original = message } }
+					DropdownRow(label: "Zablokuj kontakt", icon: .block) { choose { store.block(message.sender, messageID: message.id) } }
+					DropdownRow(label: "Pokaż oryginał", icon: .sourceCode) { choose { store.original = message } }
 					DropdownDivider()
-					DropdownLabel(title: "Move to")
-					DropdownRow(label: "Archive", icon: .archive, isEnabled: role != "archive") { choose { store.archive(message.id) } }
+					DropdownLabel(title: "Przenieś do")
+					DropdownRow(label: "Archiwum", icon: .archive, isEnabled: role != "archive") { choose { store.archive(message.id) } }
 					DropdownRow(label: "Spam", icon: .junk, isEnabled: role != "junk") { choose { store.junk(message.id) } }
-					DropdownRow(label: "Trash", icon: .trash, isEnabled: role != "trash") { choose { store.trash(message.id) } }
+					DropdownRow(label: "Kosz", icon: .trash, isEnabled: role != "trash") { choose { store.trash(message.id) } }
 					let folders = store.moveTargets(for: [message.id])
 					if !folders.isEmpty {
 						DropdownScroll(maxHeight: 180) {
@@ -643,25 +643,25 @@ struct ContentView: View {
 	}
 
 	private func flagMenu(_ message: MessageSummary?) -> some View {
-		TitlebarMenu(icon: .flag, help: "Flag", isEnabled: message != nil, primaryAction: {
+		TitlebarMenu(icon: .flag, help: "Oznacz flagą", isEnabled: message != nil, primaryAction: {
 			if let message { store.toggleFlag(message.id) }
 		}) {
-			Button(message?.flagged == true ? "Remove Flag" : "Flag") { if let message { store.toggleFlag(message.id) } }
-			Button(message?.seen == true ? "Mark as Unread" : "Mark as Read") {
+			Button(message?.flagged == true ? "Usuń flagę" : "Oznacz flagą") { if let message { store.toggleFlag(message.id) } }
+			Button(message?.seen == true ? "Oznacz jako nieprzeczytaną" : "Oznacz jako przeczytaną") {
 				if let message { store.setRead(message.id, !message.seen) }
 			}
 			if store.supportsReminders {
 				Divider()
-				Button("Remind Me Tomorrow") {
+				Button("Przypomnij mi jutro") {
 					if let message { store.remind(message.id, at: Calendar.current.date(byAdding: .day, value: 1, to: .now)) }
 				}
 				if let message, store.reminders[message.id] != nil {
-					Button("Clear Reminder") { store.remind(message.id, at: nil) }
+					Button("Usuń przypomnienie") { store.remind(message.id, at: nil) }
 				}
 			}
 			if store.supportsVIPs {
 				Divider()
-				Button(store.isVIP(message?.sender) ? "Remove Sender from VIPs" : "Add Sender to VIPs") {
+				Button(store.isVIP(message?.sender) ? "Usuń nadawcę z VIP" : "Dodaj nadawcę do VIP") {
 					if let sender = message?.sender { store.toggleVIP(sender) }
 				}
 				.disabled(message == nil)

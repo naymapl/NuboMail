@@ -12,6 +12,7 @@ struct FolderEditor: View {
 
 	private var support: FolderSupport? { store.folderSupport(accountID: request.accountID) }
 	private var noun: String { support?.noun ?? "folder" }
+	private var isLabel: Bool { noun.lowercased().hasPrefix("label") }
 
 	private var mailbox: Mailbox? {
 		switch request.kind {
@@ -27,17 +28,17 @@ struct FolderEditor: View {
 
 	private var title: String {
 		switch request.kind {
-		case .create: "New \(noun.capitalized)"
-		case .rename: "Rename \(noun.capitalized)"
-		case .delete: "Delete \(noun.capitalized)"
+		case .create: isLabel ? "Nowa etykieta" : "Nowy folder"
+		case .rename: isLabel ? "Zmień nazwę etykiety" : "Zmień nazwę folderu"
+		case .delete: isLabel ? "Usuń etykietę" : "Usuń folder"
 		}
 	}
 
 	private var actionTitle: String {
 		switch request.kind {
-		case .create: "Create"
-		case .rename: "Rename"
-		case .delete: "Delete"
+		case .create: "Utwórz"
+		case .rename: "Zmień nazwę"
+		case .delete: "Usuń"
 		}
 	}
 
@@ -51,14 +52,14 @@ struct FolderEditor: View {
 		ModalScaffold(title: title, width: 380) {
 			VStack(alignment: .leading, spacing: 12) {
 				if isDelete, let mailbox {
-					Text("Delete \"\(mailbox.name)\"?").font(Typography.body.weight(.medium))
+					Text("Usunąć „\(mailbox.name)”?").font(Typography.body.weight(.medium))
 					if let note = support?.deleteNote {
 						Text(note).font(Typography.notice).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
 					}
 				} else {
 					VStack(alignment: .leading, spacing: 6) {
-						Text("Name").font(Typography.meta.weight(.medium)).foregroundStyle(.secondary)
-						TextField(noun.capitalized + " name", text: $name)
+						Text("Nazwa").font(Typography.meta.weight(.medium)).foregroundStyle(.secondary)
+						TextField(isLabel ? "Nazwa etykiety" : "Nazwa folderu", text: $name)
 							.textFieldStyle(.card)
 							.focused($nameFocused)
 							.onSubmit(submit)
@@ -68,7 +69,7 @@ struct FolderEditor: View {
 		} footer: {
 			HStack(spacing: 8) {
 				Spacer()
-				Button("Cancel") { dismiss() }.buttonStyle(.pill).keyboardShortcut(.cancelAction)
+				Button("Anuluj") { dismiss() }.buttonStyle(.pill).keyboardShortcut(.cancelAction)
 				Button(actionTitle, action: submit)
 					.buttonStyle(.pillProminent)
 					.foregroundStyle(isDelete ? Color.red : Color.primary)

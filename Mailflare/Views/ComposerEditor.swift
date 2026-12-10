@@ -76,7 +76,7 @@ final class ComposerController {
 struct ComposerEditor: NSViewRepresentable {
 	let initialHTML: String
 	let controller: ComposerController
-	var placeholder = "Write your message…"
+	var placeholder = "Napisz wiadomość…"
 	/// Sized by its text instead of filling its frame: it reports its height (`onHeight`) and scrolls
 	/// on its own once the frame it is given is shorter. For the reader's reply box.
 	var fitsContent = false

@@ -16,12 +16,12 @@ enum SensitiveKind: String, CaseIterable, Identifiable {
 	var id: String { rawValue }
 	var title: String {
 		switch self {
-		case .email: "Email addresses"
-		case .phone: "Phone numbers"
-		case .address: "Street addresses"
-		case .name: "Names"
-		case .link: "Links"
-		case .number: "Long numbers (cards, IDs)"
+		case .email: "Adresy e-mail"
+		case .phone: "Numery telefonów"
+		case .address: "Adresy pocztowe"
+		case .name: "Imiona i nazwiska"
+		case .link: "Linki"
+		case .number: "Długie numery (karty, ID)"
 		}
 	}
 }
@@ -33,7 +33,7 @@ struct SensitiveBox: Identifiable {
 }
 
 enum RedactionStyle: String, CaseIterable, Identifiable {
-	case blur = "Blur", box = "Black box"
+	case blur = "Rozmycie", box = "Czarny prostokąt"
 	var id: String { rawValue }
 }
 
@@ -407,8 +407,8 @@ struct ImageEditorView: View {
 					}
 				} else {
 					VStack {
-						Text("This image can't be opened.").foregroundStyle(.secondary).frame(maxWidth: .infinity, maxHeight: .infinity)
-						Button("Close", action: close).buttonStyle(.pill).keyboardShortcut(.cancelAction).padding(16)
+						Text("Nie można otworzyć tego obrazu.").foregroundStyle(.secondary).frame(maxWidth: .infinity, maxHeight: .infinity)
+						Button("Zamknij", action: close).buttonStyle(.pill).keyboardShortcut(.cancelAction).padding(16)
 					}
 				}
 			}
@@ -430,21 +430,21 @@ struct ImageEditorView: View {
 	private var toolbar: some View {
 		HStack(spacing: 8) {
 			if let model {
-				iconButton("arrow.uturn.backward", "Undo", active: false) { model.undo(); cropRect = nil }
+				iconButton("arrow.uturn.backward", "Cofnij", active: false) { model.undo(); cropRect = nil }
 					.opacity(model.canUndo ? 1 : 0.35).disabled(!model.canUndo)
 				Divider().frame(height: 22).padding(.horizontal, 4)
-				toolButton(.crop, "crop", "Crop", model)
-				toolButton(.arrow, "arrow.up.right", "Arrow", model)
-				toolButton(.text, "textformat", "Text", model)
+				toolButton(.crop, "crop", "Kadruj", model)
+				toolButton(.arrow, "arrow.up.right", "Strzałka", model)
+				toolButton(.text, "textformat", "Tekst", model)
 				Spacer(minLength: 12)
 				if model.tool == .crop {
-					frameButton(.square, "square", "Square (1:1)", model)
-					frameButton(.portrait, "rectangle.portrait", "Portrait (3:4)", model)
-					frameButton(.landscape, "rectangle", "Landscape (4:3)", model)
+					frameButton(.square, "square", "Kwadrat (1:1)", model)
+					frameButton(.portrait, "rectangle.portrait", "Pionowo (3:4)", model)
+					frameButton(.landscape, "rectangle", "Poziomo (4:3)", model)
 					if let rect = cropRect {
-						Button("Apply Crop") { model.crop(to: rect); cropRect = nil }
+						Button("Zastosuj kadrowanie") { model.crop(to: rect); cropRect = nil }
 							.buttonStyle(.pillProminent)
-						Button("Reset") { cropRect = nil }.buttonStyle(.pill)
+						Button("Resetuj") { cropRect = nil }.buttonStyle(.pill)
 					}
 				}
 			}
@@ -491,7 +491,7 @@ struct ImageEditorView: View {
 				if let id = editingID, let i = model.texts.firstIndex(where: { $0.id == id }) {
 					let mark = model.texts[i]
 					let box = mark.bounds(unit: model.unit)
-					TextField("Text", text: $draft, axis: .vertical)
+					TextField("Tekst", text: $draft, axis: .vertical)
 						.textFieldStyle(.plain)
 						.font(mark.font(unit: model.unit * scale))
 						.foregroundStyle(mark.color.color)
@@ -751,7 +751,7 @@ struct ImageEditorView: View {
 					} else if model.selectedTextIndex != nil || model.tool == .text {
 						textSection(model)
 					} else if model.selectedArrow != nil {
-						selectionHeader("Arrow", model)
+						selectionHeader("Strzałka", model)
 					}
 					if model.tool == .crop || model.tool == .text || model.selectedTextIndex != nil || model.selectedArrow != nil { Divider() }
 					redactionSection(model)
@@ -760,10 +760,10 @@ struct ImageEditorView: View {
 				.frame(maxWidth: .infinity, alignment: .leading)
 			}
 			VStack(spacing: 8) {
-				Button(action: close) { Text("Cancel").frame(maxWidth: .infinity) }
+				Button(action: close) { Text("Anuluj").frame(maxWidth: .infinity) }
 					.buttonStyle(.pill)
 					.keyboardShortcut(.cancelAction)
-				Button(action: save) { Text("Done").frame(maxWidth: .infinity) }
+				Button(action: save) { Text("Gotowe").frame(maxWidth: .infinity) }
 					.buttonStyle(.pillProminent)
 					.keyboardShortcut(.return, modifiers: .command)
 			}
@@ -775,16 +775,16 @@ struct ImageEditorView: View {
 	private func cropSection(_ model: ImageEditorModel) -> some View {
 		let bounds = CGRect(origin: .zero, size: model.size)
 		return VStack(alignment: .leading, spacing: 14) {
-			Text("Crop").font(.system(size: 13, weight: .semibold))
+			Text("Kadruj").font(.system(size: 13, weight: .semibold))
 			if let r = cropRect {
 				LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
 					cropField("X", r.minX) { setCrop(.x, $0, bounds) }
 					cropField("Y", r.minY) { setCrop(.y, $0, bounds) }
-					cropField("Width", r.width) { setCrop(.width, $0, bounds) }
-					cropField("Height", r.height) { setCrop(.height, $0, bounds) }
+					cropField("Szerokość", r.width) { setCrop(.width, $0, bounds) }
+					cropField("Wysokość", r.height) { setCrop(.height, $0, bounds) }
 				}
 			}
-			Text(cropRect == nil ? "Drag on the image to choose an area." : "Drag inside to move, drag a handle to resize. Hold Shift to keep the ratio.")
+			Text(cropRect == nil ? "Przeciągnij po obrazie, aby wybrać obszar." : "Przeciągnij wewnątrz, aby przesunąć, lub uchwyt, aby zmienić rozmiar. Przytrzymaj Shift, aby zachować proporcje.")
 				.font(.system(size: 13)).foregroundStyle(.secondary)
 		}
 	}
@@ -846,20 +846,20 @@ struct ImageEditorView: View {
 	private func textSection(_ model: ImageEditorModel) -> some View {
 		let style = styleBinding(model)
 		return VStack(alignment: .leading, spacing: 14) {
-			if model.selectedTextIndex != nil { selectionHeader("Text", model) } else { Text("Text").font(.system(size: 13, weight: .semibold)) }
+			if model.selectedTextIndex != nil { selectionHeader("Tekst", model) } else { Text("Tekst").font(.system(size: 13, weight: .semibold)) }
 			HStack(spacing: 2) {
-				iconButton("bold", "Bold", active: style.wrappedValue.bold, size: 28) { style.wrappedValue.bold.toggle() }
-				iconButton("italic", "Italic", active: style.wrappedValue.italic, size: 28) { style.wrappedValue.italic.toggle() }
-				iconButton("underline", "Underline", active: style.wrappedValue.underline, size: 28) { style.wrappedValue.underline.toggle() }
+				iconButton("bold", "Pogrubienie", active: style.wrappedValue.bold, size: 28) { style.wrappedValue.bold.toggle() }
+				iconButton("italic", "Kursywa", active: style.wrappedValue.italic, size: 28) { style.wrappedValue.italic.toggle() }
+				iconButton("underline", "Podkreślenie", active: style.wrappedValue.underline, size: 28) { style.wrappedValue.underline.toggle() }
 				Divider().frame(height: 18).padding(.horizontal, 3)
 				SizeMenu(options: TextMark.sizes, selection: style.size)
 				Divider().frame(height: 18).padding(.horizontal, 3)
 				ForEach(MarkAlign.allCases) { a in
-					iconButton(a.symbol, "Align \(a.rawValue)", active: style.wrappedValue.align == a, size: 28) { style.wrappedValue.align = a }
+					iconButton(a.symbol, "Wyrównaj \(a == .left ? "do lewej" : a == .center ? "do środka" : "do prawej")", active: style.wrappedValue.align == a, size: 28) { style.wrappedValue.align = a }
 				}
 			}
 			VStack(alignment: .leading, spacing: 6) {
-				Text("Color").font(.system(size: 13)).foregroundStyle(.secondary)
+				Text("Kolor").font(.system(size: 13)).foregroundStyle(.secondary)
 				HStack(spacing: 6) {
 					ForEach(MarkColor.allCases) { c in
 						Button { style.wrappedValue.color = c } label: {
@@ -871,7 +871,7 @@ struct ImageEditorView: View {
 					}
 				}
 			}
-			FieldPicker(title: "Font", options: TextMark.families, selection: style.family) { $0 }
+			FieldPicker(title: "Czcionka", options: TextMark.families, selection: style.family) { $0 }
 		}
 	}
 
@@ -879,15 +879,15 @@ struct ImageEditorView: View {
 		@Bindable var model = model
 		return VStack(alignment: .leading, spacing: 12) {
 			HStack {
-				Text("Hide sensitive data").font(.system(size: 13))
+				Text("Ukryj poufne dane").font(.system(size: 13))
 				Spacer()
 				Toggle("", isOn: $model.redact)
 					.labelsHidden().toggleStyle(.switch).controlSize(.mini)
 					.onChange(of: model.redact) { _, on in if on { model.detect() } }
 			}
 			if model.redact {
-				FieldPicker(title: "Style", options: RedactionStyle.allCases, selection: $model.style) { $0.rawValue }
-				Text("Found in the image").font(.system(size: 13)).foregroundStyle(.secondary)
+				FieldPicker(title: "Styl", options: RedactionStyle.allCases, selection: $model.style) { $0.rawValue }
+				Text("Znalezione na obrazie").font(.system(size: 13)).foregroundStyle(.secondary)
 				VStack(alignment: .leading, spacing: 8) {
 					ForEach(SensitiveKind.allCases) { kind in
 						let on = Binding(
@@ -906,10 +906,10 @@ struct ImageEditorView: View {
 					}
 				}
 				if model.detecting { ProgressView().controlSize(.small) }
-				Text("Detection reads the text in the picture and can miss some. Check the result before sending.")
+				Text("Wykrywanie odczytuje tekst na obrazie i może coś pominąć. Sprawdź wynik przed wysłaniem.")
 					.font(.system(size: 13)).foregroundStyle(.tertiary)
 			} else {
-				Text("Turn on to blur or cover emails, names, addresses and more.").font(.system(size: 13)).foregroundStyle(.secondary)
+				Text("Włącz, aby rozmyć lub zasłonić adresy e-mail, nazwiska, adresy i inne.").font(.system(size: 13)).foregroundStyle(.secondary)
 			}
 		}
 	}
@@ -973,7 +973,7 @@ enum CropFrame: String, CaseIterable, Identifiable {
 	case free, square, portrait, landscape
 	var id: String { rawValue }
 	var title: String {
-		switch self { case .free: "Free"; case .square: "Square (1:1)"; case .portrait: "Portrait (3:4)"; case .landscape: "Landscape (4:3)" }
+		switch self { case .free: "Dowolnie"; case .square: "Kwadrat (1:1)"; case .portrait: "Pionowo (3:4)"; case .landscape: "Poziomo (4:3)" }
 	}
 	/// Width over height; nil leaves the area free.
 	var ratio: CGFloat? {
@@ -1134,7 +1134,7 @@ private struct DeleteCircleButton: View {
 		}
 		.buttonStyle(.plain)
 		.onHover { hovering = $0 }
-		.titlebarTooltip("Delete", isHovering: hovering, trailing: true)
-		.accessibilityLabel("Delete")
+		.titlebarTooltip("Usuń", isHovering: hovering, trailing: true)
+		.accessibilityLabel("Usuń")
 	}
 }

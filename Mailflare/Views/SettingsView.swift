@@ -322,55 +322,55 @@ private struct GeneralSettings: View {
 	@State private var launchAtLogin = LaunchAtLogin.isEnabled
 
 	var body: some View {
-		SettingsGroup(title: "Startup & Updates") {
-			SettingsToggle(title: "Open Mailflare at login", isOn: Binding(
+		SettingsGroup(title: "Uruchamianie i uaktualnienia") {
+			SettingsToggle(title: "Otwieraj Mailflare po zalogowaniu", isOn: Binding(
 				get: { launchAtLogin },
 				set: { launchAtLogin = $0; if !LaunchAtLogin.set($0) { launchAtLogin = LaunchAtLogin.isEnabled } }
 			))
 			SettingsDivider()
 			SettingsToggle(
-				title: "Check for updates automatically",
-				detail: "New versions come from the Mailflare releases on GitHub.",
+				title: "Automatycznie sprawdzaj uaktualnienia",
+				detail: "Nowe wersje pochodzą z wydań Mailflare na GitHubie.",
 				isOn: $autoCheck)
 		}
-		SettingsGroup(title: "Appearance") {
+		SettingsGroup(title: "Wygląd") {
 			SettingsPicker(
-				title: "Theme",
+				title: "Motyw",
 				options: AppAppearance.allCases.map { ($0.title, $0.rawValue) },
 				selection: $appearance)
 			SettingsDivider()
 			SettingsToggle(
-				title: "Adapt message colors in dark mode",
-				detail: "Re-colors mail that has no dark styles of its own. The reader's color button overrides it per sender.",
+				title: "Dopasowuj kolory wiadomości w trybie ciemnym",
+				detail: "Zmienia kolory poczty bez własnego stylu ciemnego. Przycisk kolorów w czytniku zmienia to dla danego nadawcy.",
 				isOn: $adaptColors)
 		}
-		SettingsGroup(title: "Emails") {
+		SettingsGroup(title: "Wiadomości") {
 			SettingsPicker(
-				title: "Check for new mail",
+				title: "Sprawdzaj nową pocztę",
 				options: ReadingSettings.pollIntervalOptions,
 				selection: $pollInterval)
 			SettingsDivider()
 			SettingsToggle(
-				title: "Show avatars in the email list",
-				detail: "A sender's Gravatar, or their initial on a colored circle.",
+				title: "Pokazuj awatary na liście wiadomości",
+				detail: "Gravatar nadawcy lub jego inicjał na kolorowym kółku.",
 				isOn: $showAvatars)
 			SettingsDivider()
 			SettingsPicker(
-				title: "Mark as read",
-				options: [("Immediately", 0), ("After 3 seconds", 3), ("After 10 seconds", 10), ("Never", -1)],
+				title: "Oznaczaj jako przeczytane",
+				options: [("Natychmiast", 0), ("Po 3 sekundach", 3), ("Po 10 sekundach", 10), ("Nigdy", -1)],
 				selection: $markReadDelay)
 			SettingsDivider()
 			SettingsToggle(
-				title: "Load remote content",
-				detail: "Images, styles and fonts a message loads from the internet. Always blocked in Spam.",
+				title: "Wczytuj zawartość zdalną",
+				detail: "Obrazy, style i czcionki wczytywane przez wiadomość z internetu. W spamie zawsze blokowane.",
 				isOn: $loadRemote)
 		}
-		SettingsGroup(title: "Storage") {
+		SettingsGroup(title: "Przechowywanie") {
 			SettingsPicker(
-				title: "Keep on this Mac",
-				options: [("Newest 50 per folder", 50), ("1,000 per folder", 1000), ("5,000 per folder", 5000), ("25,000 per folder", 25000), ("Everything", Int(UInt32.max))],
+				title: "Przechowuj na tym Macu",
+				options: [("Najnowsze 50 na folder", 50), ("1000 na folder", 1000), ("5000 na folder", 5000), ("25 000 na folder", 25000), ("Wszystko", Int(UInt32.max))],
 				selection: $offlineDepth)
-			Text("Mail kept here opens, scrolls and searches without waiting for the server. Older mail is downloaded in the background after each sync.")
+			Text("Przechowywana tu poczta otwiera się, przewija i przeszukuje bez czekania na serwer. Starsza poczta jest pobierana w tle po każdej synchronizacji.")
 				.font(Typography.meta).foregroundStyle(.secondary)
 				.padding(.horizontal, 14).padding(.bottom, 10)
 		}
@@ -404,31 +404,31 @@ private struct NotificationSettingsPage: View {
 
 	private var allowDetail: String {
 		switch store.notifier.authorization {
-		case .denied: "Turned off for Mailflare in System Settings. Turn it on there, then come back."
-		case .notDetermined: "Mailflare will ask macOS for permission."
-		default: "Alert on new mail in any account's inbox. Turning this off stops Mailflare's alerts; macOS's own setting stays as it is."
+		case .denied: "Wyłączone dla Mailflare w Ustawieniach systemowych. Włącz je tam i wróć."
+		case .notDetermined: "Mailflare poprosi macOS o pozwolenie."
+		default: "Powiadamiaj o nowej poczcie w skrzynce dowolnego konta. Wyłączenie zatrzymuje powiadomienia Mailflare; ustawienie macOS pozostaje bez zmian."
 		}
 	}
 
 	var body: some View {
-		SettingsGroup(title: "Notifications", footer: "Mailflare checks for new mail while it is open, as often as set under Preferences or on an account's page. Each account can be muted on its page under Accounts.") {
-			SettingsToggle(title: "Allow notifications", detail: allowDetail, isOn: allowSwitch)
+		SettingsGroup(title: "Powiadomienia", footer: "Mailflare sprawdza nową pocztę, gdy jest otwarty, tak często, jak ustawiono w Preferencjach lub na stronie konta. Każde konto można wyciszyć na jego stronie w Kontach.") {
+			SettingsToggle(title: "Zezwalaj na powiadomienia", detail: allowDetail, isOn: allowSwitch)
 			SettingsDivider()
 			SettingsRow {
-				Text("Banner style and sounds for Mailflare are also managed by macOS.")
+				Text("Styl banerów i dźwięki Mailflare są też zarządzane przez macOS.")
 					.font(Typography.meta).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
 				Spacer(minLength: 8)
-				Button("Open System Settings") { MailNotifier.openSystemSettings() }
+				Button("Otwórz Ustawienia systemowe") { MailNotifier.openSystemSettings() }
 					.buttonStyle(.pill)
 			}
 			SettingsDivider()
-			SettingsToggle(title: "Show previews", detail: "Include the sender and subject. Off, a notification only says there is new mail.", isOn: $previews)
+			SettingsToggle(title: "Pokazuj podgląd", detail: "Dołącz nadawcę i temat. Gdy wyłączone, powiadomienie mówi tylko, że jest nowa poczta.", isOn: $previews)
 				.disabled(!allowSwitch.wrappedValue)
 			SettingsDivider()
-			SettingsToggle(title: "Play a sound", isOn: $sound)
+			SettingsToggle(title: "Odtwarzaj dźwięk", isOn: $sound)
 				.disabled(!allowSwitch.wrappedValue)
 			SettingsDivider()
-			SettingsToggle(title: "Show unread count on the Dock icon", isOn: $badge)
+			SettingsToggle(title: "Pokazuj liczbę nieprzeczytanych na ikonie w Docku", isOn: $badge)
 		}
 		.onChange(of: badge) { _, _ in store.updateBadge() }
 		.task { await store.notifier.refreshAuthorization() }
@@ -442,7 +442,7 @@ private struct NotificationSettingsPage: View {
 /// The Accounts page: a menu of three tabs, Organize, Accounts and Inbox Views.
 private struct AccountSettings: View {
 	private enum Tab: String, CaseIterable, Identifiable {
-		case accounts = "Accounts", organize = "Organize", views = "Inbox Views", tabs = "Custom Tabs"
+		case accounts = "Konta", organize = "Organizacja", views = "Widoki skrzynek", tabs = "Karty własne"
 		var id: String { rawValue }
 	}
 
@@ -480,7 +480,7 @@ private struct OrganizeTab: View {
 
 	var body: some View {
 		VStack(alignment: .leading, spacing: 22) {
-			SettingsGroup(title: "Views", footer: "On: listed below Today for everything in the account dropdown. Off: listed in the section of each inbox instead.") {
+			SettingsGroup(title: "Widoki", footer: "Włączone: pod „Dzisiaj” dla wszystkiego z listy kont. Wyłączone: w sekcji każdej skrzynki.") {
 				ForEach(Array(UnifiedViewKind.allCases.enumerated()), id: \.element.id) { index, kind in
 					if index > 0 { SettingsDivider() }
 					SettingsRow {
@@ -502,25 +502,25 @@ private struct CustomTabsTab: View {
 
 	var body: some View {
 		VStack(alignment: .leading, spacing: 22) {
-			SettingsGroup(title: "Built in") {
-				row(.today) { Text("Built in").font(Typography.meta).foregroundStyle(.tertiary) }
+			SettingsGroup(title: "Wbudowane") {
+				row(.today) { Text("Wbudowane").font(Typography.meta).foregroundStyle(.tertiary) }
 			}
 			SettingsGroup(
-				title: "Custom Tabs",
-				footer: "Tabs are listed under Today and show the Inbox mail that matches their rules, with the unread count beside them. The newest 1,000 messages of each inbox are checked."
+				title: "Karty własne",
+				footer: "Karty są wyświetlane pod „Dzisiaj” i pokazują pocztę ze skrzynki odbiorczej zgodną z ich regułami, z liczbą nieprzeczytanych obok. Sprawdzanych jest 1000 najnowszych wiadomości każdej skrzynki."
 			) {
 				if store.customTabs.isEmpty {
-					SettingsRow { Text("No custom tabs yet").font(Typography.body).foregroundStyle(.secondary) }
+					SettingsRow { Text("Brak kart własnych").font(Typography.body).foregroundStyle(.secondary) }
 				}
 				ForEach(Array(store.customTabs.enumerated()), id: \.element.id) { index, tab in
 					if index > 0 { SettingsDivider() }
 					row(tab) {
-						Button("Edit") { store.customTabEditor = tab }.buttonStyle(.pill)
-						Button("Delete") { store.deleteCustomTab(tab.id) }.buttonStyle(.pill).foregroundStyle(.red)
+						Button("Edytuj") { store.customTabEditor = tab }.buttonStyle(.pill)
+						Button("Usuń") { store.deleteCustomTab(tab.id) }.buttonStyle(.pill).foregroundStyle(.red)
 					}
 				}
 			}
-			WideButton(title: "New Custom Tab", icon: .add) { store.customTabEditor = CustomTab(rules: [CustomTab.Rule(kind: .from)]) }
+			WideButton(title: "Nowa karta własna", icon: .add) { store.customTabEditor = CustomTab(rules: [CustomTab.Rule(kind: .from)]) }
 		}
 	}
 
@@ -543,7 +543,7 @@ private struct InboxViewsTab: View {
 
 	var body: some View {
 		VStack(alignment: .leading, spacing: 22) {
-			SettingsGroup(title: "Unified Inbox") {
+			SettingsGroup(title: "Wspólna skrzynka") {
 				ForEach(Array(store.accountList.enumerated()), id: \.element.id) { index, account in
 					let isOn = store.unifiedIncludes(account.id)
 					if index > 0 { SettingsDivider() }
@@ -561,30 +561,30 @@ private struct InboxViewsTab: View {
 				}
 			}
 			if store.inboxViews.isEmpty {
-				SettingsGroup(title: "Custom Inboxes View", footer: "An inbox view combines the accounts and inboxes you choose into one list.") {
+				SettingsGroup(title: "Własny widok skrzynek", footer: "Widok skrzynek łączy wybrane konta i skrzynki w jedną listę.") {
 					SettingsRow {
-						Text("No inbox views yet").font(Typography.body).foregroundStyle(.secondary)
+						Text("Brak widoków skrzynek").font(Typography.body).foregroundStyle(.secondary)
 					}
 				}
 			} else {
-				SettingsGroup(title: "Inbox Views") {
+				SettingsGroup(title: "Widoki skrzynek") {
 					ForEach(Array(store.inboxViews.enumerated()), id: \.element.id) { index, view in
 						if index > 0 { SettingsDivider() }
 						SettingsRow {
 							VStack(alignment: .leading, spacing: 1) {
 								Text(view.name).font(Typography.bodySemibold).lineLimit(1)
 								let inboxes = view.members.count, accounts = view.accountIDs.count
-								Text("\(inboxes) inbox\(inboxes == 1 ? "" : "es") · \(accounts) account\(accounts == 1 ? "" : "s")")
+								Text("\(inboxes) \(plural(inboxes, "skrzynka", "skrzynki", "skrzynek")) · \(accounts) \(plural(accounts, "konto", "konta", "kont"))")
 									.font(Typography.meta).foregroundStyle(.secondary)
 							}
 							Spacer(minLength: 8)
-							Button("Edit") { store.inboxViewEditor = view }.buttonStyle(.pill)
-							Button("Delete") { store.deleteInboxView(view.id) }.buttonStyle(.pill).foregroundStyle(.red)
+							Button("Edytuj") { store.inboxViewEditor = view }.buttonStyle(.pill)
+							Button("Usuń") { store.deleteInboxView(view.id) }.buttonStyle(.pill).foregroundStyle(.red)
 						}
 					}
 				}
 			}
-			WideButton(title: "New Inbox View", icon: .add) { store.inboxViewEditor = InboxView() }
+			WideButton(title: "Nowy widok skrzynek", icon: .add) { store.inboxViewEditor = InboxView() }
 		}
 	}
 }
@@ -608,20 +608,20 @@ private struct AccountsTab: View {
 		.frame(maxWidth: .infinity, alignment: .top)
 		.clipped()
 		.confirmationDialog(
-			signingOut.map { "Sign out of \($0.email)?" } ?? "Sign out?",
+			signingOut.map { "Wylogować z \($0.email)?" } ?? "Wylogować?",
 			isPresented: Binding(get: { signingOut != nil }, set: { if !$0 { signingOut = nil } }),
 			titleVisibility: .visible,
 			presenting: signingOut
 		) { account in
-			Button("Sign Out", role: .destructive) { store.signOut(account) }
+			Button("Wyloguj", role: .destructive) { store.signOut(account) }
 		} message: { _ in
-			Text("Its saved mail and any unsent changes are removed from this Mac. Mail on the server is not affected.")
+			Text("Zapisana poczta i niewysłane zmiany zostaną usunięte z tego Maca. Poczta na serwerze pozostanie bez zmian.")
 		}
 	}
 
 	private var list: some View {
 		VStack(alignment: .leading, spacing: 22) {
-			SettingsGroup(title: "Accounts") {
+			SettingsGroup(title: "Konta") {
 				ForEach(Array(store.accountList.enumerated()), id: \.element.id) { index, account in
 					if index > 0 { SettingsDivider() }
 					SettingsRow {
@@ -637,7 +637,7 @@ private struct AccountsTab: View {
 							.contentShape(Rectangle())
 						}
 						.buttonStyle(.plain)
-						Button("Sign Out") { signingOut = account }
+						Button("Wyloguj") { signingOut = account }
 							.buttonStyle(.pill).foregroundStyle(.red)
 						Button { withAnimation(.snappy(duration: 0.25)) { openID = account.id } } label: {
 							HIcon(.chevronRight, size: 12).foregroundStyle(.secondary).contentShape(Rectangle())
@@ -646,7 +646,7 @@ private struct AccountsTab: View {
 					}
 				}
 			}
-			WideButton(title: "Add Account", icon: .add) { store.showAddAccount = true }
+			WideButton(title: "Dodaj konto", icon: .add) { store.showAddAccount = true }
 		}
 	}
 }
@@ -679,7 +679,7 @@ private struct AccountDetail: View {
 			Button(action: back) {
 				HStack(spacing: 6) {
 					HIcon(.arrowLeft, size: 13)
-					Text("Accounts").font(Typography.body)
+					Text("Konta").font(Typography.body)
 				}
 				.foregroundStyle(.secondary)
 				.contentShape(Rectangle())
@@ -691,42 +691,42 @@ private struct AccountDetail: View {
 				VStack(alignment: .leading, spacing: 8) {
 					Text(account.email).font(Typography.meta).foregroundStyle(.secondary).lineLimit(1)
 					HStack(spacing: 8) {
-						Button("Choose Picture…", action: choosePicture).buttonStyle(.pill)
+						Button("Wybierz zdjęcie…", action: choosePicture).buttonStyle(.pill)
 						if store.avatars.hasLocal(key) {
-							Button("Remove") { store.avatars.removeLocal(key: key); store.loadAvatars(for: account) }.buttonStyle(.pill)
+							Button("Usuń") { store.avatars.removeLocal(key: key); store.loadAvatars(for: account) }.buttonStyle(.pill)
 						}
 					}
 				}
 				Spacer(minLength: 0)
 			}
 
-			SettingsGroup(title: "Profile") {
+			SettingsGroup(title: "Profil") {
 				SettingsRow {
-					Text("Name").font(Typography.body)
+					Text("Nazwa").font(Typography.body)
 					Spacer(minLength: 12)
-					TextField("Your name", text: $name)
+					TextField("Twoje imię i nazwisko", text: $name)
 						.textFieldStyle(.plain).multilineTextAlignment(.trailing).font(Typography.body)
 				}
 				SettingsDivider()
 				SettingsRow {
-					Text("Email").font(Typography.body)
+					Text("E-mail").font(Typography.body)
 					Spacer(minLength: 12)
 					Text(account.email).font(Typography.body).foregroundStyle(.secondary).lineLimit(1).textSelection(.enabled)
 				}
 			}
 
-			SettingsGroup(title: "Notifications", footer: "Off: no system notification for new mail in this account. Its mail still arrives and counts toward the Dock badge.") {
-				SettingsToggle(title: "Notify about new mail", isOn: Binding(
+			SettingsGroup(title: "Powiadomienia", footer: "Wyłączone: brak powiadomień systemowych o nowej poczcie na tym koncie. Poczta nadal przychodzi i jest liczona na ikonie w Docku.") {
+				SettingsToggle(title: "Powiadamiaj o nowej poczcie", isOn: Binding(
 					get: { store.notifier.notifies(account.id) },
 					set: { store.notifier.setNotifies($0, accountID: account.id) }))
 			}
 
-			SettingsGroup(title: "New Mail", footer: store.isPushed(account.id) ? "This account's new mail arrives as soon as the server has it, so there is no interval to choose." : "How often this account is checked while Mailflare is open.") {
+			SettingsGroup(title: "Nowa poczta", footer: store.isPushed(account.id) ? "Nowa poczta tego konta przychodzi, gdy tylko serwer ją otrzyma, więc nie trzeba wybierać częstotliwości." : "Jak często to konto jest sprawdzane, gdy Mailflare jest otwarty.") {
 				if store.isPushed(account.id) {
-					SettingsRow { Text("Delivered instantly").font(Typography.body) }
+					SettingsRow { Text("Dostarczana natychmiast").font(Typography.body) }
 				} else {
 					SettingsPicker(
-						title: "Check for new mail",
+						title: "Sprawdzaj nową pocztę",
 						options: [(appDefaultLabel, 0)] + ReadingSettings.pollIntervalOptions,
 						selection: Binding(
 							get: { store.accountPollIntervals[account.id] ?? 0 },
@@ -734,7 +734,7 @@ private struct AccountDetail: View {
 				}
 			}
 
-			SettingsGroup(title: "Signature", footer: signatureFooter) {
+			SettingsGroup(title: "Podpis", footer: signatureFooter) {
 				TextEditor(text: $signature)
 					.font(Typography.body)
 					.scrollContentBackground(.hidden)
@@ -745,14 +745,14 @@ private struct AccountDetail: View {
 			HStack(spacing: 8) {
 				if saving { ProgressView().controlSize(.small) }
 				Spacer()
-				Button("Revert") { fill() }.buttonStyle(.pill).disabled(!isDirty || saving)
-				Button("Save", action: save).buttonStyle(.pillProminent).disabled(!isDirty || saving)
+				Button("Przywróć") { fill() }.buttonStyle(.pill).disabled(!isDirty || saving)
+				Button("Zapisz", action: save).buttonStyle(.pillProminent).disabled(!isDirty || saving)
 			}
 			if let note {
 				Text(note).font(Typography.meta).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
 			}
 
-			WideButton(title: "Sign Out") { store.signOut(account) }
+			WideButton(title: "Wyloguj") { store.signOut(account) }
 		}
 		.task {
 			fill()
@@ -766,14 +766,14 @@ private struct AccountDetail: View {
 	/// The choice that follows the app's setting, naming what that currently is.
 	private var appDefaultLabel: String {
 		let current = ReadingSettings.pollIntervalOptions.first { $0.value == ReadingSettings.pollInterval }
-		return current.map { "Default (\($0.label.lowercased()))" } ?? "Default"
+		return current.map { "Domyślnie (\($0.label.lowercased()))" } ?? "Domyślnie"
 	}
 
 	private var signatureFooter: String {
 		var text = profiles.hasSignature(account.id)
-			? "Added to new messages, replies and forwards from this account."
-			: "No signature is set, so “\(AccountProfiles.defaultSignature)” is added to new messages. Write your own to replace it."
-		if remote?.editable == false { text += " Your server doesn't allow edits, so changes stay on this Mac." }
+			? "Dodawany do nowych wiadomości, odpowiedzi i przekazań z tego konta."
+			: "Nie ustawiono podpisu, więc do nowych wiadomości dodawany jest „\(AccountProfiles.defaultSignature)”. Napisz własny, aby go zastąpić."
+		if remote?.editable == false { text += " Twój serwer nie pozwala na zmiany, więc pozostają one na tym Macu." }
 		return text
 	}
 
@@ -798,9 +798,9 @@ private struct AccountDetail: View {
 		let panel = NSOpenPanel()
 		panel.allowedContentTypes = [.image]
 		panel.allowsMultipleSelection = false
-		panel.message = "Choose a picture for \(savedName)"
+		panel.message = "Wybierz zdjęcie dla: \(savedName)"
 		guard panel.runModal() == .OK, let url = panel.url else { return }
-		if !store.avatars.setLocal(key: key, from: url) { note = "That file couldn't be read as a picture." }
+		if !store.avatars.setLocal(key: key, from: url) { note = "Nie udało się odczytać pliku jako zdjęcia." }
 	}
 }
 
@@ -819,33 +819,33 @@ private struct AISettingsPage: View {
 	var body: some View {
 		if ai.isConfigured { modelsGroup }
 		if ai.providers.isEmpty {
-			SettingsGroup(title: "AI Providers", footer: "Add a provider to turn on the assistant. The assistant sends the mail it reads to the provider you choose.") {
+			SettingsGroup(title: "AI Providers", footer: "Dodaj dostawcę, aby włączyć asystenta. Asystent wysyła czytaną pocztę do wybranego dostawcy.") {
 				SettingsRow {
-					Text("No providers yet").font(Typography.body).foregroundStyle(.secondary)
+					Text("Brak dostawców").font(Typography.body).foregroundStyle(.secondary)
 					Spacer()
 				}
 			}
 		} else if !ai.providers.isEmpty {
-			SettingsGroup(title: "AI Providers", footer: "Keys are stored in your Keychain. Switch provider and model from the assistant panel.") {
+			SettingsGroup(title: "AI Providers", footer: "Klucze są przechowywane w pęku kluczy. Dostawcę i model zmienisz w panelu asystenta.") {
 				ForEach(Array(ai.providers.enumerated()), id: \.element.id) { index, provider in
 					if index > 0 { SettingsDivider() }
 					SettingsRow {
 						VStack(alignment: .leading, spacing: 1) {
 							HStack(spacing: 6) {
 								Text(provider.name).font(Typography.bodySemibold).lineLimit(1)
-								if provider.id == ai.active?.id { Text("In use").font(Typography.meta).foregroundStyle(.secondary) }
+								if provider.id == ai.active?.id { Text("W użyciu").font(Typography.meta).foregroundStyle(.secondary) }
 							}
-							Text(ai.isReady(provider) ? provider.model : "Needs setup")
+							Text(ai.isReady(provider) ? provider.model : "Wymaga konfiguracji")
 								.font(Typography.meta).foregroundStyle(ai.isReady(provider) ? Color.secondary : Color.orange).lineLimit(1)
 						}
 						Spacer(minLength: 8)
-						Button("Edit") { edit(provider, isNew: false) }.buttonStyle(.pill)
-						Button("Remove") { if editing?.id == provider.id { editing = nil }; ai.remove(provider.id) }.buttonStyle(.pill)
+						Button("Edytuj") { edit(provider, isNew: false) }.buttonStyle(.pill)
+						Button("Usuń") { if editing?.id == provider.id { editing = nil }; ai.remove(provider.id) }.buttonStyle(.pill)
 					}
 				}
 			}
 		}
-		WideButton(title: "Add Provider", icon: .add) { edit(AIProviderConfig(preset: .openai), isNew: true) }
+		WideButton(title: "Dodaj dostawcę", icon: .add) { edit(AIProviderConfig(preset: .openai), isNew: true) }
 			.sheet(isPresented: Binding(get: { editing != nil }, set: { if !$0 { editing = nil } })) {
 				ProviderEditor(config: Binding(get: { editing ?? AIProviderConfig(preset: .openai) }, set: { editing = $0 }),
 							   key: $keyText, isNew: editingIsNew, cache: $modelCache) {
@@ -857,19 +857,19 @@ private struct AISettingsPage: View {
 
 	private var modelsGroup: some View {
 		let activeChoice = ai.active.map { AISettings.ModelChoice(providerID: $0.id, model: $0.model) }
-		return SettingsGroup(title: "Models", footer: "AI Writer follows the assistant's model unless you pick one for it. Each custom prompt is added to that feature's instructions.") {
+		return SettingsGroup(title: "Modele", footer: "AI Writer używa modelu asystenta, chyba że wybierzesz dla niego inny. Każde własne polecenie jest dodawane do instrukcji danej funkcji.") {
 			ModelPickerRow(
-				title: "AI Chat", providers: ai.readyProviders, selection: activeChoice,
+				title: "Czat AI", providers: ai.readyProviders, selection: activeChoice,
 				onSelect: { if let c = $0 { ai.select(providerID: c.providerID, model: c.model) } })
 			SettingsDivider()
-			promptField("Custom prompt for AI Chat, such as “Be concise and sign off with Thanks, Sam”",
+			promptField("Własne polecenie dla czatu AI, np. „Pisz zwięźle i podpisuj się: Dzięki, Sam”",
 						text: Binding(get: { ai.instructions }, set: { ai.instructions = $0 }))
 			SettingsDivider()
 			ModelPickerRow(
 				title: "AI Writer", providers: ai.readyProviders, selection: ai.writerChoice,
-				defaultLabel: "Same as AI Chat", onSelect: { ai.selectWriter($0) })
+				defaultLabel: "Taki sam jak czat AI", onSelect: { ai.selectWriter($0) })
 			SettingsDivider()
-			promptField("Custom prompt for AI Writer, such as “Friendly, short paragraphs, no jargon”",
+			promptField("Własne polecenie dla AI Writer, np. „Przyjaźnie, krótkie akapity, bez żargonu”",
 						text: Binding(get: { ai.writerInstructions }, set: { ai.writerInstructions = $0 }))
 		}
 	}
@@ -916,14 +916,14 @@ private struct ProviderEditor: View {
 	}
 
 	var body: some View {
-		ModalScaffold(title: isNew ? "New Provider" : "Edit Provider", width: 460) {
+		ModalScaffold(title: isNew ? "Nowy dostawca" : "Edytuj dostawcę", width: 460) {
 			VStack(alignment: .leading, spacing: 12) {
 				form
 				VStack(alignment: .leading) {
 					if let error {
 						Text(error).font(Typography.meta).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
 					} else if !config.models.isEmpty {
-						Text("\(config.models.count) models available.").font(Typography.meta).foregroundStyle(.secondary)
+						Text("Dostępne modele: \(config.models.count).").font(Typography.meta).foregroundStyle(.secondary)
 					}
 				}
 				// Room for the dropdowns to open downward inside the sheet. The Model dropdown opens from
@@ -934,35 +934,35 @@ private struct ProviderEditor: View {
 		} footer: {
 			HStack(spacing: 8) {
 				Button { Task { await loadModels() } } label: {
-					if loading { ProgressView().controlSize(.small) } else { Text("Load Models") }
+					if loading { ProgressView().controlSize(.small) } else { Text("Wczytaj modele") }
 				}
 				.buttonStyle(.pill)
 				.disabled(loading || config.baseURL == nil || (config.preset.needsKey && key.trimmingCharacters(in: .whitespaces).isEmpty))
 				Spacer()
-				Button("Cancel", action: cancel).buttonStyle(.pill).keyboardShortcut(.cancelAction)
-				Button("Save", action: save).buttonStyle(.pillProminent).disabled(!canSave)
+				Button("Anuluj", action: cancel).buttonStyle(.pill).keyboardShortcut(.cancelAction)
+				Button("Zapisz", action: save).buttonStyle(.pillProminent).disabled(!canSave)
 			}
 		}
 	}
 
 	private var form: some View {
-		SettingsGroup(title: "Provider") {
+		SettingsGroup(title: "Dostawca") {
 			SettingsPicker(
-				title: "Service",
+				title: "Usługa",
 				options: AIProviderPreset.allCases.map { ($0.title, $0) },
 				selection: Binding(get: { config.preset }, set: { changePreset($0) })
 			)
 			SettingsDivider()
 			SettingsRow {
-				Text("Name").font(Typography.body)
+				Text("Nazwa").font(Typography.body)
 				Spacer(minLength: 12)
-				TextField("Name", text: $config.name)
+				TextField("Nazwa", text: $config.name)
 					.textFieldStyle(.plain).multilineTextAlignment(.trailing).font(Typography.body)
 			}
 			if config.preset == .custom {
 				SettingsDivider()
 				SettingsRow {
-					Text("Base URL").font(Typography.body)
+					Text("Bazowy URL").font(Typography.body)
 					Spacer(minLength: 12)
 					TextField("https://api.example.com/v1", text: $config.customBaseURL)
 						.textFieldStyle(.plain).multilineTextAlignment(.trailing).font(Typography.body)
@@ -971,18 +971,18 @@ private struct ProviderEditor: View {
 			if config.preset == .cloudflare {
 				SettingsDivider()
 				SettingsRow {
-					Text("Account ID").font(Typography.body)
+					Text("ID konta").font(Typography.body)
 					Spacer(minLength: 12)
-					TextField("Cloudflare account ID", text: Binding(get: { config.cloudflareAccountID ?? "" }, set: { config.cloudflareAccountID = $0 }))
+					TextField("ID konta Cloudflare", text: Binding(get: { config.cloudflareAccountID ?? "" }, set: { config.cloudflareAccountID = $0 }))
 						.textFieldStyle(.plain).multilineTextAlignment(.trailing).font(Typography.body)
 				}
 			}
 			if config.preset.needsKey {
 				SettingsDivider()
 				SettingsRow {
-					Text("API key").font(Typography.body)
+					Text("Klucz API").font(Typography.body)
 					Spacer(minLength: 12)
-					SecureField("Paste your key", text: $key)
+					SecureField("Wklej swój klucz", text: $key)
 						.textFieldStyle(.plain).multilineTextAlignment(.trailing).font(Typography.body)
 				}
 			}
@@ -991,7 +991,7 @@ private struct ProviderEditor: View {
 				SettingsRow {
 					Text("Model").font(Typography.body)
 					Spacer(minLength: 12)
-					TextField(config.preset.defaultModel.isEmpty ? "Model name" : config.preset.defaultModel, text: $config.model)
+					TextField(config.preset.defaultModel.isEmpty ? "Nazwa modelu" : config.preset.defaultModel, text: $config.model)
 						.textFieldStyle(.plain).multilineTextAlignment(.trailing).font(Typography.body)
 				}
 			} else {
@@ -1028,7 +1028,7 @@ private struct ProviderEditor: View {
 		defer { loading = false }
 		do {
 			let models = try await AIClient.listModels(baseURL: baseURL, apiKey: key.trimmingCharacters(in: .whitespaces))
-			if models.isEmpty { error = "The provider returned no models."; typeModel = true; return }
+			if models.isEmpty { error = "Dostawca nie zwrócił żadnych modeli."; typeModel = true; return }
 			cache[cacheKey] = models
 			typeModel = false
 			config.models = models
@@ -1116,22 +1116,22 @@ private struct SupportSettings: View {
 	private static let issuesURL = URL(string: "https://github.com/hieunc229/mailflare-macos/issues")!
 
 	var body: some View {
-		SettingsGroup(title: "Need help?", footer: "Include your macOS version, the Mailflare version (see Version) and, for a bug, the steps that cause it. Please leave out passwords, API keys and private mail.") {
+		SettingsGroup(title: "Potrzebujesz pomocy?", footer: "Podaj wersję macOS, wersję Mailflare (zobacz Wersja) oraz, w przypadku błędu, kroki, które go wywołują. Nie podawaj haseł, kluczy API ani prywatnej poczty.") {
 			VStack(alignment: .leading, spacing: 6) {
-				Text("Found a bug, or want a feature?").font(Typography.bodySemibold)
-				Text("Create an issue on GitHub and describe what happened or what you would like. Every report is read there.")
+				Text("Znalazłeś błąd albo chcesz nowej funkcji?").font(Typography.bodySemibold)
+				Text("Utwórz zgłoszenie na GitHubie i opisz, co się stało lub czego potrzebujesz. Każde zgłoszenie jest czytane.")
 					.font(Typography.body).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
 			}
 			.padding(.vertical, 12)
 			SettingsDivider()
 			SettingsRow {
-				Text("Issues").font(Typography.body)
+				Text("Zgłoszenia").font(Typography.body)
 				Spacer(minLength: 16)
 				Text("github.com/hieunc229/mailflare-macos/issues").font(Typography.meta).foregroundStyle(.secondary)
 					.lineLimit(1).truncationMode(.middle).textSelection(.enabled)
 			}
 		}
-		WideButton(title: "Create a GitHub Issue", icon: .support, prominent: true) { NSWorkspace.shared.open(Self.issuesURL) }
+		WideButton(title: "Utwórz zgłoszenie na GitHubie", icon: .support, prominent: true) { NSWorkspace.shared.open(Self.issuesURL) }
 	}
 }
 
@@ -1141,13 +1141,13 @@ private struct AboutSettings: View {
 	var body: some View {
 		SettingsGroup(title: "Mailflare") {
 			SettingsRow {
-				Text("Version").font(Typography.body)
+				Text("Wersja").font(Typography.body)
 				Spacer()
 				Text(AppUpdater.currentVersion).font(Typography.body).foregroundStyle(.secondary)
 			}
 			SettingsDivider()
 			SettingsRow {
-				Text("Mail data").font(Typography.body)
+				Text("Dane poczty").font(Typography.body)
 				Spacer(minLength: 16)
 				Text(MailStore.dataDirectoryDescription).font(Typography.meta).foregroundStyle(.secondary)
 					.lineLimit(1).truncationMode(.middle).textSelection(.enabled)
@@ -1156,19 +1156,19 @@ private struct AboutSettings: View {
 		if let release = updater.available {
 			switch updater.phase {
 			case .idle:
-				WideButton(title: "Update to \(release.version) and Restart", prominent: true) { Task { await updater.install() } }
+				WideButton(title: "Uaktualnij do \(release.version) i uruchom ponownie", prominent: true) { Task { await updater.install() } }
 			case .downloading, .installing:
 				HStack(spacing: 8) {
 					ProgressView().controlSize(.small)
-					Text(updater.phase == .downloading ? "Downloading \(release.version)…" : "Installing…").font(Typography.body)
+					Text(updater.phase == .downloading ? "Pobieranie \(release.version)…" : "Instalowanie…").font(Typography.body)
 				}
 				.frame(maxWidth: .infinity).padding(.vertical, 7)
 			case .failed(let message):
 				Text(message).font(Typography.meta).foregroundStyle(.orange)
-				WideButton(title: "Try Again") { Task { await updater.install() } }
+				WideButton(title: "Spróbuj ponownie") { Task { await updater.install() } }
 			}
 		} else {
-			WideButton(title: "Check for Updates") { Task { await updater.check() } }
+			WideButton(title: "Sprawdź uaktualnienia") { Task { await updater.check() } }
 		}
 	}
 }

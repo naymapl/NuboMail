@@ -1,7 +1,7 @@
 import SwiftUI
 import MailflareCore
 
-/// The "Original Message" popup: the message's details, taken from its headers, and the full source.
+/// The "Oryginalna wiadomość" popup: the message's details, taken from its headers, and the full source.
 struct OriginalMessageView: View {
 	@Environment(MailStore.self) private var store
 	@Environment(\.dismiss) private var dismiss
@@ -21,16 +21,16 @@ struct OriginalMessageView: View {
 		VStack(spacing: 0) {
 			HStack(spacing: 2) {
 				VStack(alignment: .leading, spacing: 2) {
-					Text("Original Message").font(Typography.bodySemibold)
-					Text("Message details and full source, including headers and MIME body.")
+					Text("Oryginalna wiadomość").font(Typography.bodySemibold)
+					Text("Szczegóły wiadomości i pełne źródło, w tym nagłówki i treść MIME.")
 						.font(Typography.meta).foregroundStyle(.secondary)
 				}
 				Spacer()
 				if case .loaded(let source, let path, _) = phase {
-					TitlebarIconButton(icon: .download, help: "Download Original") { download(path) }
-					TitlebarIconButton(icon: copied ? .check : .copy, help: copied ? "Copied" : "Copy to Clipboard") { copy(source) }
+					TitlebarIconButton(icon: .download, help: "Pobierz oryginał") { download(path) }
+					TitlebarIconButton(icon: copied ? .check : .copy, help: copied ? "Skopiowano" : "Kopiuj do schowka") { copy(source) }
 				}
-				TitlebarIconButton(icon: .cancel, help: "Close") { dismiss() }
+				TitlebarIconButton(icon: .cancel, help: "Zamknij") { dismiss() }
 			}
 			.padding(.horizontal, 12).padding(.leading, 4).padding(.vertical, 10)
 			Rectangle().fill(AppTheme.cardStroke).frame(height: 1).padding(.horizontal, 16)
@@ -39,7 +39,7 @@ struct OriginalMessageView: View {
 			case .loading:
 				HStack(spacing: 8) {
 					ProgressView().controlSize(.small)
-					Text("Loading source…").font(Typography.body).foregroundStyle(.secondary)
+					Text("Wczytywanie źródła…").font(Typography.body).foregroundStyle(.secondary)
 				}
 				.frame(maxWidth: .infinity, maxHeight: .infinity)
 			case .failed(let reason):
@@ -61,15 +61,15 @@ struct OriginalMessageView: View {
 	/// The headline rows, one bordered group with a rule between rows.
 	private func details(_ s: MessageSourceSummary, source: String) -> some View {
 		VStack(spacing: 0) {
-			row("Message ID", s.messageID, tint: s.messageID != nil ? .green : nil)
+			row("ID wiadomości", s.messageID, tint: s.messageID != nil ? .green : nil)
 			rule
-			row("Created at", s.createdAt)
+			row("Utworzono", s.createdAt)
 			rule
-			row("From", s.from)
+			row("Od", s.from)
 			rule
-			row("To", s.to)
+			row("Do", s.to)
 			rule
-			row("Subject", s.subject)
+			row("Temat", s.subject)
 			rule
 			authRow("SPF", s.spf)
 			rule
@@ -78,7 +78,7 @@ struct OriginalMessageView: View {
 			authRow("DMARC", s.dmarc)
 			rule
 			VStack(alignment: .leading, spacing: 6) {
-				Text("Content").font(Typography.notice.weight(.medium))
+				Text("Treść").font(Typography.notice.weight(.medium))
 				SourceTextView(text: source)
 			}
 			.padding(.vertical, 8)
@@ -92,7 +92,7 @@ struct OriginalMessageView: View {
 	private func row(_ title: String, _ value: String?, tint: Color? = nil) -> some View {
 		HStack(alignment: .firstTextBaseline, spacing: 16) {
 			Text(title).font(Typography.notice.weight(.medium)).frame(width: 100, alignment: .leading)
-			Text(value?.isEmpty == false ? value! : "Unavailable")
+			Text(value?.isEmpty == false ? value! : "Niedostępne")
 				.font(Typography.notice)
 				.foregroundStyle(value?.isEmpty == false ? (tint ?? Color.primary) : Color.secondary)
 				.textSelection(.enabled)
@@ -106,7 +106,7 @@ struct OriginalMessageView: View {
 			Text(title).font(Typography.notice.weight(.medium)).frame(width: 100, alignment: .leading)
 			HStack(spacing: 6) {
 				if result?.passed == true { HIcon(.check, size: 13).foregroundStyle(.green) }
-				Text(result?.text ?? "No result in message headers").font(Typography.notice)
+				Text(result?.text ?? "Brak wyniku w nagłówkach wiadomości").font(Typography.notice)
 					.foregroundStyle(result == nil ? Color.secondary : Color.primary)
 					.textSelection(.enabled)
 			}
@@ -122,7 +122,7 @@ struct OriginalMessageView: View {
 			let loaded = try await store.loadOriginal(message.id)
 			phase = .loaded(source: loaded.source, path: loaded.path, summary: MessageSourceSummary(source: loaded.source))
 		} catch {
-			phase = .failed("Unable to load original message. \(describe(error))")
+			phase = .failed("Nie można wczytać oryginalnej wiadomości. \(describe(error))")
 		}
 	}
 

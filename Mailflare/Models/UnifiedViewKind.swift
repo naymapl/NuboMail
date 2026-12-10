@@ -7,14 +7,14 @@ enum UnifiedViewKind: String, CaseIterable, Identifiable {
 	var id: String { rawValue }
 	var title: String {
 		switch self {
-		case .today: "Today"
-		case .inbox: "Inboxes"
-		case .drafts: "Drafts"
-		case .sent: "Sent"
-		case .starred: "Starred"
-		case .archive: "Archive"
+		case .today: "Dzisiaj"
+		case .inbox: "Skrzynki odbiorcze"
+		case .drafts: "Wersje robocze"
+		case .sent: "Wysłane"
+		case .starred: "Oznaczone gwiazdką"
+		case .archive: "Archiwum"
 		case .spam: "Spam"
-		case .trash: "Trash"
+		case .trash: "Kosz"
 		}
 	}
 	var icon: AppIcon {

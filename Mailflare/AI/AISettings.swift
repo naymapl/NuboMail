@@ -17,8 +17,8 @@ enum AIProviderPreset: String, CaseIterable, Identifiable, Codable {
 		case .groq: "Groq"
 		case .deepseek: "DeepSeek"
 		case .cloudflare: "Cloudflare Workers AI"
-		case .ollama: "Ollama (local)"
-		case .custom: "Custom (OpenAI-compatible)"
+		case .ollama: "Ollama (lokalnie)"
+		case .custom: "Własny (zgodny z OpenAI)"
 		}
 	}
 

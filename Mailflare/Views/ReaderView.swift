@@ -7,12 +7,12 @@ struct ReaderView: View {
 
 	var body: some View {
 		if store.multiSelection.count > 1 {
-			EmptyStateView(icon: .inbox, title: "\(store.multiSelection.count) Messages Selected", message: "Right-click to archive, flag or delete them together.")
+			EmptyStateView(icon: .inbox, title: "Zaznaczone wiadomości: \(store.multiSelection.count)", message: "Kliknij prawym przyciskiem, aby je razem zarchiwizować, oznaczyć lub usunąć.")
 				.background(AppTheme.background)
 		} else if let message = store.selectedMessage {
 			MessageDetail(message: message).id(message.id)
 		} else {
-			EmptyStateView(icon: .inbox, title: "No Message Selected")
+			EmptyStateView(icon: .inbox, title: "Nie zaznaczono wiadomości")
 				.background(AppTheme.background)
 		}
 	}
@@ -162,15 +162,15 @@ private struct MessageDetail: View {
 			}
 		}
 		.padding(.horizontal, 20).padding(.top, 14).padding(.bottom, 20)
-		.accessibilityLabel("Loading message")
+		.accessibilityLabel("Wczytywanie wiadomości")
 	}
 
 	private var remoteContentNotice: some View {
 		HStack(spacing: 10) {
-			Text(isJunk ? "Remote content is blocked in Junk." : "Remote content is blocked.")
+			Text(isJunk ? "Zawartość zdalna jest blokowana w spamie." : "Zawartość zdalna jest zablokowana.")
 				.font(Typography.notice).foregroundStyle(.secondary)
 			Spacer(minLength: 8)
-			Button("Load Remote Content") { loadRemoteOnce = true }.buttonStyle(.pill)
+			Button("Wczytaj zawartość zdalną") { loadRemoteOnce = true }.buttonStyle(.pill)
 		}
 		.noticeSurface(radius: 12)
 		.padding(.horizontal, 20).padding(.vertical, 4)
@@ -181,7 +181,7 @@ private struct MessageDetail: View {
 		VStack(alignment: .leading, spacing: 6) {
 			HStack(spacing: 6) {
 				HIcon(.aiContent, size: 13)
-				Text("Summary").font(Typography.meta.weight(.medium))
+				Text("Podsumowanie").font(Typography.meta.weight(.medium))
 			}
 			.foregroundStyle(.secondary)
 			Text(text).font(Typography.body).textSelection(.enabled)
@@ -201,14 +201,14 @@ private struct MessageDetail: View {
 			Button { editingContact = true } label: {
 				SenderAvatar(email: message.fromEmail, name: message.senderDisplay, size: 36)
 			}
-			.buttonStyle(.plain).help("Edit contact")
+			.buttonStyle(.plain).help("Edytuj kontakt")
 			.popover(isPresented: $editingContact, arrowEdge: .bottom) { ContactEditor(contact: message.sender) }
 			VStack(alignment: .leading, spacing: 3) {
 				HStack(alignment: .firstTextBaseline, spacing: 6) {
 					senderLine
 					Spacer(minLength: 8)
 					if store.role(of: message) == "drafts" {
-						Button("Edit Draft") { store.editDraft(message.id) }.buttonStyle(.pill)
+						Button("Edytuj wersję roboczą") { store.editDraft(message.id) }.buttonStyle(.pill)
 					}
 					if message.hasAttachment { HIcon(.attachment, size: 13).foregroundStyle(.secondary) }
 					if message.flagged { HIcon(.flag, size: 13).foregroundStyle(.orange) }
@@ -220,12 +220,12 @@ private struct MessageDetail: View {
 						// Recipients arrive with the body.
 						SkeletonBar(width: 220, height: 10).padding(.vertical, 3)
 					} else {
-						Text(recipientLine("To", to))
+						Text(recipientLine("Do", to))
 							.font(Typography.notice).foregroundStyle(.secondary)
 							.lineLimit(showDetails ? nil : 1).truncationMode(.tail)
 							.textSelection(.enabled)
 						// Right after the last recipient, not at the far edge.
-						Button(showDetails ? "Hide" : "Details") { showDetails.toggle() }
+						Button(showDetails ? "Ukryj" : "Szczegóły") { showDetails.toggle() }
 							.buttonStyle(.light).font(Typography.notice).foregroundStyle(Color.accentColor)
 							.fixedSize()
 					}
@@ -240,8 +240,8 @@ private struct MessageDetail: View {
 				}
 				if showDetails {
 					VStack(alignment: .leading, spacing: 2) {
-						Text("From: \(message.sender.formatted)")
-						Text("Date: \(message.date.formatted(date: .complete, time: .shortened))")
+						Text("Od: \(message.sender.formatted)")
+						Text("Data: \(message.date.formatted(date: .complete, time: .shortened))")
 					}
 					.font(Typography.meta).foregroundStyle(.secondary).textSelection(.enabled)
 				}
@@ -287,7 +287,7 @@ private struct ConversationRow: View {
 			Button { isOpen.toggle() } label: {
 				HStack(alignment: .firstTextBaseline, spacing: 8) {
 					HIcon(.chevronRight, size: 11).foregroundStyle(.secondary).rotationEffect(.degrees(isOpen ? 90 : 0))
-					Text(store.isSent(message, inConversationOf: listed) ? "You" : message.senderDisplay)
+					Text(store.isSent(message, inConversationOf: listed) ? "Ty" : message.senderDisplay)
 						.font(Typography.bodySemibold).lineLimit(1)
 					Text(isOpen ? "" : message.preview).font(Typography.notice).foregroundStyle(.secondary).lineLimit(1)
 					Spacer(minLength: 8)
@@ -301,7 +301,7 @@ private struct ConversationRow: View {
 			if isOpen {
 				if let detail {
 					if detail.hasRemoteContent && !allowsRemote {
-						Text("Remote content is blocked.").font(Typography.notice).foregroundStyle(.secondary).padding(.horizontal, 20)
+						Text("Zawartość zdalna jest zablokowana.").font(Typography.notice).foregroundStyle(.secondary).padding(.horizontal, 20)
 					}
 					MessageWebView(html: detail.html, mode: mode(for: detail.html), allowsRemote: allowsRemote, contentHeight: $height)
 						.frame(height: max(height, 40))
@@ -344,7 +344,7 @@ private struct AttachmentStrip: View {
 						}
 						.noticeSurface(radius: 10)
 					}
-					.buttonStyle(.light).help("Save \(a.displayName)…")
+					.buttonStyle(.light).help("Zapisz \(a.displayName)…")
 				}
 			}
 			.padding(12)
@@ -367,14 +367,14 @@ private struct SentReplyView: View {
 			HStack(alignment: .top, spacing: 10) {
 				ProfileAvatar(
 					key: AvatarCache.key(account: reply.accountID),
-					name: store.accountList.first { $0.id == reply.accountID }.map(store.accountName) ?? "Me", size: 36)
+					name: store.accountList.first { $0.id == reply.accountID }.map(store.accountName) ?? "Ja", size: 36)
 				VStack(alignment: .leading, spacing: 3) {
 					HStack(alignment: .firstTextBaseline, spacing: 6) {
-						Text("You").font(Typography.bodySemibold)
+						Text("Ty").font(Typography.bodySemibold)
 						Spacer(minLength: 8)
 						Text(MailDate.full(reply.date)).font(Typography.meta).foregroundStyle(.secondary).lineLimit(1).fixedSize()
 					}
-					Text("To: \(reply.to)").font(Typography.notice).foregroundStyle(.secondary).lineLimit(1).truncationMode(.tail)
+					Text("Do: \(reply.to)").font(Typography.notice).foregroundStyle(.secondary).lineLimit(1).truncationMode(.tail)
 				}
 			}
 			.padding(.horizontal, 20).padding(.top, 14).padding(.bottom, 8)

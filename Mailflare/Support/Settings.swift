@@ -9,14 +9,14 @@ enum SettingsPage: String, CaseIterable, Identifiable {
 
 	var title: String {
 		switch self {
-		case .general: "Preferences"
-		case .notifications: "Notifications"
-		case .accounts: "Accounts"
-		case .ai: "AI Providers"
-		case .mcp: "MCP Credentials"
-		case .license: "License"
-		case .support: "Support"
-		case .about: "Version"
+		case .general: "Preferencje"
+		case .notifications: "Powiadomienia"
+		case .accounts: "Konta"
+		case .ai: "Dostawcy AI"
+		case .mcp: "Dane logowania MCP"
+		case .license: "Licencja"
+		case .support: "Pomoc"
+		case .about: "Wersja"
 		}
 	}
 
@@ -42,15 +42,15 @@ enum SettingsSection: CaseIterable, Identifiable {
 
 	var title: String {
 		switch self {
-		case .general: "General"
-		case .about: "About"
+		case .general: "Ogólne"
+		case .about: "Informacje"
 		}
 	}
 
 	var pages: [SettingsPage] {
 		switch self {
 		case .general: [.general, .accounts, .notifications, .ai, .mcp]
-		case .about: [.license, .support, .about]
+		case .about: [.support, .about]
 		}
 	}
 }
@@ -68,7 +68,7 @@ enum ReadingSettings {
 	static let defaultPollInterval = 60
 	/// The choices for how often new mail is checked, in seconds.
 	static let pollIntervalOptions: [(label: String, value: Int)] = [
-		("Every 20 seconds", 20), ("Every minute", 60), ("Every 5 minutes", 300), ("Every 15 minutes", 900),
+		("Co 20 sekund", 20), ("Co minutę", 60), ("Co 5 minut", 300), ("Co 15 minut", 900),
 	]
 
 	/// Seconds between checks for new mail, for accounts without a setting of their own.

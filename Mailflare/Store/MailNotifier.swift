@@ -95,13 +95,13 @@ final class MailNotifier: NSObject, UNUserNotificationCenterDelegate {
 		guard !fresh.isEmpty else { return }
 		if fresh.count > Self.individualLimit {
 			post(id: "summary-\(accountID)-\(Int(Date().timeIntervalSince1970))", accountID: accountID, messageID: fresh[0].id,
-				title: "\(fresh.count) new messages", body: accountLabel ?? "", accountLabel: nil)
+				title: "Nowe wiadomości: \(fresh.count)", body: accountLabel ?? "", accountLabel: nil)
 		} else {
 			for message in fresh {
 				let previews = NotificationSettings.flag(NotificationSettings.previewsKey)
 				post(id: message.id, accountID: accountID, messageID: message.id,
-					title: previews ? message.senderDisplay : "New message",
-					body: previews ? (message.subject.isEmpty ? "(No Subject)" : message.subject) : "",
+					title: previews ? message.senderDisplay : "Nowa wiadomość",
+					body: previews ? (message.subject.isEmpty ? "(Bez tematu)" : message.subject) : "",
 					accountLabel: accountLabel)
 			}
 		}

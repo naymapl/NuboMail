@@ -37,7 +37,7 @@ struct QuickReplyBox: View {
 	private var isBlank: Bool { PreviewText.plain(html).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 	/// A reply needs words or a file to go.
 	private var canSend: Bool { !isBlank || !attachments.isEmpty }
-	private var placeholder: String { "Reply to \(message.senderDisplay)…" }
+	private var placeholder: String { "Odpowiedz: \(message.senderDisplay)…" }
 	private var editorHeight: CGFloat { min(max(textHeight, Self.lineHeight), Self.lineHeight * Self.maxLines) }
 
 	var body: some View {
@@ -92,7 +92,7 @@ struct QuickReplyBox: View {
 									Image(systemName: "pencil.circle.fill").font(.system(size: 12)).foregroundStyle(.white, .black.opacity(0.6)).offset(x: 3, y: 3)
 								}
 							}
-							.buttonStyle(.plain).help("Preview and edit")
+							.buttonStyle(.plain).help("Podgląd i edycja")
 						} else {
 							HIcon(.attachment, size: 13)
 						}
@@ -154,7 +154,7 @@ struct QuickReplyBox: View {
 		.disabled(!canSend || sending || aiRunning)
 		.opacity(!canSend || aiRunning ? 0.4 : 1)
 		.keyboardShortcut(isActive ? KeyboardShortcut(.return, modifiers: .command) : nil)
-		.help("Send Reply (⌘↩)")
+		.help("Wyślij odpowiedź (⌘↩)")
 	}
 
 	/// Opens an attached image in the full-window editor; the edited copy replaces it.
@@ -162,7 +162,7 @@ struct QuickReplyBox: View {
 		store.imageEditor = ImageEditSession(url: URL(fileURLWithPath: path), name: a.name) { url in
 			guard let i = attachments.firstIndex(where: { $0.id == a.id }) else { return }
 			let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
-			if size > AttachmentFiles.limit { error = "The edited image is over the 10 MB upload limit."; return }
+			if size > AttachmentFiles.limit { error = "Edytowany obraz przekracza limit 10 MB."; return }
 			error = nil
 			attachments[i] = OutgoingAttachment(filePath: url.path, blobId: nil, name: url.lastPathComponent, mimeType: "image/png", size: UInt64(size))
 		}

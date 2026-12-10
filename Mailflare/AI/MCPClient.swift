@@ -97,15 +97,15 @@ actor MCPConnection {
 				let id = nextID()
 				let reply = try await post(["jsonrpc": "2.0", "id": id, "method": method, "params": params], id: id)
 				if let error = reply?["error"] as? [String: Any] {
-					throw AIError(message: (error["message"] as? String) ?? "The MCP server returned an error.")
+					throw AIError(message: (error["message"] as? String) ?? "Serwer MCP zwrócił błąd.")
 				}
 				return (reply?["result"] as? [String: Any]) ?? [:]
 			} catch is SessionExpired {
 				ready = false; sessionID = nil
-				if attempt == 1 { throw AIError(message: "The MCP server keeps ending the session.") }
+				if attempt == 1 { throw AIError(message: "Serwer MCP ciągle kończy sesję.") }
 			}
 		}
-		throw AIError(message: "The MCP server did not answer.")
+		throw AIError(message: "Serwer MCP nie odpowiedział.")
 	}
 
 	private func nextID() -> Int { counter += 1; return counter }
@@ -118,7 +118,7 @@ actor MCPConnection {
 			"params": ["protocolVersion": protocolVersion, "capabilities": [String: Any](), "clientInfo": ["name": "Mailflare", "version": "1"]],
 		], id: id)
 		if let error = reply?["error"] as? [String: Any] {
-			throw AIError(message: (error["message"] as? String) ?? "The MCP server refused to start a session.")
+			throw AIError(message: (error["message"] as? String) ?? "Serwer MCP odmówił rozpoczęcia sesji.")
 		}
 		if let version = (reply?["result"] as? [String: Any])?["protocolVersion"] as? String { protocolVersion = version }
 		ready = true
@@ -138,23 +138,23 @@ actor MCPConnection {
 		request.httpBody = try JSONSerialization.data(withJSONObject: body)
 
 		let (data, response) = try await session.data(for: request)
-		guard let http = response as? HTTPURLResponse else { throw AIError(message: "The MCP server did not answer.") }
+		guard let http = response as? HTTPURLResponse else { throw AIError(message: "Serwer MCP nie odpowiedział.") }
 		if let sid = http.value(forHTTPHeaderField: "Mcp-Session-Id"), !sid.isEmpty { sessionID = sid }
 		switch http.statusCode {
 		case 200..<300: break
-		case 401, 403: throw AIError(message: "The MCP server rejected the credentials (status \(http.statusCode)).")
-		case 300..<400: throw AIError(message: "The MCP server redirected the request. Use its final address; credentials are never sent to a redirect.")
+		case 401, 403: throw AIError(message: "Serwer MCP odrzucił dane logowania (kod \(http.statusCode)).")
+		case 300..<400: throw AIError(message: "Serwer MCP przekierował zapytanie. Użyj jego docelowego adresu; dane logowania nigdy nie są wysyłane pod przekierowanie.")
 		case 404 where sessionID != nil && ready: throw SessionExpired()
 		default:
 			let detail = String(decoding: data.prefix(300), as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
-			throw AIError(message: "The MCP server answered with status \(http.statusCode)." + (detail.isEmpty ? "" : " \(detail)"))
+			throw AIError(message: "Serwer MCP odpowiedział kodem \(http.statusCode)." + (detail.isEmpty ? "" : " \(detail)"))
 		}
 		guard let id else { return nil }
-		guard data.count <= Self.maxBytes else { throw AIError(message: "The MCP server's answer is too large.") }
+		guard data.count <= Self.maxBytes else { throw AIError(message: "Odpowiedź serwera MCP jest za duża.") }
 		let type = http.value(forHTTPHeaderField: "Content-Type")?.lowercased() ?? ""
 		let messages: [[String: Any]] = type.contains("text/event-stream") ? Self.events(in: data) : Self.messages(in: data)
 		guard let reply = messages.first(where: { ($0["id"] as? Int) == id }) else {
-			throw AIError(message: "The MCP server sent no answer to the request.")
+			throw AIError(message: "Serwer MCP nie odpowiedział na zapytanie.")
 		}
 		return reply
 	}
