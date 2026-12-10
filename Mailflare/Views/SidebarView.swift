@@ -647,6 +647,8 @@ private struct SidebarRow: View {
 		}
 		.buttonStyle(.plain)
 		.onHover { isHovering = $0 }
+		// Fades in and out like Ustawienia below.
+		.animation(.easeOut(duration: 0.18), value: isHovering)
 	}
 }
 
@@ -678,6 +680,8 @@ private struct SwitcherRow<Leading: View, Text_: View>: View {
 		.buttonStyle(.plain)
 		.padding(.horizontal, 4)
 		.onHover { isHovering = $0 }
+		// Fades in and out like Ustawienia below.
+		.animation(.easeOut(duration: 0.18), value: isHovering)
 	}
 }
 
