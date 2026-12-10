@@ -332,6 +332,7 @@ private struct ConversationRow: View {
 /// Quick Look, the arrow keys move the selection, a double-click opens it in its app, and the
 /// right-click menu also saves it. A click anywhere else clears the selection.
 private struct AttachmentStrip: View {
+	@State private var saveHover = false
 	@Environment(MailStore.self) private var store
 	let attachments: [Attachment]
 
@@ -438,8 +439,12 @@ private struct AttachmentStrip: View {
 		.animation(Self.ring, value: isSelected)
 		.animation(.spring(response: 0.1, dampingFraction: 0.6), value: pressed)
 		.contentShape(Rectangle())
-		.onTapGesture(count: 2) { select(a); open(a) }
-		.onTapGesture { select(a) }
+		// One tap gesture, so a single click selects at once instead of waiting to rule out a double click;
+		// the second click of a double click opens the file.
+		.onTapGesture {
+			select(a)
+			if (NSApp.currentEvent?.clickCount ?? 1) >= 2 { open(a) }
+		}
 		.contextMenu {
 			Button("Podgląd") { select(a); preview(a) }
 			Button("Otwórz") { open(a) }
@@ -461,11 +466,13 @@ private struct AttachmentStrip: View {
 				HIcon(.download, size: 13)
 				Text(attachments.count == 1 ? "Zapisz załącznik" : "Zapisz wszystkie").font(Typography.meta.weight(.medium))
 			}
-			.foregroundStyle(Color.accentColor)
+			.foregroundStyle(saveHover ? Color.primary : Color.accentColor)
 			.padding(.horizontal, 8).padding(.vertical, 4)
 			.contentShape(Rectangle())
 		}
 		.buttonStyle(.light)
+		.onHover { saveHover = $0 }
+		.animation(.easeOut(duration: 0.18), value: saveHover)
 		.help(attachments.count == 1 ? "Zapisz \(attachments[0].displayName)…" : "Zapisz wszystkie załączniki (\(attachments.count)) w wybranym folderze")
 	}
 
