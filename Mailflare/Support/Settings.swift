@@ -3,7 +3,7 @@ import ServiceManagement
 
 /// The pages of the Settings view, listed in the sidebar in this order.
 enum SettingsPage: String, CaseIterable, Identifiable {
-	case general, accounts, notifications, license, support, about
+	case general, accounts, notifications, support, about
 
 	var id: String { rawValue }
 
@@ -12,7 +12,6 @@ enum SettingsPage: String, CaseIterable, Identifiable {
 		case .general: L("Preferences", "Preferencje")
 		case .notifications: L("Notifications", "Powiadomienia")
 		case .accounts: L("Accounts", "Konta")
-		case .license: L("License", "Licencja")
 		case .support: L("Support", "Pomoc")
 		case .about: L("Version", "Wersja")
 		}
@@ -23,7 +22,6 @@ enum SettingsPage: String, CaseIterable, Identifiable {
 		case .general: .settings
 		case .notifications: .bell
 		case .accounts: .allInboxes
-		case .license: .vip
 		case .support: .support
 		case .about: .info
 		}

@@ -6,7 +6,7 @@ import SwiftUI
 enum AppIcon: String {
 	case sidebar, filter, compose, reply, replyAll, forward, archive, trash, junk, folder, flag
 	case moreDown, search, allInboxes, vip, remind, drafts, sent, smartMailbox, inbox
-	case attachment, summarize, aiContent, chevronRight, chevronDown, clock, close, send, add, addCircle, check, signOut, appearance, settings, info, more, bell
+	case attachment, chevronRight, chevronDown, clock, close, send, add, addCircle, check, signOut, appearance, settings, info, more, bell
 	case crown, arrowLeft, sparkles, edit, colors, download, copy, label, unsubscribe, block, sourceCode, cancel, minimize, bold, italic, underline, strikethrough, bulletList, numberList, quote, link, clearFormat, undo, redo, support, markRead, markUnread, unflag
 	case notificationOff, calendar, cart, money, person, work, travel, home, bookmark, parcel, refresh, expand, shrink
 
@@ -36,8 +36,6 @@ enum AppIcon: String {
 		case .smartMailbox: "haze"
 		case .inbox: "inbox"
 		case .attachment: "attachment01"
-		case .summarize: "sparkles"
-		case .aiContent: "ai-content-generator01"
 		case .chevronRight: "arrow-right01"
 		case .chevronDown: "arrow-down01"
 		case .clock: "alarm-clock"

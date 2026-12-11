@@ -42,9 +42,6 @@ final class ComposerController {
 	/// Inserts HTML at the caret, or at the end when the editor was never focused.
 	func insert(html: String) { script("__mf.insert(\(Self.literal(ComposerEditor.sanitize(html))))") }
 
-	/// Replaces the whole body as one undoable edit, for the AI writer.
-	func replaceAll(html: String) { script("__mf.replaceAll(\(Self.literal(ComposerEditor.sanitize(html))))") }
-
 	private func run(_ command: String) { script("__mf.run(\(Self.literal(command)))") }
 
 	private func script(_ source: String) {
@@ -270,16 +267,6 @@ struct ComposerEditor: NSViewRepresentable {
 				const r = document.createRange(); r.selectNodeContents(ed); r.collapse(false);
 				const s = getSelection(); s.removeAllRanges(); s.addRange(r);
 				post("height", height());
-			},
-			replaceAll(markup) {
-				ed.focus();
-				const r = document.createRange(); r.selectNodeContents(ed);
-				const s = getSelection(); s.removeAllRanges(); s.addRange(r);
-				if (markup === "") document.execCommand("delete"); else document.execCommand("insertHTML", false, markup);
-				emit(); state();
-				// The new text may be taller or shorter; say so now and once layout has settled.
-				post("height", height());
-				requestAnimationFrame(() => post("height", height()));
 			},
 			remember() { const s = getSelection(); saved = s.rangeCount && ed.contains(s.anchorNode) ? s.getRangeAt(0).cloneRange() : null; },
 			link(url) {

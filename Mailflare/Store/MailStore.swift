@@ -47,9 +47,7 @@ final class MailStore {
 	/// The address mailbox the sidebar is scoped to; nil means all inboxes.
 	var scopeID: String? = UserDefaults.standard.string(forKey: "scopeInbox")
 	var brandName = "Mailflare"
-	/// A licensed server's branding follows the app across accounts; otherwise the account's own.
-	var displayBrandName: String { license.brandName ?? brandName }
-	let license = LicenseManager()
+	var displayBrandName: String { brandName }
 	let profiles = AccountProfiles()
 	/// Names and descriptions given to senders and recipients, kept on this Mac.
 	let contacts = ContactProfiles()
@@ -558,7 +556,6 @@ final class MailStore {
 			guard let self, self.phase == .ready else { return }
 			WebViewWarmup.run()
 			self.loadBrand()
-			self.refreshLicenses()
 			for a in self.accountList { self.loadAvatars(for: a); self.loadNames(for: a) }
 			await self.notifier.prepare()
 		}
@@ -586,7 +583,6 @@ final class MailStore {
 		profiles.forget(target.id)
 		quickReplies.forget(account: target.id)
 		accountList = (try? core?.accounts()) ?? accountList.filter { $0.id != target.id }
-		license.retain(accountIDs: accountList.map(\.id))
 	}
 
 	func signOut(notice: String? = nil) {
@@ -597,7 +593,6 @@ final class MailStore {
 		// VIPs and reminders belong to the account that was signed in.
 		vips = []; reminders = [:]
 		scopeID = nil; brandName = "Mailflare"
-		license.retain(accountIDs: (try? core?.accounts().map(\.id)) ?? [])
 		UserDefaults.standard.removeObject(forKey: "scopeInbox")
 		UserDefaults.standard.removeObject(forKey: "vips")
 		UserDefaults.standard.removeObject(forKey: "reminders")
@@ -1240,7 +1235,7 @@ final class MailStore {
 	/// Unread in an address's inbox, or across all of an account's inboxes when `inbox` is nil.
 	func unreadCount(accountID: String, inbox: Mailbox?) -> Int {
 		_ = mailRevision
-		guard let core else { return 0 }
+		guard core != nil else { return 0 }
 		return mailboxes(of: accountID).filter { $0.role == "inbox" && (inbox == nil || $0.parentId == inbox?.id) }.reduce(0) { $0 + Int($1.unreadEmails) }
 	}
 
@@ -1336,19 +1331,6 @@ final class MailStore {
 			guard let name = json["appName"] as? String else { return }
 			brandName = name.isEmpty ? "Mailflare" : name
 			UserDefaults.standard.set(brandName, forKey: key)
-		}
-	}
-
-	/// A server with an active Pro or Team license activates the app for as long as the account is
-	/// signed in, so every saved account is asked, not only the one in view.
-	func refreshLicenses() {
-		license.retain(accountIDs: accountList.map(\.id))
-		for account in accountList {
-			Task {
-				guard let json = await Self.fetchBranding(of: account),
-					  let licensed = json["canCustomizeBranding"] as? Bool else { return }
-				license.setServerLicensed(licensed, accountID: account.id, brandName: json["appName"] as? String)
-			}
 		}
 	}
 
@@ -2420,7 +2402,7 @@ final class MailStore {
 		guard let core else { onFailure(); return }
 		let (acct, raw) = owner(of: id)
 		let key = quickReplyKey(id)
-		Task {
+		Task { [self] in
 			do {
 				var reply = draft(from: try await core.composeTemplate(accountId: acct, messageId: raw, kind: .reply), title: L("Reply", "Odpowiedź"), accountID: acct)
 				// The template's body is the signature, which goes below what was written.

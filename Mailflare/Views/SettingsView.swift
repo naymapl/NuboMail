@@ -22,7 +22,6 @@ struct SettingsView: View {
 					case .general: GeneralSettings()
 					case .notifications: NotificationSettingsPage()
 					case .accounts: AccountSettings()
-					case .license: LicenseSettings()
 					case .support: SupportSettings()
 					case .about: AboutSettings()
 					}
@@ -838,78 +837,6 @@ private struct SignaturePreview: NSViewRepresentable {
 		func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping @MainActor (WKNavigationActionPolicy) -> Void) {
 			decisionHandler(action.navigationType == .linkActivated ? .cancel : .allow)
 		}
-	}
-}
-
-private struct LicenseSettings: View {
-	@Environment(MailStore.self) private var store
-	@Environment(\.openURL) private var openURL
-	@State private var keyText = ""
-
-	private var license: LicenseManager { store.license }
-
-	var body: some View {
-		SettingsGroup(title: "Mailflare Pro", footer: footer) {
-			SettingsRow {
-				Text("Plan").font(Typography.body)
-				Spacer()
-				Text(license.isPro ? "Pro" : "Free").font(Typography.body).foregroundStyle(.secondary)
-			}
-			if license.serverLicensed {
-				SettingsDivider()
-				SettingsRow {
-					Text("Activated by").font(Typography.body)
-					Spacer(minLength: 16)
-					Text(store.account.map { "\($0.serverUrl)" } ?? "Your server")
-						.font(Typography.meta).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
-				}
-			}
-			if let masked = license.maskedKey {
-				SettingsDivider()
-				SettingsRow {
-					Text("License key").font(Typography.body)
-					Spacer(minLength: 16)
-					Text(masked).font(.system(.footnote, design: .monospaced)).foregroundStyle(.secondary)
-				}
-			}
-		}
-		if license.licenseKey != nil {
-			if license.busy {
-				ProgressView().controlSize(.small).frame(maxWidth: .infinity)
-			} else {
-				WideButton(title: "Deactivate This Mac") { Task { await license.deactivate() } }
-			}
-		} else {
-			SettingsGroup(title: "Activate a license key") {
-				SettingsRow {
-					TextField("License key", text: $keyText)
-						.textFieldStyle(.plain)
-						.font(Typography.body)
-						.onSubmit(activate)
-					Button("Activate", action: activate)
-						.buttonStyle(.pillProminent)
-						.disabled(keyText.trimmingCharacters(in: .whitespaces).isEmpty || license.busy)
-				}
-			}
-			if license.busy { ProgressView().controlSize(.small).frame(maxWidth: .infinity) }
-			if !license.isPro {
-				WideButton(title: "Buy Mailflare Pro", prominent: true) { openURL(LicenseManager.buyURL) }
-			}
-		}
-		if let message = license.message {
-			Text(message).font(Typography.meta).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
-		}
-	}
-
-	private var footer: String {
-		license.serverLicensed
-			? "Your Mailflare server has an active license, so this app is activated while you are signed in to it."
-			: "Signing in to a Mailflare account whose server has a Pro license activates the app automatically. Otherwise enter the key from your purchase email."
-	}
-
-	private func activate() {
-		let key = keyText
-		Task { await license.activate(key: key); if license.keyActive { keyText = "" } }
 	}
 }
 

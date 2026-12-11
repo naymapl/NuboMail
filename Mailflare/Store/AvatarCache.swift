@@ -102,8 +102,8 @@ final class AvatarCache {
 		SHA256.hash(data: Data(text.utf8)).map { String(format: "%02x", $0) }.joined()
 	}
 
-	private static let foundTTL: TimeInterval = 30 * 86400
-	private static let missTTL: TimeInterval = 7 * 86400
+	private nonisolated static let foundTTL: TimeInterval = 30 * 86400
+	private nonisolated static let missTTL: TimeInterval = 7 * 86400
 
 	/// A sender's Gravatar, once per launch. Both outcomes are remembered on disk: a picture is shown
 	/// at once from the file and refreshed after a month, and a miss (a `.miss` marker) is not asked

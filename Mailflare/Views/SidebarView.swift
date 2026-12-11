@@ -419,7 +419,6 @@ private func actionRow(_ icon: AppIcon, _ title: String, action: @escaping () ->
 		} else if !folders.isEmpty {
 			let subID = "open:inbox-folders"
 			let open = store.collapsedSections.contains(subID)
-			let noun = store.isGmail ? L("label", "etykietę") : L("folder", "folder")
 			foldHeading(store.isGmail ? L("Labels", "Etykiety") : L("Folders", "Foldery"), isOpen: open, onAdd: canCreate ? {
 				guard let account = store.account else { return }
 				store.folderRequest = .init(accountID: account.id, kind: .create(parentID: (store.scopeInbox ?? store.inboxAddresses.first)?.id))
