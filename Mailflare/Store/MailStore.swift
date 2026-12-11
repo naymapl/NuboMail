@@ -2122,10 +2122,14 @@ final class MailStore {
 		let custom = mailboxes(of: account).filter { $0.role == nil && $0.parentId != nil && !$0.id.hasPrefix(Self.pendingPrefix) }
 		let folders: [Folder] = ["inbox", "sent", "archive"].map { .role(role: $0) } + custom.map { .mailbox(id: $0.id) }
 		var seen: Set<String> = [raw]
+		// Gmail keeps every message in All Mail (the Archive role) too, under another id:
+		// one copy per sender, subject, time and opening text is shown.
+		func copyKey(_ m: MessageSummary) -> String { "\(m.fromEmail.lowercased())|\(m.subject)|\(m.receivedAt)|\(m.preview.prefix(80))" }
+		var copies: Set<String> = [copyKey(message)]
 		var found: [MessageSummary] = []
 		for folder in folders {
 			let list = (try? fetch(account, folder, limit: scanLimit).list) ?? []
-			found += list.filter { $0.threadId == message.threadId && seen.insert($0.id).inserted }
+			found += list.filter { $0.threadId == message.threadId && seen.insert($0.id).inserted && copies.insert(copyKey($0)).inserted }
 		}
 		return found.sorted { $0.receivedAt < $1.receivedAt }
 	}
