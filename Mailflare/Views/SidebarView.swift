@@ -583,7 +583,7 @@ private func actionRow(_ icon: AppIcon, _ title: String, action: @escaping () ->
 
 	/// New Message, the primary action, below Settings and clear of the footer text.
 	private var composeButton: some View {
-		ComposeButton(title: store.minimizedDraft == nil ? L("Compose", "Napisz") : L("Drafting…", "Piszesz…")) { store.newMessage() }
+		ComposeButton(title: store.minimizedDraft == nil ? L("New Message", "Nowa wiadomość") : L("Drafting…", "Piszesz…")) { store.newMessage() }
 		.help(store.minimizedDraft == nil ? L("New Message (⌘N)", "Nowa wiadomość (⌘N)") : L("Continue your draft (⌘N)", "Kontynuuj wersję roboczą (⌘N)"))
 		.padding(.top, 6).padding(.bottom, 10)
 	}
