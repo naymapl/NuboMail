@@ -841,7 +841,7 @@ private struct SignaturePreview: NSViewRepresentable {
 }
 
 private struct SupportSettings: View {
-	private static let issuesURL = URL(string: "https://github.com/hieunc229/mailflare-macos/issues")!
+	private static let issuesURL = URL(string: "https://github.com/naymapl/mailflare-macos-pl/issues")!
 
 	var body: some View {
 		SettingsGroup(title: L("Need help?", "Potrzebujesz pomocy?"), footer: L("Include your macOS version, the Mailflare version (see Version) and, for a bug, the steps that cause it. Please leave out passwords, API keys and private mail.", "Podaj wersję macOS, wersję Mailflare (zobacz Wersja) oraz, w przypadku błędu, kroki, które go wywołują. Nie podawaj haseł, kluczy API ani prywatnej poczty.")) {
@@ -855,7 +855,7 @@ private struct SupportSettings: View {
 			SettingsRow {
 				Text(L("Issues", "Zgłoszenia")).font(Typography.body)
 				Spacer(minLength: 16)
-				Text("github.com/hieunc229/mailflare-macos/issues").font(Typography.meta).foregroundStyle(.secondary)
+				Text("github.com/naymapl/mailflare-macos-pl/issues").font(Typography.meta).foregroundStyle(.secondary)
 					.lineLimit(1).truncationMode(.middle).textSelection(.enabled)
 			}
 		}
