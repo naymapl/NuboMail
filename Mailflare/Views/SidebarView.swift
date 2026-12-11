@@ -4,7 +4,6 @@ import MailflareCore
 struct SidebarView: View {
 	@State private var settingsHover = false
 	@Environment(MailStore.self) private var store
-	@Environment(AppUpdater.self) private var updater
 	@State private var switcherOpen = false
 
 	var body: some View {
@@ -553,9 +552,6 @@ private func actionRow(_ icon: AppIcon, _ title: String, action: @escaping () ->
 			if let note = store.connectionNote {
 				Text(note).font(.footnote).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
 			}
-			if let release = updater.available {
-				updateNotice(release)
-			}
 			// Inside Settings the menu above is the way around, so this entry is only for the mail view.
 			if store.settingsPage == nil {
 				Button { store.settingsPage = .general } label: {
@@ -590,31 +586,6 @@ private func actionRow(_ icon: AppIcon, _ title: String, action: @escaping () ->
 		ComposeButton(title: store.minimizedDraft == nil ? L("Compose", "Napisz") : L("Drafting…", "Piszesz…")) { store.newMessage() }
 		.help(store.minimizedDraft == nil ? L("New Message (⌘N)", "Nowa wiadomość (⌘N)") : L("Continue your draft (⌘N)", "Kontynuuj wersję roboczą (⌘N)"))
 		.padding(.top, 6).padding(.bottom, 10)
-	}
-
-	/// A newer release and the button that installs it, or how the install is going.
-	private func updateNotice(_ release: AppUpdater.Release) -> some View {
-		VStack(alignment: .leading, spacing: 6) {
-			switch updater.phase {
-			case .idle:
-				Text(L("Version \(release.version) is available", "Dostępna jest wersja \(release.version)")).font(.footnote.weight(.medium))
-				Button(L("Update and Restart", "Uaktualnij i uruchom ponownie")) { Task { await updater.install() } }
-					.buttonStyle(.pillProminent)
-					.controlSize(.small)
-			case .downloading, .installing:
-				HStack(spacing: 6) {
-					ProgressView().controlSize(.mini)
-					Text(updater.phase == .downloading ? L("Downloading \(release.version)…", "Pobieranie \(release.version)…") : L("Installing…", "Instalowanie…")).font(.footnote)
-				}
-			case .failed(let message):
-				Text(message).font(.footnote).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
-				Button(L("Try Again", "Spróbuj ponownie")) { Task { await updater.install() } }
-					.buttonStyle(.pill)
-			}
-		}
-		.frame(maxWidth: .infinity, alignment: .leading)
-		.noticeSurface(radius: 12)
-		.padding(.bottom, 4)
 	}
 }
 

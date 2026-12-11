@@ -1,6 +1,7 @@
 import SwiftUI
 import MailflareCore
 import UniformTypeIdentifiers
+import WebKit
 
 /// The Settings page in the main card, chosen from the sidebar's settings menu.
 struct SettingsView: View {
@@ -21,8 +22,6 @@ struct SettingsView: View {
 					case .general: GeneralSettings()
 					case .notifications: NotificationSettingsPage()
 					case .accounts: AccountSettings()
-					case .ai: AISettingsPage()
-					case .mcp: MCPSettingsPage()
 					case .license: LicenseSettings()
 					case .support: SupportSettings()
 					case .about: AboutSettings()
@@ -193,101 +192,6 @@ struct SettingsPicker<Value: Hashable>: View {
 	}
 }
 
-/// A model choice. With one provider the dropdown lists its models; with several it lists the
-/// providers first, and choosing one swaps the list for that provider's models.
-private struct ModelPickerRow: View {
-	var title: String
-	var providers: [AIProviderConfig]
-	var selection: AISettings.ModelChoice?
-	/// When set, a first row that clears the choice (nil), labelled with this.
-	var defaultLabel: String?
-	var onSelect: (AISettings.ModelChoice?) -> Void
-
-	@State private var isOpen = false
-	@State private var isHovering = false
-	@State private var drilled: String?
-	@State private var query = ""
-
-	private var multiple: Bool { providers.count > 1 }
-
-	private var currentLabel: String {
-		guard let selection else { return defaultLabel ?? "" }
-		let name = providers.first { $0.id == selection.providerID }?.name
-		return multiple ? "\(name.map { $0 + " · " } ?? "")\(selection.model)" : selection.model
-	}
-
-	var body: some View {
-		SettingsRow {
-			Text(title).font(Typography.body)
-			Spacer(minLength: 12)
-			Button {
-				withAnimation(.snappy(duration: 0.2)) { isOpen.toggle() }
-			} label: {
-				HStack(spacing: 6) {
-					Text(currentLabel).font(Typography.body).lineLimit(1).truncationMode(.middle)
-						.frame(maxWidth: 300, alignment: .trailing).fixedSize(horizontal: true, vertical: false)
-					HIcon(.chevronDown, size: 12).foregroundStyle(.secondary).rotationEffect(.degrees(isOpen ? 180 : 0))
-				}
-				.padding(.horizontal, 8).padding(.vertical, 4)
-				.background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(isHovering || isOpen ? AppTheme.rowHighlight : .clear))
-				.contentShape(Rectangle())
-			}
-			.buttonStyle(.plain)
-			.onHover { isHovering = $0 }
-			.overlay(alignment: .topTrailing) {
-				if isOpen { dropdown.offset(y: 32) }
-			}
-			.clickAway(isActive: isOpen) { close() }
-		}
-		.zIndex(isOpen ? 10 : 0)
-		.preference(key: OpenDropdownKey.self, value: isOpen)
-		.onChange(of: isOpen) { _, _ in drilled = nil; query = "" }
-	}
-
-	private func close() { withAnimation(.snappy(duration: 0.2)) { isOpen = false } }
-
-	private func choose(_ choice: AISettings.ModelChoice?) {
-		onSelect(choice)
-		close()
-	}
-
-	private var dropdown: some View {
-		DropdownCard(width: 240) {
-			if let defaultLabel, drilled == nil {
-				DropdownRow(label: defaultLabel, isSelected: selection == nil) { choose(nil) }
-			}
-			if multiple && drilled == nil {
-				ForEach(providers) { provider in
-					DropdownRow(label: provider.name, isSelected: selection?.providerID == provider.id, trailing: .chevronRight) {
-						withAnimation(.snappy(duration: 0.2)) { query = ""; drilled = provider.id }
-					}
-				}
-			} else if let provider = providers.first(where: { $0.id == drilled }) ?? (multiple ? nil : providers.first) {
-				let q = query.trimmingCharacters(in: .whitespaces).lowercased()
-				let models = q.isEmpty ? provider.choices : provider.choices.filter { $0.lowercased().contains(q) }
-				if multiple {
-					DropdownRow(label: provider.name, icon: .arrowLeft) { withAnimation(.snappy(duration: 0.2)) { drilled = nil } }
-					DropdownDivider()
-				}
-				if provider.choices.count > 8 {
-					DropdownSearchField(text: $query) {
-						if let first = models.first { choose(.init(providerID: provider.id, model: first)) }
-					}
-				}
-				let current = selection?.providerID == provider.id ? selection?.model : nil
-				DropdownScroll(maxHeight: 220, target: q.isEmpty ? current : nil) {
-					if models.isEmpty { DropdownNoResults() }
-					ForEach(models, id: \.self) { model in
-						DropdownRow(label: model, isSelected: model == current) { choose(.init(providerID: provider.id, model: model)) }
-							.id(model)
-					}
-				}
-			}
-		}
-	}
-}
-
-/// A button as wide as the page, outside any group.
 struct WideButton: View {
 	var title: String
 	var icon: AppIcon?
@@ -310,7 +214,6 @@ struct WideButton: View {
 // MARK: Pages
 
 private struct GeneralSettings: View {
-	@AppStorage(ReadingSettings.autoCheckUpdatesKey) private var autoCheck = true
 	@AppStorage(AppAppearance.key) private var appearance = AppAppearance.system.rawValue
 	@AppStorage(MessageAppearance.adaptKey) private var adaptColors = true
 	@AppStorage(ReadingSettings.markReadDelayKey) private var markReadDelay = 0
@@ -343,16 +246,11 @@ private struct GeneralSettings: View {
 				}
 			}
 		}
-		SettingsGroup(title: L("Startup & Updates", "Uruchamianie i uaktualnienia")) {
+		SettingsGroup(title: L("Startup", "Uruchamianie")) {
 			SettingsToggle(title: L("Open Mailflare at login", "Otwieraj Mailflare po zalogowaniu"), isOn: Binding(
 				get: { launchAtLogin },
 				set: { launchAtLogin = $0; if !LaunchAtLogin.set($0) { launchAtLogin = LaunchAtLogin.isEnabled } }
 			))
-			SettingsDivider()
-			SettingsToggle(
-				title: L("Check for updates automatically", "Automatycznie sprawdzaj uaktualnienia"),
-				detail: L("New versions come from the Mailflare releases on GitHub.", "Nowe wersje pochodzą z wydań Mailflare na GitHubie."),
-				isOn: $autoCheck)
 		}
 		SettingsGroup(title: L("Appearance", "Wygląd")) {
 			SettingsPicker(
@@ -688,6 +586,7 @@ private struct AccountDetail: View {
 
 	@State private var name = ""
 	@State private var signature = ""
+	@State private var htmlSignature = AccountProfiles.HTMLSignature()
 	@State private var loaded = false
 	@State private var saving = false
 	@State private var note: String?
@@ -701,6 +600,8 @@ private struct AccountDetail: View {
 	private var isDirty: Bool {
 		name.trimmingCharacters(in: .whitespacesAndNewlines) != savedName
 			|| signature.trimmingCharacters(in: .whitespacesAndNewlines) != savedSignature
+			|| htmlSignature.enabled != profiles.htmlSignature(account.id).enabled
+			|| htmlSignature.code.trimmingCharacters(in: .whitespacesAndNewlines) != profiles.htmlSignature(account.id).code
 	}
 
 	var body: some View {
@@ -764,11 +665,33 @@ private struct AccountDetail: View {
 			}
 
 			SettingsGroup(title: L("Signature", "Podpis"), footer: signatureFooter) {
-				TextEditor(text: $signature)
-					.font(Typography.body)
-					.scrollContentBackground(.hidden)
-					.frame(minHeight: 96)
-					.padding(.vertical, 8)
+				SettingsPicker(
+					title: L("Format", "Format"),
+					options: [(L("Plain text", "Zwykły tekst"), false), ("HTML", true)],
+					selection: $htmlSignature.enabled)
+				SettingsDivider()
+				if htmlSignature.enabled {
+					TextEditor(text: $htmlSignature.code)
+						.font(.system(size: 12, design: .monospaced))
+						.autocorrectionDisabled()
+						.scrollContentBackground(.hidden)
+						.frame(minHeight: 140)
+						.padding(.vertical, 8)
+				} else {
+					TextEditor(text: $signature)
+						.font(Typography.body)
+						.scrollContentBackground(.hidden)
+						.frame(minHeight: 96)
+						.padding(.vertical, 8)
+				}
+			}
+
+			if htmlSignature.enabled {
+				SettingsGroup(title: L("Preview", "Podgląd")) {
+					SignaturePreview(html: htmlSignature.code)
+						.frame(height: 160)
+						.padding(.vertical, 8)
+				}
 			}
 
 			HStack(spacing: 8) {
@@ -799,6 +722,10 @@ private struct AccountDetail: View {
 	}
 
 	private var signatureFooter: String {
+		if htmlSignature.enabled {
+			return L("Paste the HTML code of your signature, for example one made in a signature generator. Images must use full web addresses (https://…). The HTML signature is kept on this Mac.",
+					 "Wklej kod HTML podpisu, np. przygotowany w generatorze podpisów. Obrazki muszą mieć pełne adresy internetowe (https://…). Podpis HTML jest przechowywany na tym Macu.")
+		}
 		var text = profiles.hasSignature(account.id)
 			? L("Added to new messages, replies and forwards from this account.", "Dodawany do nowych wiadomości, odpowiedzi i przekazań z tego konta.")
 			: L("No signature is set, so “\(AccountProfiles.defaultSignature)” is added to new messages. Write your own to replace it.", "Nie ustawiono podpisu, więc do nowych wiadomości dodawany jest „\(AccountProfiles.defaultSignature)”. Napisz własny, aby go zastąpić.")
@@ -809,12 +736,14 @@ private struct AccountDetail: View {
 	private func fill() {
 		name = savedName
 		signature = savedSignature
+		htmlSignature = profiles.htmlSignature(account.id)
 		note = nil
 	}
 
 	private func save() {
 		saving = true; note = nil
 		let name = name, signature = signature
+		profiles.saveHTML(account.id, htmlSignature)
 		Task {
 			note = await profiles.save(account, name: name, signature: signature)
 			saving = false
@@ -833,238 +762,40 @@ private struct AccountDetail: View {
 	}
 }
 
-private struct AISettingsPage: View {
-	@Environment(MailStore.self) private var store
-	/// Model lists fetched on this page, by service address and key. They are kept while the page is
-	/// open and dropped when another settings page is shown.
-	@State private var modelCache: [String: [String]] = [:]
-	/// The provider being added or edited, with the key typed for it.
-	@State private var editing: AIProviderConfig?
-	@State private var editingIsNew = false
-	@State private var keyText = ""
+/// The HTML signature drawn as it will look in a message. Links do not open here.
+private struct SignaturePreview: NSViewRepresentable {
+	var html: String
 
-	private var ai: AISettings { store.ai }
-
-	var body: some View {
-		if ai.isConfigured { modelsGroup }
-		if ai.providers.isEmpty {
-			SettingsGroup(title: "AI Providers", footer: L("Add a provider to turn on the assistant. The assistant sends the mail it reads to the provider you choose.", "Dodaj dostawcę, aby włączyć asystenta. Asystent wysyła czytaną pocztę do wybranego dostawcy.")) {
-				SettingsRow {
-					Text(L("No providers yet", "Brak dostawców")).font(Typography.body).foregroundStyle(.secondary)
-					Spacer()
-				}
-			}
-		} else if !ai.providers.isEmpty {
-			SettingsGroup(title: "AI Providers", footer: L("Keys are stored in your Keychain. Switch provider and model from the assistant panel.", "Klucze są przechowywane w pęku kluczy. Dostawcę i model zmienisz w panelu asystenta.")) {
-				ForEach(Array(ai.providers.enumerated()), id: \.element.id) { index, provider in
-					if index > 0 { SettingsDivider() }
-					SettingsRow {
-						VStack(alignment: .leading, spacing: 1) {
-							HStack(spacing: 6) {
-								Text(provider.name).font(Typography.bodySemibold).lineLimit(1)
-								if provider.id == ai.active?.id { Text(L("In use", "W użyciu")).font(Typography.meta).foregroundStyle(.secondary) }
-							}
-							Text(ai.isReady(provider) ? provider.model : L("Needs setup", "Wymaga konfiguracji"))
-								.font(Typography.meta).foregroundStyle(ai.isReady(provider) ? Color.secondary : Color.orange).lineLimit(1)
-						}
-						Spacer(minLength: 8)
-						Button(L("Edit", "Edytuj")) { edit(provider, isNew: false) }.buttonStyle(.pill)
-						Button(L("Delete", "Usuń")) { if editing?.id == provider.id { editing = nil }; ai.remove(provider.id) }.buttonStyle(.pill)
-					}
-				}
-			}
-		}
-		WideButton(title: L("Add Provider", "Dodaj dostawcę"), icon: .add) { edit(AIProviderConfig(preset: .openai), isNew: true) }
-			.sheet(isPresented: Binding(get: { editing != nil }, set: { if !$0 { editing = nil } })) {
-				ProviderEditor(config: Binding(get: { editing ?? AIProviderConfig(preset: .openai) }, set: { editing = $0 }),
-							   key: $keyText, isNew: editingIsNew, cache: $modelCache) {
-					if let config = editing { ai.save(config, key: keyText) }
-					editing = nil
-				} cancel: { editing = nil }
-			}
+	func makeNSView(context: Context) -> WKWebView {
+		let config = WKWebViewConfiguration()
+		config.websiteDataStore = .nonPersistent()
+		let view = WKWebView(frame: .zero, configuration: config)
+		view.setValue(false, forKey: "drawsBackground")
+		view.navigationDelegate = context.coordinator
+		return view
 	}
 
-	private var modelsGroup: some View {
-		let activeChoice = ai.active.map { AISettings.ModelChoice(providerID: $0.id, model: $0.model) }
-		return SettingsGroup(title: L("Models", "Modele"), footer: L("AI Writer follows the assistant's model unless you pick one for it. Each custom prompt is added to that feature's instructions.", "AI Writer używa modelu asystenta, chyba że wybierzesz dla niego inny. Każde własne polecenie jest dodawane do instrukcji danej funkcji.")) {
-			ModelPickerRow(
-				title: L("AI Chat", "Czat AI"), providers: ai.readyProviders, selection: activeChoice,
-				onSelect: { if let c = $0 { ai.select(providerID: c.providerID, model: c.model) } })
-			SettingsDivider()
-			promptField(L("Custom prompt for AI Chat, such as “Be concise and sign off with Thanks, Sam”", "Własne polecenie dla czatu AI, np. „Pisz zwięźle i podpisuj się: Dzięki, Sam”"),
-						text: Binding(get: { ai.instructions }, set: { ai.instructions = $0 }))
-			SettingsDivider()
-			ModelPickerRow(
-				title: "AI Writer", providers: ai.readyProviders, selection: ai.writerChoice,
-				defaultLabel: L("Same as AI Chat", "Taki sam jak czat AI"), onSelect: { ai.selectWriter($0) })
-			SettingsDivider()
-			promptField(L("Custom prompt for AI Writer, such as “Friendly, short paragraphs, no jargon”", "Własne polecenie dla AI Writer, np. „Przyjaźnie, krótkie akapity, bez żargonu”"),
-						text: Binding(get: { ai.writerInstructions }, set: { ai.writerInstructions = $0 }))
-		}
+	func updateNSView(_ view: WKWebView, context: Context) {
+		guard context.coordinator.shown != html else { return }
+		context.coordinator.shown = html
+		let page = """
+		<!doctype html><html><head><meta charset="utf-8"><style>
+		html, body { margin: 0; padding: 4px; background: transparent; color: #1d1d1f;
+			font: 14px -apple-system, system-ui, sans-serif; }
+		@media (prefers-color-scheme: dark) { body { color: #f5f5f7; } }
+		img { max-width: 100%; }
+		</style></head><body>\(ComposerEditor.sanitize(html))</body></html>
+		"""
+		view.loadHTMLString(page, baseURL: nil)
 	}
 
-	private func promptField(_ placeholder: String, text: Binding<String>) -> some View {
-		TextField(placeholder, text: text, axis: .vertical)
-			.textFieldStyle(.plain).font(Typography.body)
-			.lineLimit(2...6)
-			.padding(.vertical, 12)
-			.frame(maxWidth: .infinity, alignment: .leading)
-	}
+	func makeCoordinator() -> Coordinator { Coordinator() }
 
-	private func edit(_ config: AIProviderConfig, isNew: Bool) {
-		keyText = ai.apiKey(for: config.id)
-		editingIsNew = isNew
-		editing = config
-	}
-}
+	final class Coordinator: NSObject, WKNavigationDelegate {
+		var shown: String?
 
-/// The form for one provider: its service, address, key and model.
-private struct ProviderEditor: View {
-	@Environment(MailStore.self) private var store
-	@Binding var config: AIProviderConfig
-	@Binding var key: String
-	var isNew: Bool
-	@Binding var cache: [String: [String]]
-	var save: () -> Void
-	var cancel: () -> Void
-
-	/// The Model dropdown's list height before it scrolls.
-	private static let modelListHeight: CGFloat = 180
-
-	@State private var loading = false
-	@State private var error: String?
-	/// Listing failed, so the model is typed by hand.
-	@State private var typeModel = false
-
-	private var cacheKey: String { "\(config.baseURLString)|\(key.trimmingCharacters(in: .whitespaces))" }
-	private var canList: Bool { config.baseURL != nil && (!config.preset.needsKey || !key.trimmingCharacters(in: .whitespaces).isEmpty) }
-
-	private var canSave: Bool {
-		config.baseURL != nil && !config.model.trimmingCharacters(in: .whitespaces).isEmpty
-			&& (!config.preset.needsKey || !key.trimmingCharacters(in: .whitespaces).isEmpty)
-	}
-
-	var body: some View {
-		ModalScaffold(title: isNew ? L("New Provider", "Nowy dostawca") : L("Edit Provider", "Edytuj dostawcę"), width: 460) {
-			VStack(alignment: .leading, spacing: 12) {
-				form
-				VStack(alignment: .leading) {
-					if let error {
-						Text(error).font(Typography.meta).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
-					} else if !config.models.isEmpty {
-						Text(L("\(config.models.count) models available.", "Dostępne modele: \(config.models.count).")).font(Typography.meta).foregroundStyle(.secondary)
-					}
-				}
-				// Room for the dropdowns to open downward inside the sheet. The Model dropdown opens from
-				// the form's last row, so it needs its list, search field, padding and shadow below the
-				// form, however many rows the service adds above it. That also covers the Service list.
-				.frame(maxWidth: .infinity, minHeight: Self.modelListHeight + 50, alignment: .topLeading)
-			}
-		} footer: {
-			HStack(spacing: 8) {
-				Button { Task { await loadModels() } } label: {
-					if loading { ProgressView().controlSize(.small) } else { Text(L("Load Models", "Wczytaj modele")) }
-				}
-				.buttonStyle(.pill)
-				.disabled(loading || config.baseURL == nil || (config.preset.needsKey && key.trimmingCharacters(in: .whitespaces).isEmpty))
-				Spacer()
-				Button(L("Cancel", "Anuluj"), action: cancel).buttonStyle(.pill).keyboardShortcut(.cancelAction)
-				Button(L("Save", "Zapisz"), action: save).buttonStyle(.pillProminent).disabled(!canSave)
-			}
-		}
-	}
-
-	private var form: some View {
-		SettingsGroup(title: L("Provider", "Dostawca")) {
-			SettingsPicker(
-				title: L("Service", "Usługa"),
-				options: AIProviderPreset.allCases.map { ($0.title, $0) },
-				selection: Binding(get: { config.preset }, set: { changePreset($0) })
-			)
-			SettingsDivider()
-			SettingsRow {
-				Text(L("Name", "Nazwa")).font(Typography.body)
-				Spacer(minLength: 12)
-				TextField(L("Name", "Nazwa"), text: $config.name)
-					.textFieldStyle(.plain).multilineTextAlignment(.trailing).font(Typography.body)
-			}
-			if config.preset == .custom {
-				SettingsDivider()
-				SettingsRow {
-					Text(L("Base URL", "Bazowy URL")).font(Typography.body)
-					Spacer(minLength: 12)
-					TextField("https://api.example.com/v1", text: $config.customBaseURL)
-						.textFieldStyle(.plain).multilineTextAlignment(.trailing).font(Typography.body)
-				}
-			}
-			if config.preset == .cloudflare {
-				SettingsDivider()
-				SettingsRow {
-					Text(L("Account ID", "ID konta")).font(Typography.body)
-					Spacer(minLength: 12)
-					TextField(L("Cloudflare account ID", "ID konta Cloudflare"), text: Binding(get: { config.cloudflareAccountID ?? "" }, set: { config.cloudflareAccountID = $0 }))
-						.textFieldStyle(.plain).multilineTextAlignment(.trailing).font(Typography.body)
-				}
-			}
-			if config.preset.needsKey {
-				SettingsDivider()
-				SettingsRow {
-					Text(L("API key", "Klucz API")).font(Typography.body)
-					Spacer(minLength: 12)
-					SecureField(L("Paste your key", "Wklej swój klucz"), text: $key)
-						.textFieldStyle(.plain).multilineTextAlignment(.trailing).font(Typography.body)
-				}
-			}
-			SettingsDivider()
-			if typeModel || !canList {
-				SettingsRow {
-					Text("Model").font(Typography.body)
-					Spacer(minLength: 12)
-					TextField(config.preset.defaultModel.isEmpty ? L("Model name", "Nazwa modelu") : config.preset.defaultModel, text: $config.model)
-						.textFieldStyle(.plain).multilineTextAlignment(.trailing).font(Typography.body)
-				}
-			} else {
-				// Opening it fetches the list the first time; later opens reuse what was fetched.
-				SettingsPicker(
-					title: "Model", options: config.choices.map { ($0, $0) }, selection: $config.model,
-					isLoading: config.models.isEmpty, onOpen: { Task { await loadIfNeeded() } },
-					maxHeight: Self.modelListHeight, fallbackLabel: config.model
-				)
-			}
-		}
-	}
-
-	private func changePreset(_ preset: AIProviderPreset) {
-		let previous = config.preset
-		config.preset = preset
-		config.models = []
-		typeModel = false
-		error = nil
-		if config.name == previous.title || config.name.isEmpty { config.name = preset.title }
-		config.model = preset.defaultModel
-	}
-
-	/// Uses the list fetched earlier on this page, or fetches it.
-	private func loadIfNeeded() async {
-		guard config.models.isEmpty, !loading else { return }
-		if let cached = cache[cacheKey] { config.models = cached; return }
-		await loadModels()
-	}
-
-	private func loadModels() async {
-		guard let baseURL = config.baseURL else { return }
-		loading = true; error = nil
-		defer { loading = false }
-		do {
-			let models = try await AIClient.listModels(baseURL: baseURL, apiKey: key.trimmingCharacters(in: .whitespaces))
-			if models.isEmpty { error = L("The provider returned no models.", "Dostawca nie zwrócił żadnych modeli."); typeModel = true; return }
-			cache[cacheKey] = models
-			typeModel = false
-			config.models = models
-			if !models.contains(config.model) { config.model = models.first(where: { $0 == config.preset.defaultModel }) ?? models[0] }
-		} catch {
-			self.error = error.localizedDescription
-			typeModel = true
+		func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping @MainActor (WKNavigationActionPolicy) -> Void) {
+			decisionHandler(action.navigationType == .linkActivated ? .cancel : .allow)
 		}
 	}
 }
@@ -1165,14 +896,17 @@ private struct SupportSettings: View {
 }
 
 private struct AboutSettings: View {
-	@Environment(AppUpdater.self) private var updater
+	private static var version: String {
+		let info = Bundle.main.infoDictionary
+		return info?["CFBundleShortVersionString"] as? String ?? "?"
+	}
 
 	var body: some View {
 		SettingsGroup(title: "Mailflare") {
 			SettingsRow {
 				Text(L("Version", "Wersja")).font(Typography.body)
 				Spacer()
-				Text(AppUpdater.currentVersion).font(Typography.body).foregroundStyle(.secondary)
+				Text(Self.version).font(Typography.body).foregroundStyle(.secondary)
 			}
 			SettingsDivider()
 			SettingsRow {
@@ -1181,23 +915,6 @@ private struct AboutSettings: View {
 				Text(MailStore.dataDirectoryDescription).font(Typography.meta).foregroundStyle(.secondary)
 					.lineLimit(1).truncationMode(.middle).textSelection(.enabled)
 			}
-		}
-		if let release = updater.available {
-			switch updater.phase {
-			case .idle:
-				WideButton(title: L("Update to \(release.version) and Restart", "Uaktualnij do \(release.version) i uruchom ponownie"), prominent: true) { Task { await updater.install() } }
-			case .downloading, .installing:
-				HStack(spacing: 8) {
-					ProgressView().controlSize(.small)
-					Text(updater.phase == .downloading ? L("Downloading \(release.version)…", "Pobieranie \(release.version)…") : L("Installing…", "Instalowanie…")).font(Typography.body)
-				}
-				.frame(maxWidth: .infinity).padding(.vertical, 7)
-			case .failed(let message):
-				Text(message).font(Typography.meta).foregroundStyle(.orange)
-				WideButton(title: L("Try Again", "Spróbuj ponownie")) { Task { await updater.install() } }
-			}
-		} else {
-			WideButton(title: L("Check for Updates", "Sprawdź uaktualnienia")) { Task { await updater.check() } }
 		}
 	}
 }

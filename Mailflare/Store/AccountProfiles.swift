@@ -27,6 +27,13 @@ final class AccountProfiles {
 	}
 
 	private var entries: [String: Entry]
+	/// HTML signatures, kept on this Mac only: whether one is used instead of the text, and its code.
+	struct HTMLSignature: Codable, Equatable {
+		var enabled = false
+		var code = ""
+	}
+	private var htmlSignatures: [String: HTMLSignature]
+	private static let htmlKey = "accountHTMLSignatures"
 	private(set) var remote: [String: Remote] = [:]
 	@ObservationIgnored private var fetched: Set<String> = []
 
@@ -35,6 +42,8 @@ final class AccountProfiles {
 	init() {
 		if let data = UserDefaults.standard.data(forKey: Self.defaultsKey),
 		   let saved = try? JSONDecoder().decode([String: Entry].self, from: data) { entries = saved } else { entries = [:] }
+		if let data = UserDefaults.standard.data(forKey: Self.htmlKey),
+		   let saved = try? JSONDecoder().decode([String: HTMLSignature].self, from: data) { htmlSignatures = saved } else { htmlSignatures = [:] }
 	}
 
 	// MARK: Reading
@@ -50,10 +59,29 @@ final class AccountProfiles {
 	}
 
 	/// Whether a signature was set, here or on the server (otherwise the default applies).
-	func hasSignature(_ accountID: String) -> Bool { signature(accountID) != Self.defaultSignature }
+	func hasSignature(_ accountID: String) -> Bool { usesHTML(accountID) || signature(accountID) != Self.defaultSignature }
 
-	/// The signature as a composer block: a gap, then the lines.
+	/// The HTML signature saved for an account (it may be switched off).
+	func htmlSignature(_ accountID: String) -> HTMLSignature { htmlSignatures[accountID] ?? HTMLSignature() }
+
+	/// Whether new messages get the HTML signature instead of the text one.
+	func usesHTML(_ accountID: String) -> Bool {
+		let saved = htmlSignature(accountID)
+		return saved.enabled && !saved.code.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+	}
+
+	func saveHTML(_ accountID: String, _ value: HTMLSignature) {
+		var value = value
+		value.code = value.code.trimmingCharacters(in: .whitespacesAndNewlines)
+		htmlSignatures[accountID] = value == HTMLSignature() ? nil : value
+		if let data = try? JSONEncoder().encode(htmlSignatures) { UserDefaults.standard.set(data, forKey: Self.htmlKey) }
+	}
+
+	/// The signature as a composer block: a gap, then the HTML as written, or the text's lines.
 	func signatureHTML(_ accountID: String) -> String {
+		if usesHTML(accountID) {
+			return "<div><br></div><div class=\"mailflare-signature\">\(htmlSignature(accountID).code)</div>"
+		}
 		let lines = signature(accountID).components(separatedBy: .newlines).map { Self.escape($0) }.joined(separator: "<br>")
 		return "<div><br></div><div class=\"mailflare-signature\">-- <br>\(lines)</div>"
 	}
@@ -105,6 +133,7 @@ final class AccountProfiles {
 		entries[accountID] = nil
 		remote[accountID] = nil
 		persist()
+		saveHTML(accountID, HTMLSignature())
 	}
 
 	private func persist() {

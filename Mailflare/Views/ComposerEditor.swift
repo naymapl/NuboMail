@@ -196,7 +196,7 @@ struct ComposerEditor: NSViewRepresentable {
 		let hint = placeholder.replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "\"", with: "&quot;").replacingOccurrences(of: "<", with: "&lt;")
 		return """
 		<!doctype html><html><head><meta charset="utf-8">
-		<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'">
+		<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: https:; style-src 'unsafe-inline'">
 		<meta name="color-scheme" content="light dark">
 		<style>
 		html,body{margin:0;background:transparent;height:100%}

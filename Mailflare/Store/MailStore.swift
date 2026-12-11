@@ -50,32 +50,9 @@ final class MailStore {
 	/// A licensed server's branding follows the app across accounts; otherwise the account's own.
 	var displayBrandName: String { license.brandName ?? brandName }
 	let license = LicenseManager()
-	let ai = AISettings()
-	/// Remote MCP servers the assistant can use, with their secrets in the Keychain.
-	let mcp = MCPStore()
-	let chat = AIChatModel()
-	/// Whether the panel is showing: open, and a provider is set up to answer.
-	var chatVisible: Bool { chatOpen && ai.isConfigured }
-	/// Whether the assistant panel is open.
-	var chatOpen = UserDefaults.standard.bool(forKey: "chatOpen") {
-		didSet { UserDefaults.standard.set(chatOpen, forKey: "chatOpen") }
-	}
-	/// Whether the assistant fills the window, pushing the mail columns aside. Not remembered: the app
-	/// always starts with the assistant at its usual size.
-	var chatExpanded = false
-	/// The assistant is showing and expanded.
-	var chatFillsWindow: Bool { chatVisible && chatExpanded }
-	var mailCore: MailCore? { core }
-	var currentAccountID: String { accountID }
-	/// The raw id of the email in the reader, for the assistant's context.
-	var openEmailIDForAI: String? { selectedID.map { owner(of: $0).message } }
-	/// After the assistant changed mail: refresh what is on screen.
-	func aiDidChangeMail() { invalidateCaches(); reload(); refreshMailboxes() }
 	let profiles = AccountProfiles()
 	/// Names and descriptions given to senders and recipients, kept on this Mac.
 	let contacts = ContactProfiles()
-	/// The rewrite prompts offered in the reply box: built in, and the user's own.
-	let aiPrompts = AIPromptLibrary()
 	@ObservationIgnored private(set) var avatars = AvatarCache(directory: FileManager.default.temporaryDirectory.appendingPathComponent("mailflare-avatars", isDirectory: true))
 
 	var sidebar: SidebarItem = .allInboxes
@@ -597,7 +574,6 @@ final class MailStore {
 	private func reloadScratch() {
 		messages = []; mailboxes = []; identities = []; detail = nil; selectedID = nil
 		compose = nil; minimizedDraft = nil; searchText = ""; scopeID = nil
-		chat.reset()
 		UserDefaults.standard.removeObject(forKey: "scopeInbox")
 	}
 
@@ -618,7 +594,6 @@ final class MailStore {
 		if let id = account?.id { pushed.remove(id); setPollInterval(nil, accountID: id); try? core?.signOut(accountId: id); profiles.forget(id); quickReplies.forget(account: id) }
 		account = nil; mailboxes = []; identities = []; messages = []; detail = nil; selectedID = nil
 		compose = nil; minimizedDraft = nil; searchText = ""; settingsPage = nil
-		chat.reset()
 		// VIPs and reminders belong to the account that was signed in.
 		vips = []; reminders = [:]
 		scopeID = nil; brandName = "Mailflare"
@@ -2169,36 +2144,6 @@ final class MailStore {
 		if read { for id in ids { notifier.clear(messageID: owner(of: id).message) } }
 	}
 
-	/// AI summaries by listed-message id, loaded from the core's database or just made.
-	var summaries: [String: String] = [:]
-	/// The message being summarized, and why the last attempt failed.
-	var summarizingID: String?
-	var summaryError: String?
-
-	func loadSavedSummary(for id: String) {
-		summaryError = nil
-		let (acct, raw) = owner(of: id)
-		if let saved = (try? core?.aiSummary(accountId: acct, messageId: raw)) ?? nil { summaries[id] = saved }
-	}
-
-	/// Summarizes the open message with the AI provider and saves the result with the message.
-	func summarizeSelected() {
-		guard summarizingID == nil, let detail, let id = selectedID, detail.summary.id == id, let client = ai.client else { return }
-		summarizingID = id
-		summaryError = nil
-		let subject = detail.summary.subject, from = detail.summary.sender.formatted
-		let text = PreviewText.plain(detail.html)
-		let (acct, raw) = owner(of: id)
-		Task { [weak self] in
-			do {
-				let result = try await AISummarizer.summarize(client: client, subject: subject, from: from, text: text)
-				try? self?.core?.saveAiSummary(accountId: acct, messageId: raw, text: result)
-				self?.summaries[id] = result
-			} catch { self?.summaryError = error.localizedDescription }
-			self?.summarizingID = nil
-		}
-	}
-
 	/// Marks an opened message read as the Reading setting says: at once, after a delay, or never.
 	private func scheduleMarkRead(_ id: String) {
 		let delay = ReadingSettings.markReadDelay
@@ -2358,23 +2303,6 @@ final class MailStore {
 
 	func reply(to id: String, all: Bool) { template(id, title: all ? L("Reply All", "Odpowiedź wszystkim") : L("Reply", "Odpowiedź")) { try await $0.composeTemplate(accountId: $1, messageId: $2, kind: all ? .replyAll : .reply) } }
 	func forward(_ id: String) { template(id, title: L("Forward", "Przekazanie")) { try await $0.composeTemplate(accountId: $1, messageId: $2, kind: .forward) } }
-	/// Opens a draft the assistant wrote as it was then, not as the saved draft is now.
-	func openChatDraft(_ saved: ChatDraft) {
-		var d = ComposeDraft()
-		d.title = saved.isReply ? L("Reply", "Odpowiedź") : L("New Message", "Nowa wiadomość")
-		d.accountID = saved.accountID
-		d.identityID = saved.identityID
-		d.to = saved.to; d.cc = saved.cc; d.bcc = saved.bcc
-		d.subject = saved.subject
-		d.body = saved.bodyHTML
-		d.quotedHTML = saved.quotedHTML
-		d.inReplyTo = saved.inReplyTo
-		d.references = saved.references
-		// Sending removes the saved copy; one already replaced or deleted is ignored.
-		d.replacesDraftID = saved.draftID
-		compose = d
-	}
-
 	func editDraft(_ id: String, title: String = L("Draft", "Wersja robocza")) { template(id, title: title) { try await $0.draftTemplate(accountId: $1, messageId: $2) } }
 
 	private func template(_ id: String, title: String, _ make: @escaping (MailCore, String, String) async throws -> ComposeTemplate) {
@@ -2462,16 +2390,6 @@ final class MailStore {
 		let accountID: String
 		let date: Date
 	}
-
-	/// A dropdown drawn by the window's root view, above every pane (including web views), with its
-	/// bottom edge on top of `anchor`, a frame in the "mailflareRoot" coordinate space.
-	struct OverlayMenu {
-		var anchor: CGRect
-		var content: AnyView
-		var dismiss: () -> Void
-	}
-
-	var overlayMenu: OverlayMenu?
 
 	/// A reply from the reply box that is queued and waiting for the core to say it reached the server.
 	private struct PendingReply {

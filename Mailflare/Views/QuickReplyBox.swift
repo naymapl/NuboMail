@@ -21,9 +21,6 @@ struct QuickReplyBox: View {
 	@State private var controller = ComposerController()
 	/// The reply is on its way: Send shows a spinner and does nothing until it is sent or fails.
 	@State private var sending = false
-	/// The AI prompt list is open, or a rewrite is running; the box stays open for both.
-	@State private var aiMenuOpen = false
-	@State private var aiRunning = false
 
 	/// One line of the editor's 14 px text at its 1.45 line height.
 	static let lineHeight: CGFloat = 21
@@ -44,9 +41,6 @@ struct QuickReplyBox: View {
 		VStack(alignment: .leading, spacing: 4) {
 			if isActive {
 				FormattingToolbar(controller: controller, iconSize: RailMetrics.iconSize - 2)
-					.withLeading(AIPromptMenu(
-						controller: controller, html: html, message: message, iconSize: RailMetrics.iconSize - 2,
-						isOpen: $aiMenuOpen, isRunning: $aiRunning))
 					.padding(.horizontal, -4)
 					.transition(.opacity)
 			}
@@ -67,7 +61,7 @@ struct QuickReplyBox: View {
 		.overlay(alignment: .bottomTrailing) { sendButton.padding(.trailing, 6).padding(.bottom, (Self.inactiveHeight - Self.sendSize) / 2) }
 		.contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
 		.onTapGesture { if isActive { controller.focus() } else { activate() } }
-		.background(OutsideClickMonitor(isActive: isActive && !aiMenuOpen && !aiRunning) { deactivate() })
+		.background(OutsideClickMonitor(isActive: isActive) { deactivate() })
 		.padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 14)
 		.onAppear { html = store.quickReplies.reply(for: key) }
 		.onChange(of: attachments.count) { old, new in if new > old { activate() } }
@@ -137,7 +131,7 @@ struct QuickReplyBox: View {
 		)
 		.frame(height: editorHeight)
 		.opacity(editorReady ? 1 : 0)
-		.allowsHitTesting(!sending && !aiRunning)
+		.allowsHitTesting(!sending)
 	}
 
 	private var sendButton: some View {
@@ -151,8 +145,8 @@ struct QuickReplyBox: View {
 				.contentShape(Circle())
 		}
 		.buttonStyle(.plain)
-		.disabled(!canSend || sending || aiRunning)
-		.opacity(!canSend || aiRunning ? 0.4 : 1)
+		.disabled(!canSend || sending)
+		.opacity(!canSend ? 0.4 : 1)
 		.keyboardShortcut(isActive ? KeyboardShortcut(.return, modifiers: .command) : nil)
 		.help(L("Send Reply (⌘↩)", "Wyślij odpowiedź (⌘↩)"))
 	}
@@ -184,7 +178,7 @@ struct QuickReplyBox: View {
 	private func send() {
 		let body = html
 		let files = attachments
-		guard canSend, !sending, !aiRunning else { return }
+		guard canSend, !sending else { return }
 		sending = true
 		// The text stays until the reply is sent; then it leaves the box and joins the message.
 		store.sendQuickReply(to: message.id, html: body, attachments: files, onSent: {

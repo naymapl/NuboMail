@@ -3,7 +3,7 @@ import ServiceManagement
 
 /// The pages of the Settings view, listed in the sidebar in this order.
 enum SettingsPage: String, CaseIterable, Identifiable {
-	case general, accounts, ai, mcp, notifications, license, support, about
+	case general, accounts, notifications, license, support, about
 
 	var id: String { rawValue }
 
@@ -12,8 +12,6 @@ enum SettingsPage: String, CaseIterable, Identifiable {
 		case .general: L("Preferences", "Preferencje")
 		case .notifications: L("Notifications", "Powiadomienia")
 		case .accounts: L("Accounts", "Konta")
-		case .ai: L("AI Providers", "Dostawcy AI")
-		case .mcp: L("MCP Credentials", "Dane logowania MCP")
 		case .license: L("License", "Licencja")
 		case .support: L("Support", "Pomoc")
 		case .about: L("Version", "Wersja")
@@ -25,8 +23,6 @@ enum SettingsPage: String, CaseIterable, Identifiable {
 		case .general: .settings
 		case .notifications: .bell
 		case .accounts: .allInboxes
-		case .ai: .sparkles
-		case .mcp: .link
 		case .license: .vip
 		case .support: .support
 		case .about: .info
@@ -49,7 +45,7 @@ enum SettingsSection: CaseIterable, Identifiable {
 
 	var pages: [SettingsPage] {
 		switch self {
-		case .general: [.general, .accounts, .notifications, .ai, .mcp]
+		case .general: [.general, .accounts, .notifications]
 		case .about: [.support, .about]
 		}
 	}
@@ -59,7 +55,6 @@ enum SettingsSection: CaseIterable, Identifiable {
 enum ReadingSettings {
 	static let markReadDelayKey = "markReadDelay"
 	static let loadRemoteContentKey = "loadRemoteContent"
-	static let autoCheckUpdatesKey = "autoCheckUpdates"
 	static let showAvatarsKey = "showListAvatars"
 	static let offlineDepthKey = "offlineDepth"
 	static let pollIntervalKey = "pollInterval"
@@ -82,7 +77,6 @@ enum ReadingSettings {
 
 	/// Seconds before an opened message is marked read: 0 at once, -1 never.
 	static var markReadDelay: Int { UserDefaults.standard.object(forKey: markReadDelayKey) as? Int ?? 0 }
-	static var autoCheckUpdates: Bool { UserDefaults.standard.object(forKey: autoCheckUpdatesKey) as? Bool ?? true }
 }
 
 enum LaunchAtLogin {

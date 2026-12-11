@@ -19,11 +19,6 @@ struct ComposeView: View {
 	/// Fixed when the composer opens: tall, but always shorter than the window it sits in.
 	@State private var height: CGFloat = ComposeView.fittingHeight()
 	@State private var showBcc: Bool
-	@State private var promptOpen = false
-	@State private var prompt = ""
-	@State private var writing = false
-	@State private var writeTask: Task<Void, Never>?
-	@FocusState private var promptFocused: Bool
 
 	/// The draft as the composer opened (a reply arrives with recipients and a subject filled in).
 	private let initial: ComposeDraft
@@ -93,7 +88,6 @@ struct ComposeView: View {
 					.padding(.horizontal, 16).padding(.bottom, 6)
 			}
 
-			if promptOpen { promptBar.zIndex(4) }
 
 			// Its tooltips and the templates dropdown open upward over everything above.
 			actionBar
@@ -204,70 +198,10 @@ struct ComposeView: View {
 
 	private var actionBar: some View {
 		HStack(spacing: 8) {
-			Button(L("Discard", "Odrzuć")) { writeTask?.cancel(); store.compose = nil }.buttonStyle(.pill)
-			TitlebarIconButton(
-				icon: .sparkles,
-				help: aiReady ? "AI Writer" : L("Set AI Provider to enable AI Writer", "Ustaw dostawcę AI, aby włączyć AI Writer"),
-				isActive: promptOpen,
-				isDimmed: !aiReady,
-				tooltipAbove: true
-			) { if aiReady { togglePrompt() } }
+			Button(L("Discard", "Odrzuć")) { store.compose = nil }.buttonStyle(.pill)
 			Spacer()
 			Button(L("Save Draft", "Zapisz wersję roboczą")) { run(send: false) }.buttonStyle(.pill)
 			sendButton
-		}
-	}
-
-	// MARK: AI Writer
-
-	private var aiReady: Bool { store.ai.writerClient != nil }
-
-	private func togglePrompt() {
-		withAnimation(.snappy(duration: 0.2)) { promptOpen.toggle() }
-		if promptOpen { promptFocused = true } else { writeTask?.cancel(); controller.focus() }
-	}
-
-	/// The prompt field, right above the footer buttons: Enter or the arrow writes into the body.
-	private var promptBar: some View {
-		HStack(spacing: 8) {
-			HIcon(.sparkles, size: 14).foregroundStyle(.secondary)
-			TextField(draft.body.isEmpty ? L("Describe the message to write…", "Opisz wiadomość do napisania…") : L("Tell AI how to change this message…", "Powiedz AI, jak zmienić tę wiadomość…"), text: $prompt)
-				.textFieldStyle(.plain).font(Typography.body)
-				.focused($promptFocused)
-				.disabled(writing)
-				.onSubmit(writeWithAI)
-				.onExitCommand { togglePrompt() }
-			if writing {
-				ProgressView().controlSize(.small)
-				TitlebarIconButton(icon: .close, help: L("Stop", "Zatrzymaj")) { writeTask?.cancel() }
-			} else {
-				TitlebarIconButton(icon: .send, help: L("Write (↩)", "Napisz (↩)"), isEnabled: !prompt.trimmingCharacters(in: .whitespaces).isEmpty) { writeWithAI() }
-			}
-		}
-		.padding(.horizontal, 12).padding(.vertical, 6)
-		.background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(AppTheme.railSelection.opacity(0.7)))
-		.padding(.horizontal, 16).padding(.top, 4)
-		.transition(.opacity)
-	}
-
-	private func writeWithAI() {
-		let text = prompt.trimmingCharacters(in: .whitespacesAndNewlines)
-		guard !writing, !text.isEmpty, let client = store.ai.writerClient else { return }
-		error = nil
-		writing = true
-		let snapshot = draft
-		let instructions = store.ai.writerInstructions
-		writeTask = Task {
-			defer { writing = false }
-			do {
-				let html = try await AIWriter.write(client: client, prompt: text, draft: snapshot, instructions: instructions)
-				guard !Task.isCancelled else { return }
-				controller.replaceAll(html: html)
-				prompt = ""
-			} catch is CancellationError {
-			} catch {
-				self.error = describe(error)
-			}
 		}
 	}
 
