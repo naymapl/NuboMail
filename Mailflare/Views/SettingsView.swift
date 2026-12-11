@@ -671,11 +671,8 @@ private struct AccountDetail: View {
 					selection: $htmlSignature.enabled)
 				SettingsDivider()
 				if htmlSignature.enabled {
-					TextEditor(text: $htmlSignature.code)
-						.font(.system(size: 12, design: .monospaced))
-						.autocorrectionDisabled()
-						.scrollContentBackground(.hidden)
-						.frame(minHeight: 140)
+					CodeEditor(text: $htmlSignature.code)
+						.frame(height: 220)
 						.padding(.vertical, 8)
 				} else {
 					TextEditor(text: $signature)
@@ -759,6 +756,50 @@ private struct AccountDetail: View {
 		panel.message = L("Choose a picture for \(savedName)", "Wybierz zdjęcie dla: \(savedName)")
 		guard panel.runModal() == .OK, let url = panel.url else { return }
 		if !store.avatars.setLocal(key: key, from: url) { note = L("That file couldn't be read as a picture.", "Nie udało się odczytać pliku jako zdjęcia.") }
+	}
+}
+
+/// A plain code field of fixed height: long code scrolls inside it instead of growing the page.
+private struct CodeEditor: NSViewRepresentable {
+	@Binding var text: String
+
+	func makeNSView(context: Context) -> NSScrollView {
+		let scroll = NSTextView.scrollableTextView()
+		scroll.hasVerticalScroller = true
+		scroll.hasHorizontalScroller = false
+		scroll.autohidesScrollers = false
+		scroll.drawsBackground = false
+		scroll.borderType = .noBorder
+		let view = scroll.documentView as! NSTextView
+		view.delegate = context.coordinator
+		view.font = .monospacedSystemFont(ofSize: 12, weight: .regular)
+		view.drawsBackground = false
+		view.isRichText = false
+		view.allowsUndo = true
+		view.isAutomaticQuoteSubstitutionEnabled = false
+		view.isAutomaticDashSubstitutionEnabled = false
+		view.isAutomaticTextReplacementEnabled = false
+		view.isAutomaticSpellingCorrectionEnabled = false
+		view.isContinuousSpellCheckingEnabled = false
+		view.textContainerInset = NSSize(width: 0, height: 2)
+		view.string = text
+		return scroll
+	}
+
+	func updateNSView(_ scroll: NSScrollView, context: Context) {
+		guard let view = scroll.documentView as? NSTextView, view.string != text else { return }
+		view.string = text
+	}
+
+	func makeCoordinator() -> Coordinator { Coordinator(text: $text) }
+
+	final class Coordinator: NSObject, NSTextViewDelegate {
+		var text: Binding<String>
+		init(text: Binding<String>) { self.text = text }
+
+		func textDidChange(_ note: Notification) {
+			if let view = note.object as? NSTextView { text.wrappedValue = view.string }
+		}
 	}
 }
 
