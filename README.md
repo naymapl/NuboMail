@@ -1,6 +1,19 @@
 <img src="docs/icon.png" alt="Mailflare" width="128" height="128">
 
-# Mailflare for macOS
+# Mailflare for macOS — wersja PL
+
+> **To jest zmodyfikowana wersja** aplikacji [Mailflare for macOS](https://github.com/hieunc229/mailflare-macos) autorstwa Hieu Nguyena, udostępniona na tej samej licencji AGPL-3.0.
+>
+> **Zmiany względem oryginału:**
+> - Interfejs po polsku, z przełącznikiem języka Polski / English w Ustawieniach.
+> - Usunięte: funkcje AI (asystent, AI Writer, podsumowania), dane logowania MCP, automatyczne aktualizacje i licencja Pro.
+> - Podpisy w HTML (z podglądem) obok zwykłych tekstowych.
+> - Załączniki nad treścią wiadomości, z ikonami typów plików, Quick Look (spacja), „Zapisz załącznik” i „Zapisz wszystkie”.
+> - Awatary nadawców: Gravatar, a potem logo domeny.
+> - ⌘R sprawdza pocztę, ⌘⌫ przenosi do kosza, „Przenieś do skrzynki odbiorczej” w koszu, spamie i archiwum.
+> - Wątki Gmail bez zdublowanych wiadomości, nowa niebieska ikona, drobne poprawki wyglądu.
+>
+> Rdzeń pocztowy [`mailflare-core`](https://github.com/hieunc229/mailflare-core) jest używany bez zmian. Poniżej oryginalny opis projektu (funkcje AI i aktualizacje zostały usunięte).
 
 A fast Mac mail app for your Mailflare server, Gmail, Outlook, iCloud and more.
 
@@ -16,15 +29,12 @@ This is the Mac app for [Mailflare](https://github.com/hieunc229/mailflare), the
 - **Works offline.** Read mail without internet. Your actions are sent when you reconnect.
 - **Writing.** Rich text, Cc and Bcc, drafts, reply, forward, undo and redo, and templates. Quick reply from under the message.
 - **Attachments.** Drop or paste files and screenshots. Preview an image and crop it, add text and arrows, or hide private details before you send.
-- **AI Writer.** Tell the AI what to write, and it writes the email for you.
 - **Organize.** Archive, delete, mark as junk, flag, move to folders, and unsubscribe from newsletters.
 - **Search.** Search from the title bar across senders, subjects and the text of every message kept on your Mac, and on the server for older mail. Filter by unread or flagged.
 - **Fast.** The next message is read ahead before you open it, IMAP accounts get new mail the moment it arrives, and Settings → Storage sets how much of each folder stays on your Mac.
 - **Safe reading.** Block remote images, and view the original message.
 - **Notifications.** New-mail alerts and an unread count on the Dock icon.
 - **Mac style.** Light and dark mode and keyboard shortcuts.
-- **Auto updates.** The app updates itself.
-- **AI assistant.** A chat panel that finds mail, drafts replies and tidies your inbox. It can read files you attach and use your MCP servers.
 
 ### Keyboard shortcuts
 
@@ -38,21 +48,6 @@ This is the Mac app for [Mailflare](https://github.com/hieunc229/mailflare), the
 | `⌘⌫` | Delete |
 | `⌘↩` | Send |
 | `⎋` | Back to inbox (from Settings) |
-
-## AI features
-
-Add an AI provider in **Settings → AI Providers** to turn them on. The AI never sends mail. Drafts open in the composer, and you press Send.
-
-- **Providers.** OpenAI, Anthropic, OpenRouter, Groq, Ollama on your Mac, or a similar service. Keys are stored in the macOS Keychain.
-- **Models and prompts.** Choose a model for the assistant and another for AI Writer. Each has its own custom prompt, such as your tone or sign-off.
-- **Assistant.** Open it with the sparkles button in the title bar. Ask it to find emails, summarize a thread or write a reply.
-- **AI Writer.** In the composer, click the sparkles button, type what you want and press Enter. You can undo the result.
-- **Files.** Attach a spreadsheet, CSV or document to the chat. The assistant reads it page by page and can search table rows.
-- **Emails for many people.** Ask for a personal email to each person in a list. A table shows every email to read, edit, untick and accept. You choose whether to send them or keep them as drafts.
-- **MCP servers.** Connect remote MCP servers in **Settings → MCP Credentials**. Tokens are stored in the Keychain. The assistant asks before it runs a tool that may change data, and you can allow trusted tools.
-- **Bigger chat.** Expand the assistant to fill the window. Answers show tables and lists, and the message box styles Markdown as you type.
-
-The AI sends the mail it reads to your chosen provider. Use Ollama to keep everything on your Mac.
 
 ## Changelog
 
@@ -74,7 +69,7 @@ Outlook and Microsoft 365 sign in through the system browser (authorization code
 
 - Passwords and keys stay in the macOS Keychain.
 - Your mail is saved on your Mac. **Settings → About** shows where.
-- The app only connects to your mail servers, GitHub (for updates) and your AI provider, if you use AI.
+- The app connects to your mail servers and, for sender pictures, to Gravatar and to senders’ websites and favicon services (Google, DuckDuckGo). Sender pictures can be turned off in Settings.
 
 ## Help
 
