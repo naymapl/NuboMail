@@ -25,31 +25,31 @@ struct ContactEditor: View {
 				VStack(alignment: .leading, spacing: 6) {
 					Text(contact.email).font(Typography.notice).foregroundStyle(.secondary).textSelection(.enabled)
 					HStack(spacing: 8) {
-						Button("Wybierz zdjęcie…") { choosePicture() }.buttonStyle(.pill)
+						Button(L("Choose Picture…", "Wybierz zdjęcie…")) { choosePicture() }.buttonStyle(.pill)
 						// `images` is what the view observes; the file says whether the picture is ours.
 						if store.avatars.images[key] != nil, store.avatars.hasLocal(key) {
-							Button("Usuń") { removePicture() }.buttonStyle(.pill)
+							Button(L("Delete", "Usuń")) { removePicture() }.buttonStyle(.pill)
 						}
 					}
 				}
 			}
 			VStack(alignment: .leading, spacing: 4) {
-				Text("Nazwa").font(Typography.meta.weight(.medium)).foregroundStyle(.secondary)
+				Text(L("Name", "Nazwa")).font(Typography.meta.weight(.medium)).foregroundStyle(.secondary)
 				TextField(contact.display, text: $name)
 					.textFieldStyle(.roundedBorder)
 			}
 			VStack(alignment: .leading, spacing: 4) {
-				Text("Opis").font(Typography.meta.weight(.medium)).foregroundStyle(.secondary)
-				TextField("Firma, stanowisko, skąd się znacie…", text: $note, axis: .vertical)
+				Text(L("Description", "Opis")).font(Typography.meta.weight(.medium)).foregroundStyle(.secondary)
+				TextField(L("Company, role, how you know them…", "Firma, stanowisko, skąd się znacie…"), text: $note, axis: .vertical)
 					.lineLimit(3...6)
 					.textFieldStyle(.roundedBorder)
 			}
 			if let message { Text(message).font(Typography.meta).foregroundStyle(.orange) }
 			HStack {
-				Text("Zapisywane na tym Macu.").font(Typography.meta).foregroundStyle(.tertiary)
+				Text(L("Saved on this Mac.", "Zapisywane na tym Macu.")).font(Typography.meta).foregroundStyle(.tertiary)
 				Spacer()
-				Button("Anuluj") { dismiss() }.buttonStyle(.pill).keyboardShortcut(.cancelAction)
-				Button("Zapisz") { save() }.buttonStyle(.pillProminent).keyboardShortcut(.defaultAction)
+				Button(L("Cancel", "Anuluj")) { dismiss() }.buttonStyle(.pill).keyboardShortcut(.cancelAction)
+				Button(L("Save", "Zapisz")) { save() }.buttonStyle(.pillProminent).keyboardShortcut(.defaultAction)
 			}
 		}
 		.padding(16)
@@ -70,9 +70,9 @@ struct ContactEditor: View {
 		let panel = NSOpenPanel()
 		panel.allowedContentTypes = [.image]
 		panel.allowsMultipleSelection = false
-		panel.message = "Wybierz zdjęcie dla: \(contact.display)"
+		panel.message = L("Choose a picture for \(contact.display)", "Wybierz zdjęcie dla: \(contact.display)")
 		guard panel.runModal() == .OK, let url = panel.url else { return }
-		message = store.avatars.setLocal(key: key, from: url) ? nil : "Nie udało się odczytać pliku jako zdjęcia."
+		message = store.avatars.setLocal(key: key, from: url) ? nil : L("That file couldn't be read as a picture.", "Nie udało się odczytać pliku jako zdjęcia.")
 	}
 
 	/// Back to the Gravatar (or the initial) once the chosen picture is dropped.

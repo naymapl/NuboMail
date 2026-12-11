@@ -7,6 +7,7 @@
 	<key>CFBundleLocalizations</key>
 	<array>
 		<string>pl</string>
+		<string>en</string>
 	</array>
 	<key>MAILFLARE_OAUTH_MICROSOFT_CLIENT_ID</key>
 	<string>$(MAILFLARE_OAUTH_MICROSOFT_CLIENT_ID)</string>
@@ -14,9 +15,9 @@
 	<string>$(MAILFLARE_OAUTH_MICROSOFT_REDIRECT_SCHEME)</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
-		<key>NSAllowsLocalNetworking</key>
-		<true/>
 		<key>NSAllowsArbitraryLoadsInWebContent</key>
+		<true/>
+		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
 </dict>

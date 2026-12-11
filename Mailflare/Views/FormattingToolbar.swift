@@ -20,21 +20,21 @@ struct FormattingToolbar<Trailing: View>: View {
 				leading
 				divider
 			}
-			TitlebarIconButton(icon: .bold, help: "Pogrubienie (⌘B)", isActive: f.bold, iconSize: iconSize) { controller.bold() }
-			TitlebarIconButton(icon: .italic, help: "Kursywa (⌘I)", isActive: f.italic, iconSize: iconSize) { controller.italic() }
-			TitlebarIconButton(icon: .underline, help: "Podkreślenie (⌘U)", isActive: f.underline, iconSize: iconSize) { controller.underline() }
-			TitlebarIconButton(icon: .strikethrough, help: "Przekreślenie", isActive: f.strike, iconSize: iconSize) { controller.strikethrough() }
+			TitlebarIconButton(icon: .bold, help: L("Bold (⌘B)", "Pogrubienie (⌘B)"), isActive: f.bold, iconSize: iconSize) { controller.bold() }
+			TitlebarIconButton(icon: .italic, help: L("Italic (⌘I)", "Kursywa (⌘I)"), isActive: f.italic, iconSize: iconSize) { controller.italic() }
+			TitlebarIconButton(icon: .underline, help: L("Underline (⌘U)", "Podkreślenie (⌘U)"), isActive: f.underline, iconSize: iconSize) { controller.underline() }
+			TitlebarIconButton(icon: .strikethrough, help: L("Strikethrough", "Przekreślenie"), isActive: f.strike, iconSize: iconSize) { controller.strikethrough() }
 			divider
-			TitlebarIconButton(icon: .bulletList, help: "Lista punktowana", isActive: f.bulletList, iconSize: iconSize) { controller.bulletList() }
-			TitlebarIconButton(icon: .numberList, help: "Lista numerowana", isActive: f.numberList, iconSize: iconSize) { controller.numberList() }
-			TitlebarIconButton(icon: .quote, help: "Cytat", isActive: f.quote, iconSize: iconSize) { controller.quote() }
+			TitlebarIconButton(icon: .bulletList, help: L("Bulleted list", "Lista punktowana"), isActive: f.bulletList, iconSize: iconSize) { controller.bulletList() }
+			TitlebarIconButton(icon: .numberList, help: L("Numbered list", "Lista numerowana"), isActive: f.numberList, iconSize: iconSize) { controller.numberList() }
+			TitlebarIconButton(icon: .quote, help: L("Quote", "Cytat"), isActive: f.quote, iconSize: iconSize) { controller.quote() }
 			divider
-			TitlebarIconButton(icon: .link, help: "Wstaw link (⌘K)", iconSize: iconSize) { openLink() }
+			TitlebarIconButton(icon: .link, help: L("Insert link (⌘K)", "Wstaw link (⌘K)"), iconSize: iconSize) { openLink() }
 				.popover(isPresented: $linkOpen, arrowEdge: .top) { linkField }
-			TitlebarIconButton(icon: .clearFormat, help: "Wyczyść formatowanie", iconSize: iconSize) { controller.clearFormatting() }
+			TitlebarIconButton(icon: .clearFormat, help: L("Clear formatting", "Wyczyść formatowanie"), iconSize: iconSize) { controller.clearFormatting() }
 			divider
-			TitlebarIconButton(icon: .undo, help: "Cofnij (⌘Z)", isEnabled: controller.canUndo, iconSize: iconSize) { controller.undo() }
-			TitlebarIconButton(icon: .redo, help: "Ponów (⇧⌘Z)", isEnabled: controller.canRedo, iconSize: iconSize) { controller.redo() }
+			TitlebarIconButton(icon: .undo, help: L("Undo (⌘Z)", "Cofnij (⌘Z)"), isEnabled: controller.canUndo, iconSize: iconSize) { controller.undo() }
+			TitlebarIconButton(icon: .redo, help: L("Redo (⇧⌘Z)", "Ponów (⇧⌘Z)"), isEnabled: controller.canRedo, iconSize: iconSize) { controller.redo() }
 			Spacer()
 			trailing
 		}
@@ -58,7 +58,7 @@ struct FormattingToolbar<Trailing: View>: View {
 			TextField("https://", text: $linkURL)
 				.textFieldStyle(.plain).font(Typography.body).frame(width: 220)
 				.onSubmit(applyLink)
-			Button("Zastosuj", action: applyLink).buttonStyle(.pill)
+			Button(L("Apply", "Zastosuj"), action: applyLink).buttonStyle(.pill)
 		}
 		.padding(12)
 	}

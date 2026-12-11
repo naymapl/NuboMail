@@ -14,10 +14,10 @@ enum AttachmentFiles {
 		var error: String?
 		for url in urls {
 			let values = try? url.resourceValues(forKeys: [.fileSizeKey, .isDirectoryKey])
-			if values?.isDirectory == true { error = "\(url.lastPathComponent) to folder. Najpierw go skompresuj."; continue }
+			if values?.isDirectory == true { error = L("\(url.lastPathComponent) is a folder. Compress it first.", "\(url.lastPathComponent) to folder. Najpierw go skompresuj."); continue }
 			if (existing + made).contains(where: { $0.filePath == url.path }) { continue }
 			let size = values?.fileSize ?? 0
-			if size > limit { error = "\(url.lastPathComponent) przekracza limit 10 MB."; continue }
+			if size > limit { error = L("\(url.lastPathComponent) is over the 10 MB upload limit.", "\(url.lastPathComponent) przekracza limit 10 MB."); continue }
 			let type = UTType(filenameExtension: url.pathExtension)?.preferredMIMEType ?? "application/octet-stream"
 			made.append(OutgoingAttachment(filePath: url.path, blobId: nil, name: url.lastPathComponent, mimeType: type, size: UInt64(size)))
 		}
@@ -69,8 +69,8 @@ enum AttachmentFiles {
 	static func writePNG(_ data: Data) -> URL? {
 		guard let rep = NSBitmapImageRep(data: data), let png = rep.representation(using: .png, properties: [:]) else { return nil }
 		let formatter = DateFormatter()
-		formatter.dateFormat = "yyyy-MM-dd 'o' HH.mm.ss"
-		let url = scratchDirectory().appendingPathComponent("Zrzut ekranu \(formatter.string(from: Date())).png")
+		formatter.dateFormat = L("yyyy-MM-dd 'at' HH.mm.ss", "yyyy-MM-dd 'o' HH.mm.ss")
+		let url = scratchDirectory().appendingPathComponent(L("Screenshot \(formatter.string(from: Date())).png", "Zrzut ekranu \(formatter.string(from: Date())).png"))
 		do { try png.write(to: url); return url } catch { return nil }
 	}
 

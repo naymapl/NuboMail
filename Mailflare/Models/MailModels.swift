@@ -68,7 +68,7 @@ extension Attachment: Identifiable {
 struct ComposeDraft: Identifiable {
 	let id = UUID()
 	/// The composer's heading: what kind of message this is, which the subject never changes.
-	var title = "Nowa wiadomość"
+	var title = L("New Message", "Nowa wiadomość")
 	var identityID: String?
 	var to = ""
 	var cc = ""

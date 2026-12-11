@@ -55,18 +55,18 @@ struct EmailBatchCard: View {
 					}
 				}
 			} label: {
-				Text("Od: \(batch.from)").font(Typography.meta).lineLimit(1)
+				Text(L("From \(batch.from)", "Od: \(batch.from)")).font(Typography.meta).lineLimit(1)
 			}
 			.menuStyle(.borderlessButton).menuIndicator(.visible).fixedSize()
-			.help("Wyślij z innego adresu")
+			.help(L("Send from another address", "Wyślij z innego adresu"))
 		} else {
-			Text("Od: \(batch.from)").font(Typography.meta).foregroundStyle(.secondary).lineLimit(1)
+			Text(L("From \(batch.from)", "Od: \(batch.from)")).font(Typography.meta).foregroundStyle(.secondary).lineLimit(1)
 		}
 	}
 
 	private func header(_ batch: EmailBatch) -> some View {
 		VStack(alignment: .leading, spacing: 2) {
-			Text("\(batch.title) · \(batch.items.count) \(plural(batch.items.count, "wiadomość", "wiadomości", "wiadomości"))").font(Typography.bodySemibold)
+			Text(L("\(batch.title) · \(batch.items.count) email\(batch.items.count == 1 ? "" : "s")", "\(batch.title) · \(batch.items.count) \(plural(batch.items.count, "wiadomość", "wiadomości", "wiadomości"))")).font(Typography.bodySemibold)
 			fromView(batch)
 		}
 		.padding(10)
@@ -78,9 +78,9 @@ struct EmailBatchCard: View {
 	private var columns: some View {
 		HStack(spacing: 8) {
 			Color.clear.frame(width: 16)
-			Text("Do").frame(width: wide ? 140 : 100, alignment: .leading)
-			if wide { Text("E-mail").frame(width: 220, alignment: .leading) }
-			Text("Temat").frame(maxWidth: .infinity, alignment: .leading)
+			Text(L("To", "Do")).frame(width: wide ? 140 : 100, alignment: .leading)
+			if wide { Text(L("Email", "E-mail")).frame(width: 220, alignment: .leading) }
+			Text(L("Subject", "Temat")).frame(maxWidth: .infinity, alignment: .leading)
 			Color.clear.frame(width: 44)
 		}
 		.font(Typography.meta.weight(.medium)).foregroundStyle(.secondary)
@@ -98,7 +98,7 @@ struct EmailBatchCard: View {
 					set: { value in chat.updateBatch(runID) { b in if let i = b.items.firstIndex(where: { $0.id == item.id }) { b.items[i].included = value } } }))
 					.toggleStyle(.checkbox).controlSize(.small).labelsHidden()
 					.frame(width: 16)
-					.help(item.included ? "Pomiń tę" : "Uwzględnij tę")
+					.help(item.included ? L("Leave this one out", "Pomiń tę") : L("Include this one", "Uwzględnij tę"))
 			} else {
 				Color.clear.frame(width: 16, height: 16)
 			}
@@ -122,7 +122,7 @@ struct EmailBatchCard: View {
 			statusMark(item)
 				.frame(width: 14)
 			Button { editingID = item.id } label: {
-				Text(editable ? "Edytuj" : "Podgląd").font(Typography.meta.weight(.medium))
+				Text(editable ? L("Edit", "Edytuj") : L("View", "Podgląd")).font(Typography.meta.weight(.medium))
 					.frame(width: 30)
 			}
 			.buttonStyle(.plain).foregroundStyle(Color.accentColor)
@@ -149,18 +149,18 @@ struct EmailBatchCard: View {
 			HStack(spacing: 6) {
 				Spacer(minLength: 8)
 				Button { chat.submitBatch(runID, send: false, store: store) } label: {
-					if wide { Text("Zapisz jako wersje robocze") } else { HIcon(.drafts, size: 14).frame(height: 16) }
+					if wide { Text(L("Save as drafts", "Zapisz jako wersje robocze")) } else { HIcon(.drafts, size: 14).frame(height: 16) }
 				}
 				.buttonStyle(.pill).disabled(batch.included == 0)
-				.help("Zapisz jako wersje robocze")
+				.help(L("Save as drafts", "Zapisz jako wersje robocze"))
 				Button { chat.submitBatch(runID, send: true, store: store) } label: {
-					Text("Wyślij \(batch.included) \(plural(batch.included, "wiadomość", "wiadomości", "wiadomości"))")
+					Text(L("Send \(batch.included) email\(batch.included == 1 ? "" : "s")", "Wyślij \(batch.included) \(plural(batch.included, "wiadomość", "wiadomości", "wiadomości"))"))
 				}
 				.buttonStyle(.pillProminent).disabled(batch.included == 0)
 			}
-		case .sent: Text("W kolejce do wysłania: \(batch.items.filter { $0.status == .queued }.count) z \(batch.items.count).").font(Typography.meta).foregroundStyle(.secondary)
-		case .drafted: Text("Zapisane wersje robocze: \(batch.items.filter { $0.status == .queued }.count). Znajdziesz je w Wersjach roboczych.").font(Typography.meta).foregroundStyle(.secondary)
-		case .cancelled: Text("Anulowano. Nic nie zostało wysłane.").font(Typography.meta).foregroundStyle(.secondary)
+		case .sent: Text(L("Queued \(batch.items.filter { $0.status == .queued }.count) of \(batch.items.count) to send.", "W kolejce do wysłania: \(batch.items.filter { $0.status == .queued }.count) z \(batch.items.count).")).font(Typography.meta).foregroundStyle(.secondary)
+		case .drafted: Text(L("Saved \(batch.items.filter { $0.status == .queued }.count) drafts. Find them in Drafts.", "Zapisane wersje robocze: \(batch.items.filter { $0.status == .queued }.count). Znajdziesz je w Wersjach roboczych.")).font(Typography.meta).foregroundStyle(.secondary)
+		case .cancelled: Text(L("Cancelled. Nothing was sent.", "Anulowano. Nic nie zostało wysłane.")).font(Typography.meta).foregroundStyle(.secondary)
 		}
 	}
 }
@@ -193,10 +193,10 @@ private struct EmailItemSheet: View {
 
 	var body: some View {
 		VStack(alignment: .leading, spacing: 10) {
-			Text(editable ? "Edytuj wiadomość" : "E-mail").font(Typography.bodySemibold)
+			Text(editable ? L("Edit email", "Edytuj wiadomość") : L("Email", "E-mail")).font(Typography.bodySemibold)
 			if editable {
-				labeled("Do") { TextField("name@example.com", text: field(\.to)).textFieldStyle(.plain) }
-				labeled("Temat") { TextField("Temat", text: field(\.subject)).textFieldStyle(.plain) }
+				labeled(L("To", "Do")) { TextField("name@example.com", text: field(\.to)).textFieldStyle(.plain) }
+				labeled(L("Subject", "Temat")) { TextField(L("Subject", "Temat"), text: field(\.subject)).textFieldStyle(.plain) }
 				TextEditor(text: field(\.body))
 					.font(Typography.notice).scrollContentBackground(.hidden)
 					.frame(minHeight: 220, maxHeight: .infinity)
@@ -204,8 +204,8 @@ private struct EmailItemSheet: View {
 					.background(AppTheme.composerContextFill.opacity(0.6), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
 					.overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(AppTheme.cardStroke, lineWidth: 1))
 			} else {
-				labeled("Do") { Text(field(\.to).wrappedValue).textSelection(.enabled) }
-				labeled("Temat") { Text(field(\.subject).wrappedValue).textSelection(.enabled) }
+				labeled(L("To", "Do")) { Text(field(\.to).wrappedValue).textSelection(.enabled) }
+				labeled(L("Subject", "Temat")) { Text(field(\.subject).wrappedValue).textSelection(.enabled) }
 				ScrollView {
 					Text(field(\.body).wrappedValue).font(Typography.notice).textSelection(.enabled)
 						.frame(maxWidth: .infinity, alignment: .leading).padding(8)
@@ -215,7 +215,7 @@ private struct EmailItemSheet: View {
 			}
 			HStack {
 				Spacer()
-				Button("Gotowe", action: close).buttonStyle(.pillProminent).keyboardShortcut(.defaultAction)
+				Button(L("Done", "Gotowe"), action: close).buttonStyle(.pillProminent).keyboardShortcut(.defaultAction)
 			}
 		}
 		.padding(16)

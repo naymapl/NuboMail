@@ -26,7 +26,7 @@ struct AIMailTools {
 
 	static let definitions: [[String: Any]] = [
 		tool("list_emails", "List email metadata in a folder with pagination. Omit cursor for the first page; pass the returned nextCursor for the next one.", [
-			"folder": ["type": "string", "enum": folders, "description": "Defaults to inbox."],
+			L("Folder", "folder"): ["type": "string", "enum": folders, "description": "Defaults to inbox."],
 			"limit": ["type": "integer", "description": "1 to 50, default 20."],
 			"cursor": ["type": "string", "description": "Only the exact nextCursor from the previous call."],
 		]),
@@ -100,25 +100,25 @@ struct AIMailTools {
 	/// The line shown in the chat while a tool runs, and once it is done.
 	static func activity(_ name: String, done: Bool) -> String {
 		switch name {
-		case "list_emails": done ? "Wyświetlono wiadomości" : "Wyświetlanie wiadomości…"
-		case "get_current_email": done ? "Odczytano otwartą wiadomość" : "Odczytywanie otwartej wiadomości…"
-		case "get_email": done ? "Odczytano wiadomość" : "Odczytywanie wiadomości…"
-		case "get_thread": done ? "Odczytano rozmowę" : "Odczytywanie rozmowy…"
-		case "search_emails": done ? "Przeszukano wiadomości" : "Przeszukiwanie wiadomości…"
-		case "draft_email": done ? "Zapisano wersję roboczą" : "Pisanie wersji roboczej…"
-		case "draft_reply": done ? "Zapisano odpowiedź roboczą" : "Pisanie odpowiedzi…"
-		case "edit_draft": done ? "Zaktualizowano wersję roboczą" : "Edytowanie wersji roboczej…"
-		case "review_draft_send": done ? "Otwarto wersję roboczą do przejrzenia" : "Otwieranie wersji roboczej…"
-		case "discard_draft": done ? "Odrzucono wersję roboczą" : "Odrzucanie wersji roboczej…"
-		case "mark_email_read": done ? "Zmieniono stan przeczytania" : "Zmienianie stanu przeczytania…"
-		case "move_email", "move_emails": done ? "Przeniesiono pocztę" : "Przenoszenie poczty…"
-		case "read_file": done ? "Odczytano plik" : "Odczytywanie pliku…"
-		case "list_templates": done ? "Wyświetlono szablony" : "Wyświetlanie szablonów…"
-		case "get_template": done ? "Odczytano szablon" : "Odczytywanie szablonu…"
-		case "propose_emails": done ? "Przygotowano wiadomości do przejrzenia" : "Przygotowywanie wiadomości…"
-		case "mcp_list_servers": done ? "Wyświetlono serwery MCP" : "Wyświetlanie serwerów MCP…"
-		case "mcp_list_tools": done ? "Wyświetlono narzędzia MCP" : "Wyświetlanie narzędzi MCP…"
-		case "mcp_call_tool": done ? "Uruchomiono narzędzie MCP" : "Uruchamianie narzędzia MCP…"
+		case "list_emails": done ? L("Listed emails", "Wyświetlono wiadomości") : L("Listing emails…", "Wyświetlanie wiadomości…")
+		case "get_current_email": done ? L("Read the open email", "Odczytano otwartą wiadomość") : L("Reading the open email…", "Odczytywanie otwartej wiadomości…")
+		case "get_email": done ? L("Read an email", "Odczytano wiadomość") : L("Reading an email…", "Odczytywanie wiadomości…")
+		case "get_thread": done ? L("Read the conversation", "Odczytano rozmowę") : L("Reading the conversation…", "Odczytywanie rozmowy…")
+		case "search_emails": done ? L("Searched emails", "Przeszukano wiadomości") : L("Searching emails…", "Przeszukiwanie wiadomości…")
+		case "draft_email": done ? L("Draft saved", "Zapisano wersję roboczą") : L("Writing a draft…", "Pisanie wersji roboczej…")
+		case "draft_reply": done ? L("Saved a reply draft", "Zapisano odpowiedź roboczą") : L("Writing a reply…", "Pisanie odpowiedzi…")
+		case "edit_draft": done ? L("Updated the draft", "Zaktualizowano wersję roboczą") : L("Editing the draft…", "Edytowanie wersji roboczej…")
+		case "review_draft_send": done ? L("Opened the draft for review", "Otwarto wersję roboczą do przejrzenia") : L("Opening the draft…", "Otwieranie wersji roboczej…")
+		case "discard_draft": done ? L("Discarded a draft", "Odrzucono wersję roboczą") : L("Discarding a draft…", "Odrzucanie wersji roboczej…")
+		case "mark_email_read": done ? L("Updated read state", "Zmieniono stan przeczytania") : L("Updating read state…", "Zmienianie stanu przeczytania…")
+		case "move_email", "move_emails": done ? L("Moved mail", "Przeniesiono pocztę") : L("Moving mail…", "Przenoszenie poczty…")
+		case "read_file": done ? L("Read a file", "Odczytano plik") : L("Reading a file…", "Odczytywanie pliku…")
+		case "list_templates": done ? L("Listed templates", "Wyświetlono szablony") : L("Listing templates…", "Wyświetlanie szablonów…")
+		case "get_template": done ? L("Read a template", "Odczytano szablon") : L("Reading a template…", "Odczytywanie szablonu…")
+		case "propose_emails": done ? L("Prepared emails for review", "Przygotowano wiadomości do przejrzenia") : L("Preparing emails…", "Przygotowywanie wiadomości…")
+		case "mcp_list_servers": done ? L("Listed MCP servers", "Wyświetlono serwery MCP") : L("Listing MCP servers…", "Wyświetlanie serwerów MCP…")
+		case "mcp_list_tools": done ? L("Listed MCP tools", "Wyświetlono narzędzia MCP") : L("Listing MCP tools…", "Wyświetlanie narzędzi MCP…")
+		case "mcp_call_tool": done ? L("Ran an MCP tool", "Uruchomiono narzędzie MCP") : L("Running an MCP tool…", "Uruchamianie narzędzia MCP…")
 		default: done ? name : "\(name)…"
 		}
 	}
@@ -133,7 +133,7 @@ struct AIMailTools {
 		case "mcp_list_tools": return args["server"] as? String
 		case "get_template": return args["title"] as? String
 		case "read_file": return args["name"] as? String
-		case "propose_emails": return (args["emails"] as? [Any]).map { "\($0.count) \(plural($0.count, "wiadomość", "wiadomości", "wiadomości"))" }
+		case "propose_emails": return (args["emails"] as? [Any]).map { L("\($0.count) email\($0.count == 1 ? "" : "s")", "\($0.count) \(plural($0.count, "wiadomość", "wiadomości", "wiadomości"))") }
 		default: return nil
 		}
 	}
@@ -230,7 +230,7 @@ struct AIMailTools {
 	}
 
 	private func listEmails(_ args: [String: Any]) throws -> [String: Any] {
-		let folder = (args["folder"] as? String) ?? "inbox"
+		let folder = (args[L("Folder", "folder")] as? String) ?? "inbox"
 		let count = limit(args)
 		var offset: UInt32 = 0
 		if let cursor = args["cursor"] as? String, !cursor.isEmpty {
@@ -250,7 +250,7 @@ struct AIMailTools {
 		}
 		var result = try await getEmail(id)
 		result["open"] = true
-		if let message = store.selectedMessage, let role = store.role(of: message) { result["folder"] = role }
+		if let message = store.selectedMessage, let role = store.role(of: message) { result[L("Folder", "folder")] = role }
 		return result
 	}
 

@@ -10,9 +10,9 @@ struct MCPServer: Identifiable, Codable, Equatable {
 		var id: String { rawValue }
 		var title: String {
 			switch self {
-			case .none: "Brak"
-			case .bearer: "Token Bearer"
-			case .header: "Własny nagłówek"
+			case .none: L("None", "Brak")
+			case .bearer: L("Bearer token", "Token Bearer")
+			case .header: L("Custom header", "Własny nagłówek")
 			}
 		}
 	}
@@ -116,10 +116,10 @@ final class MCPStore {
 	}
 
 	static func problem(with server: MCPServer, secret: String) -> String? {
-		if server.name.trimmingCharacters(in: .whitespaces).isEmpty { return "Nadaj serwerowi nazwę." }
-		if validURL(server.url) == nil { return "Wpisz adres https:// (http:// działa tylko dla localhost)." }
-		if server.auth != .none, secret.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return "Wpisz token lub klucz." }
-		if server.auth == .header, !isHeaderName(server.headerName) { return "Wpisz prawidłową nazwę nagłówka, np. X-API-Key." }
+		if server.name.trimmingCharacters(in: .whitespaces).isEmpty { return L("Give the server a name.", "Nadaj serwerowi nazwę.") }
+		if validURL(server.url) == nil { return L("Enter an https:// address (http:// only works for localhost).", "Wpisz adres https:// (http:// działa tylko dla localhost).") }
+		if server.auth != .none, secret.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return L("Enter the token or key.", "Wpisz token lub klucz.") }
+		if server.auth == .header, !isHeaderName(server.headerName) { return L("Enter a valid header name, such as X-API-Key.", "Wpisz prawidłową nazwę nagłówka, np. X-API-Key.") }
 		return nil
 	}
 
@@ -144,7 +144,7 @@ final class MCPStore {
 			secrets[server.id] = nil
 			AIKeychain.delete(Self.account(server.id))
 		} else if !trimmed.isEmpty {
-			guard AIKeychain.save(Self.account(server.id), trimmed) else { return "Pęk kluczy nie zapisał sekretu." }
+			guard AIKeychain.save(Self.account(server.id), trimmed) else { return L("The Keychain would not store the secret.", "Pęk kluczy nie zapisał sekretu.") }
 			secrets[server.id] = trimmed
 		}
 		if let index = servers.firstIndex(where: { $0.id == server.id }) { servers[index] = server } else { servers.append(server) }
@@ -175,19 +175,19 @@ final class MCPStore {
 			let url = Self.normalizedURL(candidate.url)
 			if let known = server(matchingURL: url) {
 				if pending.contains(where: { $0.id == known.id }), !candidate.secret.isEmpty { secrets[known.id] = candidate.secret; connections[known.id] = nil }
-				added.append(Added(server: known, note: "„\(known.name)” (\(known.host)) już tu jest; używam go.", isNew: false))
+				added.append(Added(server: known, note: L("“\(known.name)” (\(known.host)) is already here; using it.", "„\(known.name)” (\(known.host)) już tu jest; używam go."), isNew: false))
 				continue
 			}
 			var server = MCPServer(name: uniqueName(candidate.name, host: URL(string: url)?.host), url: url)
 			server.auth = candidate.auth
 			if candidate.auth == .header { server.headerName = candidate.headerName }
 			if let problem = Self.problem(with: server, secret: candidate.secret) {
-				errors.append("Nie udało się dodać „\(candidate.name)”: \(problem)")
+				errors.append(L("Could not add “\(candidate.name)”: \(problem)", "Nie udało się dodać „\(candidate.name)”: \(problem)"))
 				continue
 			}
 			pending.append(server)
 			if server.auth != .none { secrets[server.id] = candidate.secret }
-			added.append(Added(server: server, note: "Dodano „\(server.name)” (\(server.host)).", isNew: true))
+			added.append(Added(server: server, note: L("Added “\(server.name)” (\(server.host)).", "Dodano „\(server.name)” (\(server.host))."), isNew: true))
 		}
 		return (added, errors)
 	}
@@ -205,7 +205,7 @@ final class MCPStore {
 	/// Saves a server added in a chat to MCP credentials (its secret goes to the Keychain). Returns a
 	/// problem to show, or nil.
 	func promote(_ id: String) -> String? {
-		guard let server = pending.first(where: { $0.id == id }) else { return "Ten serwer nie czeka już na zapisanie. Wklej jego dane ponownie." }
+		guard let server = pending.first(where: { $0.id == id }) else { return L("This server is no longer waiting to be saved. Paste its details again.", "Ten serwer nie czeka już na zapisanie. Wklej jego dane ponownie.") }
 		if let problem = save(server, secret: secret(for: id)) { return problem }
 		pending.removeAll { $0.id == id }
 		return nil
@@ -245,7 +245,7 @@ final class MCPStore {
 
 	private func connection(for server: MCPServer) throws -> MCPConnection {
 		if let existing = connections[server.id] { return existing }
-		guard let url = Self.validURL(server.url) else { throw AIError(message: "„\(server.name)” nie ma prawidłowego adresu https://.") }
+		guard let url = Self.validURL(server.url) else { throw AIError(message: L("“\(server.name)” has no valid https:// address.", "„\(server.name)” nie ma prawidłowego adresu https://.")) }
 		let made = MCPConnection(url: url, headers: Self.headers(for: server, secret: secret(for: server.id)))
 		connections[server.id] = made
 		return made
@@ -269,7 +269,7 @@ final class MCPStore {
 
 	/// Tries details that are not saved yet: connects, and lists what the server offers.
 	static func test(_ server: MCPServer, secret: String) async throws -> [MCPTool] {
-		guard let url = validURL(server.url) else { throw AIError(message: "Wpisz adres https://.") }
+		guard let url = validURL(server.url) else { throw AIError(message: L("Enter an https:// address.", "Wpisz adres https://.")) }
 		return try await MCPConnection(url: url, headers: headers(for: server, secret: secret)).listTools()
 	}
 }

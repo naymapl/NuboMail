@@ -12,10 +12,10 @@ enum AppAppearance: String, CaseIterable, Identifiable {
 
 	var title: String {
 		switch self {
-		case .system: "Systemowy"
-		case .light: "Jasny"
-		case .dark: "Ciemny"
-		case .glass: "Ciemne szkło"
+		case .system: L("System", "Systemowy")
+		case .light: L("Light", "Jasny")
+		case .dark: L("Dark", "Ciemny")
+		case .glass: L("Dark Glass", "Ciemne szkło")
 		}
 	}
 

@@ -215,7 +215,7 @@ final class AIChatModel {
 			let item = batch.items[index]
 			let to = Addresses.parse(item.to)
 			guard !to.isEmpty else {
-				batch.items[index].status = .failed; batch.items[index].error = "Brak prawidłowego adresu."
+				batch.items[index].status = .failed; batch.items[index].error = L("No valid address.", "Brak prawidłowego adresu.")
 				continue
 			}
 			let message = OutgoingMessage(
@@ -233,7 +233,7 @@ final class AIChatModel {
 		let result = batch
 		updateBatch(runID) { $0 = result }
 		store.aiDidChangeMail()
-		if queued > 0 { store.showToast(send ? "Wysyłanie: \(queued) \(plural(queued, "wiadomość", "wiadomości", "wiadomości"))" : "Zapisano \(queued) \(plural(queued, "wersję roboczą", "wersje robocze", "wersji roboczych"))", icon: send ? .send : .check) }
+		if queued > 0 { store.showToast(send ? L("Sending \(queued) email\(queued == 1 ? "" : "s")", "Wysyłanie: \(queued) \(plural(queued, "wiadomość", "wiadomości", "wiadomości"))") : L("Saved \(queued) draft\(queued == 1 ? "" : "s")", "Zapisano \(queued) \(plural(queued, "wersję roboczą", "wersje robocze", "wersji roboczych"))"), icon: send ? .send : .check) }
 		saveCurrent()
 	}
 
@@ -242,7 +242,7 @@ final class AIChatModel {
 
 	func send(_ text: String, attachments files: [ChatAttachment] = [], store: MailStore) {
 		var text = text.trimmingCharacters(in: .whitespacesAndNewlines)
-		if text.isEmpty, !files.isEmpty { text = files.count == 1 ? "Przejrzyj załączony plik." : "Przejrzyj załączone pliki." }
+		if text.isEmpty, !files.isEmpty { text = files.count == 1 ? L("Look at the attached file.", "Przejrzyj załączony plik.") : L("Look at the attached files.", "Przejrzyj załączone pliki.") }
 		guard !text.isEmpty, !busy else { return }
 		guard let client = store.ai.client else { return }
 		archiveAccount = store.currentAccountID
@@ -258,7 +258,7 @@ final class AIChatModel {
 		if candidates.isEmpty, MCPCredentialParser.looksLikeSecret(text) {
 			// A secret with no address to go with it: not saved, and not sent anywhere either.
 			messages.append(ChatMessage(role: .user, text: MCPCredentialParser.hidingSecrets(in: text)))
-			messages.append(ChatMessage(role: .assistant, text: "Ta wiadomość zawiera coś, co wygląda na token lub klucz, a nie wiem, do którego serwera MCP należy, więc nie wysłałem jej do dostawcy AI. Dodaj go w Ustawienia → Dane logowania MCP albo wklej go ponownie razem z adresem serwera."))
+			messages.append(ChatMessage(role: .assistant, text: L("That message has something that looks like a token or key, and I couldn't tell which MCP server it is for, so I did not send it to the AI provider. Add it in Settings → MCP Credentials, or paste it again with the server's address.", "Ta wiadomość zawiera coś, co wygląda na token lub klucz, a nie wiem, do którego serwera MCP należy, więc nie wysłałem jej do dostawcy AI. Dodaj go w Ustawienia → Dane logowania MCP albo wklej go ponownie razem z adresem serwera.")))
 			saveCurrent()
 			return
 		}
@@ -305,14 +305,14 @@ final class AIChatModel {
 		var offers: [MCPOffer] = []
 		for added in result.added where added.isNew {
 			if store.mcp.alwaysSave {
-				if let problem = store.mcp.promote(added.server.id) { lines.append("Nie udało się zapisać „\(added.server.name)”: \(problem)") }
+				if let problem = store.mcp.promote(added.server.id) { lines.append(L("Could not save “\(added.server.name)”: \(problem)", "Nie udało się zapisać „\(added.server.name)”: \(problem)")) }
 			}
 			offers.append(MCPOffer(serverID: added.server.id, name: added.server.name, host: added.server.host))
 		}
 		if !offers.isEmpty {
 			lines.append(store.mcp.alwaysSave
-				? "Zapisano w danych logowania MCP (sekret jest w pęku kluczy i nie został wysłany do dostawcy AI)."
-				: "Sekret nie został wysłany do dostawcy AI i pozostaje na tym Macu. Zapisz go w danych logowania MCP, aby używać go w innych czatach.")
+				? L("Saved to MCP credentials (the secret is in your Keychain and was not sent to the AI provider).", "Zapisano w danych logowania MCP (sekret jest w pęku kluczy i nie został wysłany do dostawcy AI).")
+				: L("The secret was not sent to the AI provider and stays on this Mac. Save it to MCP credentials to use it in other chats.", "Sekret nie został wysłany do dostawcy AI i pozostaje na tym Macu. Zapisz go w danych logowania MCP, aby używać go w innych czatach."))
 		}
 		var message = ChatMessage(role: .assistant, text: lines.joined(separator: "\n"))
 		if !offers.isEmpty { message.mcpOffers = offers }
@@ -429,7 +429,7 @@ final class AIChatModel {
 			}
 			if Task.isCancelled { return }
 		}
-		messages.append(ChatMessage(role: .assistant, text: "Zatrzymałem się po kilku krokach. Poproś mnie o kontynuowanie, jeśli chcesz więcej.", isError: false))
+		messages.append(ChatMessage(role: .assistant, text: L("I stopped after several steps. Ask me to continue if you want more.", "Zatrzymałem się po kilku krokach. Poproś mnie o kontynuowanie, jeśli chcesz więcej."), isError: false))
 	}
 
 	private func dropIfEmpty(_ index: Int) {

@@ -17,17 +17,17 @@ struct AIPrompt: Identifiable, Codable, Equatable {
 @Observable
 final class AIPromptLibrary {
 	static let defaults: [AIPrompt] = [
-		AIPrompt(id: "builtin.polite", name: "Uprzejmiej",
+		AIPrompt(id: "builtin.polite", name: L("Make it polite", "Uprzejmiej"),
 				 prompt: "Rewrite the draft in a polite, courteous tone. Keep its meaning, facts and length about the same."),
-		AIPrompt(id: "builtin.professional", name: "Ton profesjonalny",
+		AIPrompt(id: "builtin.professional", name: L("Professional tone", "Ton profesjonalny"),
 				 prompt: "Rewrite the draft in a professional, businesslike tone. Keep its meaning and facts."),
-		AIPrompt(id: "builtin.concise", name: "Zwięźlej",
+		AIPrompt(id: "builtin.concise", name: L("Make it more concise", "Zwięźlej"),
 				 prompt: "Make the draft shorter and to the point. Remove filler and repetition, and keep every fact and request."),
-		AIPrompt(id: "builtin.friendly", name: "Przyjaźniej",
+		AIPrompt(id: "builtin.friendly", name: L("Make it friendlier", "Przyjaźniej"),
 				 prompt: "Rewrite the draft in a warm, friendly, approachable tone. Keep its meaning and facts."),
-		AIPrompt(id: "builtin.grammar", name: "Popraw pisownię i gramatykę",
+		AIPrompt(id: "builtin.grammar", name: L("Fix spelling and grammar", "Popraw pisownię i gramatykę"),
 				 prompt: "Correct spelling, grammar and punctuation only. Do not change the wording, tone or meaning otherwise."),
-		AIPrompt(id: "builtin.simple", name: "Prostszy język",
+		AIPrompt(id: "builtin.simple", name: L("Use simpler words", "Prostszy język"),
 				 prompt: "Rewrite the draft in plain, simple language that is easy to read. Keep its meaning and facts."),
 	]
 

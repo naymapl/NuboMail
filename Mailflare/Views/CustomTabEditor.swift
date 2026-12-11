@@ -17,25 +17,25 @@ struct CustomTabEditor: View {
 	}
 
 	var body: some View {
-		ModalScaffold(title: isNew ? "Nowa karta własna" : "Edytuj kartę własną", width: 520) {
+		ModalScaffold(title: isNew ? L("New Custom Tab", "Nowa karta własna") : L("Edit Custom Tab", "Edytuj kartę własną"), width: 520) {
 			VStack(alignment: .leading, spacing: 16) {
 				VStack(alignment: .leading, spacing: 6) {
-					label("Nazwa")
-					TextField("Faktury, Newslettery, Szef…", text: $tab.name)
+					label(L("Name", "Nazwa"))
+					TextField(L("Invoices, Newsletters, Boss…", "Faktury, Newslettery, Szef…"), text: $tab.name)
 						.textFieldStyle(.card)
 						.focused($nameFocused)
 						.onSubmit { if tab.isValid { save() } }
 				}
 				VStack(alignment: .leading, spacing: 6) {
-					label("Ikona")
+					label(L("Icon", "Ikona"))
 					iconGrid
 				}
 				VStack(alignment: .leading, spacing: 8) {
-					label("Pokazuj wiadomości, które spełniają")
+					label(L("Show mail that matches", "Pokazuj wiadomości, które spełniają"))
 					rulesList
 					HStack(spacing: 8) {
-						Button("Dodaj regułę") { tab.rules.append(CustomTab.Rule(kind: nextKind(tab.rules))) }
-						Button("Dodaj grupę") { tab.groups.append(CustomTab.Group(matchAll: !tab.matchAll, rules: [CustomTab.Rule(kind: nextKind([]))])) }
+						Button(L("Add Rule", "Dodaj regułę")) { tab.rules.append(CustomTab.Rule(kind: nextKind(tab.rules))) }
+						Button(L("Add Group", "Dodaj grupę")) { tab.groups.append(CustomTab.Group(matchAll: !tab.matchAll, rules: [CustomTab.Rule(kind: nextKind([]))])) }
 					}
 					.buttonStyle(.pill)
 					preview
@@ -45,12 +45,12 @@ struct CustomTabEditor: View {
 		} footer: {
 			HStack(spacing: 8) {
 				if !isNew {
-					Button("Usuń") { store.deleteCustomTab(tab.id); dismiss() }
+					Button(L("Delete", "Usuń")) { store.deleteCustomTab(tab.id); dismiss() }
 						.buttonStyle(.pill).foregroundStyle(.red)
 				}
 				Spacer()
-				Button("Anuluj") { dismiss() }.buttonStyle(.pill).keyboardShortcut(.cancelAction)
-				Button(isNew ? "Utwórz" : "Zapisz") { save() }
+				Button(L("Cancel", "Anuluj")) { dismiss() }.buttonStyle(.pill).keyboardShortcut(.cancelAction)
+				Button(isNew ? L("Create", "Utwórz") : L("Save", "Zapisz")) { save() }
 					.buttonStyle(.pillProminent).disabled(!tab.isValid).keyboardShortcut(.defaultAction)
 			}
 		}
@@ -118,8 +118,8 @@ struct CustomTabEditor: View {
 					ruleLine($rule) { group.wrappedValue.rules.removeAll { $0.id == rule.id } }
 				}
 				HStack(spacing: 8) {
-					Button("Dodaj regułę") { group.wrappedValue.rules.append(CustomTab.Rule(kind: nextKind(group.wrappedValue.rules))) }
-					Button("Usuń grupę") { tab.groups.removeAll { $0.id == group.wrappedValue.id } }.foregroundStyle(.red)
+					Button(L("Add Rule", "Dodaj regułę")) { group.wrappedValue.rules.append(CustomTab.Rule(kind: nextKind(group.wrappedValue.rules))) }
+					Button(L("Remove Group", "Usuń grupę")) { tab.groups.removeAll { $0.id == group.wrappedValue.id } }.foregroundStyle(.red)
 				}
 				.buttonStyle(.pill)
 			}
@@ -160,7 +160,7 @@ struct CustomTabEditor: View {
 			Button(action: remove) {
 				HIcon(.close, size: 12).foregroundStyle(.secondary).frame(width: 36, height: 38).contentShape(Rectangle())
 			}
-			.buttonStyle(.plain).help("Usuń regułę")
+			.buttonStyle(.plain).help(L("Remove rule", "Usuń regułę"))
 		}
 		.background(AppTheme.composerContextFill, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
 		.overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(AppTheme.composerStroke, lineWidth: 1))
@@ -175,11 +175,11 @@ struct CustomTabEditor: View {
 	@ViewBuilder
 	private var preview: some View {
 		if tab.activeRules.isEmpty && tab.activeGroups.isEmpty {
-			Text("Dodaj regułę, aby wybrać, które wiadomości pokazuje ta karta. Kilka wartości oddziel przecinkami: wystarczy dopasowanie dowolnej z nich.")
+			Text(L("Add a rule to choose which mail this tab shows. Separate several values with commas: any of them matches.", "Dodaj regułę, aby wybrać, które wiadomości pokazuje ta karta. Kilka wartości oddziel przecinkami: wystarczy dopasowanie dowolnej z nich."))
 				.font(Typography.meta).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
 		} else {
 			let found = store.preview(of: tab)
-			Text("Obecnie: \(found.total) \(plural(found.total, "wiadomość", "wiadomości", "wiadomości")) w skrzynce odbiorczej, nieprzeczytane: \(found.unread).")
+			Text(L("Right now: \(found.total) message\(found.total == 1 ? "" : "s") in the Inbox, \(found.unread) unread.", "Obecnie: \(found.total) \(plural(found.total, "wiadomość", "wiadomości", "wiadomości")) w skrzynce odbiorczej, nieprzeczytane: \(found.unread)."))
 				.font(Typography.meta).foregroundStyle(.secondary)
 		}
 	}

@@ -9,12 +9,12 @@ struct ReaderView: View {
 
 	var body: some View {
 		if store.multiSelection.count > 1 {
-			EmptyStateView(icon: .inbox, title: "Zaznaczone wiadomości: \(store.multiSelection.count)", message: "Kliknij prawym przyciskiem, aby je razem zarchiwizować, oznaczyć lub usunąć.")
+			EmptyStateView(icon: .inbox, title: L("\(store.multiSelection.count) Messages Selected", "Zaznaczone wiadomości: \(store.multiSelection.count)"), message: L("Right-click to archive, flag or delete them together.", "Kliknij prawym przyciskiem, aby je razem zarchiwizować, oznaczyć lub usunąć."))
 				.background(AppTheme.background)
 		} else if let message = store.selectedMessage {
 			MessageDetail(message: message).id(message.id)
 		} else {
-			EmptyStateView(icon: .inbox, title: "Nie zaznaczono wiadomości")
+			EmptyStateView(icon: .inbox, title: L("No Message Selected", "Nie zaznaczono wiadomości"))
 				.background(AppTheme.background)
 		}
 	}
@@ -164,15 +164,15 @@ private struct MessageDetail: View {
 			}
 		}
 		.padding(.horizontal, 20).padding(.top, 14).padding(.bottom, 20)
-		.accessibilityLabel("Wczytywanie wiadomości")
+		.accessibilityLabel(L("Loading message", "Wczytywanie wiadomości"))
 	}
 
 	private var remoteContentNotice: some View {
 		HStack(spacing: 10) {
-			Text(isJunk ? "Zawartość zdalna jest blokowana w spamie." : "Zawartość zdalna jest zablokowana.")
+			Text(isJunk ? L("Remote content is blocked in Junk.", "Zawartość zdalna jest blokowana w spamie.") : L("Remote content is blocked.", "Zawartość zdalna jest zablokowana."))
 				.font(Typography.notice).foregroundStyle(.secondary)
 			Spacer(minLength: 8)
-			Button("Wczytaj zawartość zdalną") { loadRemoteOnce = true }.buttonStyle(.pill)
+			Button(L("Load Remote Content", "Wczytaj zawartość zdalną")) { loadRemoteOnce = true }.buttonStyle(.pill)
 		}
 		.noticeSurface(radius: 12)
 		.padding(.horizontal, 20).padding(.vertical, 4)
@@ -183,7 +183,7 @@ private struct MessageDetail: View {
 		VStack(alignment: .leading, spacing: 6) {
 			HStack(spacing: 6) {
 				HIcon(.aiContent, size: 13)
-				Text("Podsumowanie").font(Typography.meta.weight(.medium))
+				Text(L("Summary", "Podsumowanie")).font(Typography.meta.weight(.medium))
 			}
 			.foregroundStyle(.secondary)
 			Text(text).font(Typography.body).textSelection(.enabled)
@@ -203,14 +203,14 @@ private struct MessageDetail: View {
 			Button { editingContact = true } label: {
 				SenderAvatar(email: message.fromEmail, name: message.senderDisplay, size: 36)
 			}
-			.buttonStyle(.plain).help("Edytuj kontakt")
+			.buttonStyle(.plain).help(L("Edit contact", "Edytuj kontakt"))
 			.popover(isPresented: $editingContact, arrowEdge: .bottom) { ContactEditor(contact: message.sender) }
 			VStack(alignment: .leading, spacing: 3) {
 				HStack(alignment: .firstTextBaseline, spacing: 6) {
 					senderLine
 					Spacer(minLength: 8)
 					if store.role(of: message) == "drafts" {
-						Button("Edytuj wersję roboczą") { store.editDraft(message.id) }.buttonStyle(.pill)
+						Button(L("Edit Draft", "Edytuj wersję roboczą")) { store.editDraft(message.id) }.buttonStyle(.pill)
 					}
 					if message.hasAttachment { HIcon(.attachment, size: 13).foregroundStyle(.secondary) }
 					if message.flagged { HIcon(.flag, size: 13).foregroundStyle(.orange) }
@@ -222,12 +222,12 @@ private struct MessageDetail: View {
 						// Recipients arrive with the body.
 						SkeletonBar(width: 220, height: 10).padding(.vertical, 3)
 					} else {
-						Text(recipientLine("Do", to))
+						Text(recipientLine(L("To", "Do"), to))
 							.font(Typography.notice).foregroundStyle(.secondary)
 							.lineLimit(showDetails ? nil : 1).truncationMode(.tail)
 							.textSelection(.enabled)
 						// Right after the last recipient, not at the far edge.
-						Button(showDetails ? "Ukryj" : "Szczegóły") { showDetails.toggle() }
+						Button(showDetails ? L("Hide", "Ukryj") : L("Details", "Szczegóły")) { showDetails.toggle() }
 							.linkCursor()
 							.buttonStyle(.light).font(Typography.notice).foregroundStyle(Color.accentColor)
 							.fixedSize()
@@ -243,8 +243,8 @@ private struct MessageDetail: View {
 				}
 				if showDetails {
 					VStack(alignment: .leading, spacing: 2) {
-						Text("Od: \(message.sender.formatted)")
-						Text("Data: \(message.date.formatted(date: .complete, time: .shortened))")
+						Text(L("From: \(message.sender.formatted)", "Od: \(message.sender.formatted)"))
+						Text(L("Date: \(message.date.formatted(date: .complete, time: .shortened))", "Data: \(message.date.formatted(date: .complete, time: .shortened))"))
 					}
 					.font(Typography.meta).foregroundStyle(.secondary).textSelection(.enabled)
 				}
@@ -290,7 +290,7 @@ private struct ConversationRow: View {
 			Button { isOpen.toggle() } label: {
 				HStack(alignment: .firstTextBaseline, spacing: 8) {
 					HIcon(.chevronRight, size: 11).foregroundStyle(.secondary).rotationEffect(.degrees(isOpen ? 90 : 0))
-					Text(store.isSent(message, inConversationOf: listed) ? "Ty" : message.senderDisplay)
+					Text(store.isSent(message, inConversationOf: listed) ? L("You", "Ty") : message.senderDisplay)
 						.font(Typography.bodySemibold).lineLimit(1)
 					Text(isOpen ? "" : message.preview).font(Typography.notice).foregroundStyle(.secondary).lineLimit(1)
 					Spacer(minLength: 8)
@@ -305,7 +305,7 @@ private struct ConversationRow: View {
 				if let detail {
 					if !detail.attachments.isEmpty { AttachmentStrip(attachments: detail.attachments) }
 					if detail.hasRemoteContent && !allowsRemote {
-						Text("Zawartość zdalna jest zablokowana.").font(Typography.notice).foregroundStyle(.secondary).padding(.horizontal, 20)
+						Text(L("Remote content is blocked.", "Zawartość zdalna jest zablokowana.")).font(Typography.notice).foregroundStyle(.secondary).padding(.horizontal, 20)
 					}
 					MessageWebView(html: detail.html, mode: mode(for: detail.html), allowsRemote: allowsRemote, contentHeight: $height)
 						.frame(height: max(height, 40))
@@ -351,7 +351,7 @@ private struct AttachmentStrip: View {
 		VStack(alignment: .leading, spacing: 0) {
 			HStack(spacing: 6) {
 				HIcon(.attachment, size: 13)
-				Text("\(attachments.count) \(plural(attachments.count, "załącznik", "załączniki", "załączników"))")
+				Text(L("\(attachments.count) attachment\(attachments.count == 1 ? "" : "s")", "\(attachments.count) \(plural(attachments.count, "załącznik", "załączniki", "załączników"))"))
 					.font(Typography.meta.weight(.medium))
 				Spacer(minLength: 8)
 				saveAllButton
@@ -447,15 +447,15 @@ private struct AttachmentStrip: View {
 			if (NSApp.currentEvent?.clickCount ?? 1) >= 2 { open(a) }
 		}
 		.contextMenu {
-			Button("Podgląd") { select(a); preview(a) }
-			Button("Otwórz") { open(a) }
+			Button(L("View", "Podgląd")) { select(a); preview(a) }
+			Button(L("Open", "Otwórz")) { open(a) }
 			Divider()
-			Button("Zapisz…") { store.save(a) }
+			Button(L("Save…", "Zapisz…")) { store.save(a) }
 			if attachments.count > 1 {
-				Button("Zapisz wszystkie (\(attachments.count))…") { store.saveAll(attachments) }
+				Button(L("Save All (\(attachments.count))…", "Zapisz wszystkie (\(attachments.count))…")) { store.saveAll(attachments) }
 			}
 		}
-		.help("\(a.displayName) — spacja: podgląd, dwuklik: otwórz, prawy przycisk: zapisz")
+		.help(L("\(a.displayName) — Space: preview, double-click: open, right-click: save", "\(a.displayName) — spacja: podgląd, dwuklik: otwórz, prawy przycisk: zapisz"))
 	}
 
 	private var saveAllButton: some View {
@@ -465,7 +465,7 @@ private struct AttachmentStrip: View {
 		} label: {
 			HStack(spacing: 5) {
 				HIcon(.download, size: 13)
-				Text(attachments.count == 1 ? "Zapisz załącznik" : "Zapisz wszystkie").font(Typography.meta.weight(.medium))
+				Text(attachments.count == 1 ? L("Save Attachment", "Zapisz załącznik") : L("Save All", "Zapisz wszystkie")).font(Typography.meta.weight(.medium))
 			}
 			.foregroundStyle(saveHover ? Color.primary : Color.accentColor)
 			.padding(.horizontal, 8).padding(.vertical, 4)
@@ -476,7 +476,7 @@ private struct AttachmentStrip: View {
 		.animation(.easeOut(duration: 0.18), value: saveHover)
 		// The pointing hand, as over a link.
 		.linkCursor()
-		.help(attachments.count == 1 ? "Zapisz \(attachments[0].displayName)…" : "Zapisz wszystkie załączniki (\(attachments.count)) w wybranym folderze")
+		.help(attachments.count == 1 ? L("Save \(attachments[0].displayName)…", "Zapisz \(attachments[0].displayName)…") : L("Save all \(attachments.count) attachments to a folder", "Zapisz wszystkie załączniki (\(attachments.count)) w wybranym folderze"))
 	}
 
 	private func select(_ a: Attachment) {
@@ -556,14 +556,14 @@ private struct SentReplyView: View {
 			HStack(alignment: .top, spacing: 10) {
 				ProfileAvatar(
 					key: AvatarCache.key(account: reply.accountID),
-					name: store.accountList.first { $0.id == reply.accountID }.map(store.accountName) ?? "Ja", size: 36)
+					name: store.accountList.first { $0.id == reply.accountID }.map(store.accountName) ?? L("Me", "Ja"), size: 36)
 				VStack(alignment: .leading, spacing: 3) {
 					HStack(alignment: .firstTextBaseline, spacing: 6) {
-						Text("Ty").font(Typography.bodySemibold)
+						Text(L("You", "Ty")).font(Typography.bodySemibold)
 						Spacer(minLength: 8)
 						Text(MailDate.full(reply.date)).font(Typography.meta).foregroundStyle(.secondary).lineLimit(1).fixedSize()
 					}
-					Text("Do: \(reply.to)").font(Typography.notice).foregroundStyle(.secondary).lineLimit(1).truncationMode(.tail)
+					Text(L("To: \(reply.to)", "Do: \(reply.to)")).font(Typography.notice).foregroundStyle(.secondary).lineLimit(1).truncationMode(.tail)
 				}
 			}
 			.padding(.horizontal, 20).padding(.top, 14).padding(.bottom, 8)

@@ -10,7 +10,7 @@ import Observation
 @MainActor
 @Observable
 final class AccountProfiles {
-	static let defaultSignature = "Wysłano z Mailflare Desktop"
+	static let defaultSignature = L("Sent from Mailflare Desktop", "Wysłano z Mailflare Desktop")
 
 	private struct Entry: Codable {
 		var name: String?
@@ -89,7 +89,7 @@ final class AccountProfiles {
 			if accepted {
 				remote[account.id]?.name = name; remote[account.id]?.signature = wantedSignature
 			} else {
-				note = "Twój serwer nie pozwala tu na zmiany, więc są przechowywane na tym Macu."
+				note = L("Your server doesn't allow changes here, so they are kept on this Mac.", "Twój serwer nie pozwala tu na zmiany, więc są przechowywane na tym Macu.")
 			}
 		}
 		let accepted = remote[account.id]?.editable == true

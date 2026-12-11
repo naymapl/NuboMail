@@ -34,8 +34,8 @@ struct MessageListView: View {
 			}
 			.buttonStyle(.plain)
 			.onHover { isHoveringFilter = $0 }
-			.titlebarTooltip(store.unreadOnly ? "Pokazywane tylko nieprzeczytane" : "Filtruj nieprzeczytane", isHovering: isHoveringFilter)
-			.accessibilityLabel(store.unreadOnly ? "Pokazywane tylko nieprzeczytane" : "Filtruj nieprzeczytane")
+			.titlebarTooltip(store.unreadOnly ? L("Showing unread only", "Pokazywane tylko nieprzeczytane") : L("Filter unread messages", "Filtruj nieprzeczytane"), isHovering: isHoveringFilter)
+			.accessibilityLabel(store.unreadOnly ? L("Showing unread only", "Pokazywane tylko nieprzeczytane") : L("Filter unread messages", "Filtruj nieprzeczytane"))
 		}
 		.padding(.horizontal, 16)
 		.frame(height: PaneHeader.height)
@@ -109,15 +109,15 @@ struct MessageListView: View {
 				MessageListSkeleton()
 			} else if store.messages.isEmpty, store.loadMoreFailed {
 				VStack(spacing: 10) {
-					EmptyStateView(icon: .inbox, title: "Nie udało się wczytać wiadomości", message: "Nie można połączyć się z serwerem.")
+					EmptyStateView(icon: .inbox, title: L("Couldn’t Load Messages", "Nie udało się wczytać wiadomości"), message: L("The server couldn’t be reached.", "Nie można połączyć się z serwerem."))
 						.fixedSize(horizontal: false, vertical: true)
-					Button("Ponów") { store.retryLoadMore() }.buttonStyle(.pill)
+					Button(L("Retry", "Ponów")) { store.retryLoadMore() }.buttonStyle(.pill)
 				}
 			} else if store.messages.isEmpty {
 				if store.searchText.isEmpty {
-					EmptyStateView(icon: .inbox, title: "Brak wiadomości")
+					EmptyStateView(icon: .inbox, title: L("No Messages", "Brak wiadomości"))
 				} else {
-					EmptyStateView(icon: .search, title: "Brak wyników", message: "Nic nie pasuje do „\(store.searchText)”.")
+					EmptyStateView(icon: .search, title: L("No Results", "Brak wyników"), message: L("Nothing matches “\(store.searchText)”.", "Nic nie pasuje do „\(store.searchText)”."))
 				}
 			}
 		}
@@ -156,8 +156,8 @@ struct MessageListView: View {
 			ProgressView().controlSize(.small).frame(maxWidth: .infinity).frame(height: 44)
 		} else if store.loadMoreFailed {
 			HStack(spacing: 8) {
-				Text("Nie udało się wczytać starszych wiadomości.").font(Typography.meta).foregroundStyle(.secondary)
-				Button("Ponów") { store.retryLoadMore() }.buttonStyle(.link).font(Typography.meta)
+				Text(L("Couldn’t load older messages.", "Nie udało się wczytać starszych wiadomości.")).font(Typography.meta).foregroundStyle(.secondary)
+				Button(L("Retry", "Ponów")) { store.retryLoadMore() }.buttonStyle(.link).font(Typography.meta)
 			}
 			.frame(maxWidth: .infinity).frame(height: 44)
 		}
@@ -258,24 +258,24 @@ struct MessageListView: View {
 		}
 		let font = Self.menuFont
 		return DropdownCard(width: Self.menuWidth, anchor: anchor, spacing: 1) {
-			DropdownRow(label: "Odpowiedz", icon: .reply, isEnabled: !many, labelFont: font, verticalPadding: 3.5) { choose { store.reply(to: m.id, all: false) } }
-			DropdownRow(label: "Przekaż dalej", icon: .forward, isEnabled: !many, labelFont: font, verticalPadding: 3.5) { choose { store.forward(m.id) } }
+			DropdownRow(label: L("Reply", "Odpowiedz"), icon: .reply, isEnabled: !many, labelFont: font, verticalPadding: 3.5) { choose { store.reply(to: m.id, all: false) } }
+			DropdownRow(label: L("Forward", "Przekaż dalej"), icon: .forward, isEnabled: !many, labelFont: font, verticalPadding: 3.5) { choose { store.forward(m.id) } }
 			DropdownDivider()
 			let allFlagged = picked.allSatisfy(\.flagged)
 			let allRead = picked.allSatisfy(\.seen)
-			DropdownRow(label: allFlagged ? "Usuń flagę" : "Oznacz flagą", icon: allFlagged ? .unflag : .flag, labelFont: font, verticalPadding: 3.5) { choose { store.toggleFlag(ids: ids) } }
-			DropdownRow(label: allRead ? "Oznacz jako nieprzeczytane" : "Oznacz jako przeczytane", icon: allRead ? .markUnread : .markRead, labelFont: font, verticalPadding: 3.5) { choose { store.toggleRead(ids: ids) } }
+			DropdownRow(label: allFlagged ? L("Remove Flag", "Usuń flagę") : L("Flag", "Oznacz flagą"), icon: allFlagged ? .unflag : .flag, labelFont: font, verticalPadding: 3.5) { choose { store.toggleFlag(ids: ids) } }
+			DropdownRow(label: allRead ? L("Mark as Unread", "Oznacz jako nieprzeczytane") : L("Mark as Read", "Oznacz jako przeczytane"), icon: allRead ? .markUnread : .markRead, labelFont: font, verticalPadding: 3.5) { choose { store.toggleRead(ids: ids) } }
 			DropdownDivider()
-			DropdownRow(label: "Archiwizuj", icon: .archive, isEnabled: role != "archive", labelFont: font, verticalPadding: 3.5) { choose { store.archive(ids: ids) } }
-			DropdownRow(label: "Przenieś do spamu", icon: .junk, isEnabled: role != "junk", labelFont: font, verticalPadding: 3.5) { choose { store.junk(ids: ids) } }
-			DropdownRow(label: "Usuń", icon: .trash, labelFont: font, verticalPadding: 3.5) { choose { store.trash(ids: ids) } }
+			DropdownRow(label: L("Archive", "Archiwizuj"), icon: .archive, isEnabled: role != "archive", labelFont: font, verticalPadding: 3.5) { choose { store.archive(ids: ids) } }
+			DropdownRow(label: L("Move to Junk", "Przenieś do spamu"), icon: .junk, isEnabled: role != "junk", labelFont: font, verticalPadding: 3.5) { choose { store.junk(ids: ids) } }
+			DropdownRow(label: L("Delete", "Usuń"), icon: .trash, labelFont: font, verticalPadding: 3.5) { choose { store.trash(ids: ids) } }
 			if role == "trash" || role == "junk" || role == "archive" {
-				DropdownRow(label: "Przenieś do skrzynki odbiorczej", icon: .inbox, labelFont: font, verticalPadding: 3.5) { choose { store.moveToInbox(ids: ids) } }
+				DropdownRow(label: L("Move to Inbox", "Przenieś do skrzynki odbiorczej"), icon: .inbox, labelFont: font, verticalPadding: 3.5) { choose { store.moveToInbox(ids: ids) } }
 			}
 			let folders = role == "drafts" ? [] : store.moveTargets(for: ids)
 			if !folders.isEmpty {
 				DropdownDivider()
-				DropdownLabel(title: "Przenieś do")
+				DropdownLabel(title: L("Move to", "Przenieś do"))
 				DropdownScroll(maxHeight: 140) {
 					ForEach(folders, id: \.id) { box in
 						DropdownRow(label: box.name, icon: .folder, labelFont: font, verticalPadding: 3.5) { choose { store.move(ids: ids, to: box) } }
@@ -318,7 +318,7 @@ struct MessageListSkeleton: View {
 		.padding(.vertical, MessageListView.listInset)
 		.background(AppTheme.background)
 		.allowsHitTesting(false)
-		.accessibilityLabel("Wczytywanie wiadomości")
+		.accessibilityLabel(L("Loading message", "Wczytywanie wiadomości"))
 	}
 }
 
@@ -395,7 +395,7 @@ struct MessageRow: View {
 
 	/// "(Bez tematu)", dimmed and italic, where a subject should be.
 	private var noSubject: some View {
-		Text("(Bez tematu)").font(Typography.body.italic()).foregroundStyle(.tertiary).lineLimit(1)
+		Text(L("(No Subject)", "(Bez tematu)")).font(Typography.body.italic()).foregroundStyle(.tertiary).lineLimit(1)
 	}
 
 	/// Unread mail is bold and at full strength; read mail is lighter and a little dimmed.
@@ -421,7 +421,7 @@ struct MessageRow: View {
 				if title.isEmpty && !isDraft {
 					if subject.isEmpty { noSubject } else { Text(subject).font(titleFont).opacity(dim).lineLimit(1) }
 				} else {
-					Text(title.isEmpty ? "Wersja robocza" : title).font(titleFont).opacity(dim).lineLimit(1)
+					Text(title.isEmpty ? L("Draft", "Wersja robocza") : title).font(titleFont).opacity(dim).lineLimit(1)
 				}
 				Spacer(minLength: 4)
 				if title.isEmpty && !isDraft {

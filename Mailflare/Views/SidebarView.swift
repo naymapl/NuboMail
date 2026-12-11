@@ -34,7 +34,7 @@ struct SidebarView: View {
 			} label: {
 				HStack(spacing: 8) {
 					HIcon(.arrowLeft, size: 15)
-					Text("Wróć do skrzynki").font(Typography.body)
+					Text(L("Back to Inbox", "Wróć do skrzynki")).font(Typography.body)
 					Spacer(minLength: 0)
 				}
 				.foregroundStyle(.primary)
@@ -43,7 +43,7 @@ struct SidebarView: View {
 			}
 			.buttonStyle(.light)
 			.keyboardShortcut(.escape, modifiers: [])
-			.help("Wróć do skrzynki (Esc)")
+			.help(L("Back to Inbox (Esc)", "Wróć do skrzynki (Esc)"))
 			.padding(.bottom, 6)
 			ForEach(SettingsSection.allCases) { group in
 				Text(group.title).font(Typography.meta.weight(.medium)).foregroundStyle(.secondary)
@@ -120,7 +120,7 @@ struct SidebarView: View {
 			.contentShape(Rectangle())
 		}
 		.buttonStyle(.plain)
-		.help("Skrzynki, konta i wylogowanie")
+		.help(L("Inboxes, accounts and sign-out", "Skrzynki, konta i wylogowanie"))
 	}
 
 	/// The header is always a bordered card, its top edge level with the main body's; opening the
@@ -149,7 +149,7 @@ struct SidebarView: View {
 	private var addressSummary: String {
 		let emails = store.inboxAddresses.map(\.inboxEmail)
 		guard let first = emails.first else { return "" }
-		return emails.count > 1 ? "\(first) +\(emails.count - 1) więcej" : first
+		return emails.count > 1 ? L("\(first) +\(emails.count - 1) more", "\(first) +\(emails.count - 1) więcej") : first
 	}
 
 	/// Up to three account pictures, overlapped.
@@ -170,7 +170,7 @@ struct SidebarView: View {
 	/// "2 inboxes · 2 accounts" under a view's name.
 	private func viewSummary(_ view: InboxView) -> String {
 		let inboxes = view.members.count, accounts = view.accountIDs.count
-		return "\(inboxes) \(plural(inboxes, "skrzynka", "skrzynki", "skrzynek")) · \(accounts) \(plural(accounts, "konto", "konta", "kont"))"
+		return L("\(inboxes) inbox\(inboxes == 1 ? "" : "es") · \(accounts) account\(accounts == 1 ? "" : "s")", "\(inboxes) \(plural(inboxes, "skrzynka", "skrzynki", "skrzynek")) · \(accounts) \(plural(accounts, "konto", "konta", "kont"))")
 	}
 
 	/// Up to three pictures, overlapped.
@@ -223,7 +223,7 @@ struct SidebarView: View {
 				} else { content }
 			}
 			VStack(alignment: .leading, spacing: 2) {
-				actionRow(.settings, "Zarządzaj kontem") { closeSwitcher(); store.settingsPage = .accounts }
+				actionRow(.settings, L("Manage Account", "Zarządzaj kontem")) { closeSwitcher(); store.settingsPage = .accounts }
 			}
 			.padding(.vertical, 6)
 		}
@@ -238,8 +238,8 @@ struct SidebarView: View {
 		) {
 			accountStack(store.accountList.map(\.id), size: 24, step: 13)
 		} text: {
-			Text("Wspólna skrzynka").font(.system(size: 14, weight: .semibold)).lineLimit(1)
-			Text("\(store.accountList.count) \(plural(store.accountList.count, "konto", "konta", "kont"))").font(Typography.meta).foregroundStyle(.secondary).lineLimit(1)
+			Text(L("Unified Inbox", "Wspólna skrzynka")).font(.system(size: 14, weight: .semibold)).lineLimit(1)
+			Text(L("\(store.accountList.count) accounts", "\(store.accountList.count) \(plural(store.accountList.count, "konto", "konta", "kont"))")).font(Typography.meta).foregroundStyle(.secondary).lineLimit(1)
 		}
 	}
 
@@ -281,7 +281,7 @@ private func actionRow(_ icon: AppIcon, _ title: String, action: @escaping () ->
 			}
 		} text: {
 			Text(store.switcherName(account)).font(.system(size: 14, weight: .semibold)).lineLimit(1)
-			Text(showInboxes ? "\(account.email) (\(inboxes.count) \(plural(inboxes.count, "skrzynka", "skrzynki", "skrzynek")))" : account.email)
+			Text(showInboxes ? L("\(account.email) (\(inboxes.count) inboxes)", "\(account.email) (\(inboxes.count) \(plural(inboxes.count, "skrzynka", "skrzynki", "skrzynek")))") : account.email)
 				.font(Typography.meta).foregroundStyle(.secondary).lineLimit(1)
 		}
 		if showInboxes {
@@ -322,7 +322,7 @@ private func actionRow(_ icon: AppIcon, _ title: String, action: @escaping () ->
 			.contentShape(Rectangle())
 		}
 		.buttonStyle(.plain)
-		.help(collapsed(id) ? "Pokaż: \(title)" : "Ukryj: \(title)")
+		.help(collapsed(id) ? L("Show \(title)", "Pokaż: \(title)") : L("Hide \(title)", "Ukryj: \(title)"))
 	}
 
 	/// Everything Organize has on, directly below Today, over the whole scope the dropdown chose. The
@@ -331,7 +331,7 @@ private func actionRow(_ icon: AppIcon, _ title: String, action: @escaping () ->
 		VStack(alignment: .leading, spacing: 2) {
 			if !store.unifiedShows(.today) { customTabRows }
 			ForEach(UnifiedViewKind.allCases.filter { store.unifiedShows($0) }) { kind in
-				let title = kind == .inbox ? (store.showsAllInboxes ? "Skrzynki odbiorcze" : "Skrzynka odbiorcza") : kind.title
+				let title = kind == .inbox ? (store.showsAllInboxes ? L("Inboxes", "Skrzynki odbiorcze") : L("Inbox", "Skrzynka odbiorcza")) : kind.title
 				let badge = kind == .inbox || kind == .today ? store.unreadCount(for: kind.item) : 0
 				SidebarRow(icon: kind.icon, title: title, badge: badge, tint: nil,
 						   isSelected: store.settingsPage == nil && store.focus == nil && store.sidebar == kind.item) {
@@ -363,7 +363,7 @@ private func actionRow(_ icon: AppIcon, _ title: String, action: @escaping () ->
 		ForEach(UnifiedViewKind.allCases.filter { !store.unifiedShows($0) || ($0 == .inbox && group != nil) }) { kind in
 			if kind != .archive || store.hasRole("archive", accountID: accountID, inbox: inbox) {
 				SidebarRow(
-					icon: kind.icon, title: kind == .inbox ? "Skrzynka odbiorcza" : kind.title,
+					icon: kind.icon, title: kind == .inbox ? L("Inbox", "Skrzynka odbiorcza") : kind.title,
 					badge: kind == .inbox ? store.unreadCount(accountID: accountID, inbox: inbox) : 0, tint: nil,
 					isSelected: store.settingsPage == nil && store.focus == selectedFocus && store.sidebar == kind.item
 				) {
@@ -389,10 +389,10 @@ private func actionRow(_ icon: AppIcon, _ title: String, action: @escaping () ->
 		.contextMenu {
 			if !MailStore.isPending(box), let account = group?.account ?? store.account, let support = store.folderSupport(accountID: account.id) {
 				if support.canRename {
-					Button(support.noun.lowercased().hasPrefix("label") ? "Zmień nazwę etykiety…" : "Zmień nazwę folderu…") { store.folderRequest = .init(accountID: account.id, kind: .rename(box)) }
+					Button(support.noun.lowercased().hasPrefix("label") ? L("Rename Label…", "Zmień nazwę etykiety…") : L("Rename Folder…", "Zmień nazwę folderu…")) { store.folderRequest = .init(accountID: account.id, kind: .rename(box)) }
 				}
 				if support.canDelete {
-					Button(support.noun.lowercased().hasPrefix("label") ? "Usuń etykietę…" : "Usuń folder…", role: .destructive) { store.folderRequest = .init(accountID: account.id, kind: .delete(box)) }
+					Button(support.noun.lowercased().hasPrefix("label") ? L("Delete Label…", "Usuń etykietę…") : L("Delete Folder…", "Usuń folder…"), role: .destructive) { store.folderRequest = .init(accountID: account.id, kind: .delete(box)) }
 				}
 			}
 		}
@@ -411,8 +411,8 @@ private func actionRow(_ icon: AppIcon, _ title: String, action: @escaping () ->
 		let canCreate = store.account.map { store.canCreateFolders(accountID: $0.id) } ?? false
 		if folders.isEmpty && canCreate {
 			// Nothing to list yet: a button stands in for the section until one is made.
-			let noun = store.isGmail ? "etykietę" : "folder"
-			SidebarRow(icon: .add, title: "Dodaj \(noun)", badge: 0, tint: nil, isSelected: false) {
+			let noun = store.isGmail ? L("label", "etykietę") : L("folder", "folder")
+			SidebarRow(icon: .add, title: L("Add \(noun)", "Dodaj \(noun)"), badge: 0, tint: nil, isSelected: false) {
 				guard let account = store.account else { return }
 				store.folderRequest = .init(accountID: account.id, kind: .create(parentID: (store.scopeInbox ?? store.inboxAddresses.first)?.id))
 			}
@@ -420,8 +420,8 @@ private func actionRow(_ icon: AppIcon, _ title: String, action: @escaping () ->
 		} else if !folders.isEmpty {
 			let subID = "open:inbox-folders"
 			let open = store.collapsedSections.contains(subID)
-			let noun = store.isGmail ? "etykietę" : "folder"
-			foldHeading(store.isGmail ? "Etykiety" : "Foldery", isOpen: open, onAdd: canCreate ? {
+			let noun = store.isGmail ? L("label", "etykietę") : L("folder", "folder")
+			foldHeading(store.isGmail ? L("Labels", "Etykiety") : L("Folders", "Foldery"), isOpen: open, onAdd: canCreate ? {
 				guard let account = store.account else { return }
 				store.folderRequest = .init(accountID: account.id, kind: .create(parentID: (store.scopeInbox ?? store.inboxAddresses.first)?.id))
 			} : nil) { store.toggleSection(subID) }
@@ -434,7 +434,7 @@ private func actionRow(_ icon: AppIcon, _ title: String, action: @escaping () ->
 		VStack(alignment: .leading, spacing: 2) {
 			// One account's own inboxes are just "Skrzynki odbiorcze"; across accounts they are "Konta".
 			let own = store.activeViewID == nil
-			heading(own ? "inboxes" : "accounts", own ? "Skrzynki odbiorcze" : "Konta")
+			heading(own ? "inboxes" : "accounts", own ? L("Inboxes", "Skrzynki odbiorcze") : L("Accounts", "Konta"))
 			if !collapsed(own ? "inboxes" : "accounts") {
 				ForEach(store.sidebarGroups) { group in groupView(group) }
 			}
@@ -453,14 +453,14 @@ private func actionRow(_ icon: AppIcon, _ title: String, action: @escaping () ->
 					let folders = store.customFolders(of: group.account.id, inbox: group.inbox)
 					let canCreate = store.canCreateFolders(accountID: group.account.id)
 					if folders.isEmpty && canCreate {
-						SidebarRow(icon: .add, title: store.isGmailAccount(group.account) ? "Dodaj etykietę" : "Dodaj folder", badge: 0, tint: nil, isSelected: false) {
+						SidebarRow(icon: .add, title: store.isGmailAccount(group.account) ? L("Add Label", "Dodaj etykietę") : L("Add Folder", "Dodaj folder"), badge: 0, tint: nil, isSelected: false) {
 							let parent = group.inbox ?? store.inboxAddresses(of: group.account.id).first
 							store.folderRequest = .init(accountID: group.account.id, kind: .create(parentID: parent?.id))
 						}
 					} else if !folders.isEmpty {
 						let subID = "open:" + id + "-folders"
 						let open = store.collapsedSections.contains(subID)
-						subHeading(store.isGmailAccount(group.account) ? "Etykiety" : "Foldery", isOpen: open, onAdd: canCreate ? {
+						subHeading(store.isGmailAccount(group.account) ? L("Labels", "Etykiety") : L("Folders", "Foldery"), isOpen: open, onAdd: canCreate ? {
 							let parent = group.inbox ?? store.inboxAddresses(of: group.account.id).first
 							store.folderRequest = .init(accountID: group.account.id, kind: .create(parentID: parent?.id))
 						} : nil) { store.toggleSection(subID) }
@@ -488,7 +488,7 @@ private func actionRow(_ icon: AppIcon, _ title: String, action: @escaping () ->
 				.contentShape(Rectangle())
 			}
 			.buttonStyle(.plain)
-			.help(isOpen ? "Ukryj: \(title)" : "Pokaż: \(title)")
+			.help(isOpen ? L("Hide \(title)", "Ukryj: \(title)") : L("Show \(title)", "Pokaż: \(title)"))
 			if let onAdd { addButton(title: title, action: onAdd) }
 		}
 		.padding(.horizontal, 10).padding(.top, 14).padding(.bottom, 4)
@@ -510,14 +510,14 @@ private func actionRow(_ icon: AppIcon, _ title: String, action: @escaping () ->
 				.contentShape(Rectangle())
 			}
 			.buttonStyle(.plain)
-			.help(isOpen ? "Ukryj: \(title)" : "Pokaż: \(title)")
+			.help(isOpen ? L("Hide \(title)", "Ukryj: \(title)") : L("Show \(title)", "Pokaż: \(title)"))
 			if let onAdd { addButton(title: title, action: onAdd) }
 		}
 		.padding(.horizontal, 10).padding(.vertical, 6)
 	}
 
 	private func addButton(title: String, action: @escaping () -> Void) -> some View {
-		let help = title == "Etykiety" ? "Nowa etykieta" : title == "Foldery" ? "Nowy folder" : "Dodaj"
+		let help = title == L("Labels", "Etykiety") ? L("New Label", "Nowa etykieta") : title == L("Folders", "Foldery") ? L("New Folder", "Nowy folder") : L("Add", "Dodaj")
 		return Button(action: action) {
 			HIcon(.add, size: 12).foregroundStyle(.secondary).frame(width: 22, height: 18).contentShape(Rectangle())
 		}
@@ -561,7 +561,7 @@ private func actionRow(_ icon: AppIcon, _ title: String, action: @escaping () ->
 				Button { store.settingsPage = .general } label: {
 					HStack(spacing: 8) {
 						HIcon(.settings, size: 15)
-						Text("Ustawienia").font(Typography.body)
+						Text(L("Settings", "Ustawienia")).font(Typography.body)
 					}
 					// Centered over the Compose button below.
 					.frame(maxWidth: .infinity)
@@ -577,7 +577,7 @@ private func actionRow(_ icon: AppIcon, _ title: String, action: @escaping () ->
 				}
 				.buttonStyle(.plain)
 				.onHover { settingsHover = $0 }
-				.help("Ustawienia (⌘,)")
+				.help(L("Settings (⌘,)", "Ustawienia (⌘,)"))
 				composeButton
 			}
 		}
@@ -587,8 +587,8 @@ private func actionRow(_ icon: AppIcon, _ title: String, action: @escaping () ->
 
 	/// New Message, the primary action, below Settings and clear of the footer text.
 	private var composeButton: some View {
-		ComposeButton(title: store.minimizedDraft == nil ? "Napisz" : "Piszesz…") { store.newMessage() }
-		.help(store.minimizedDraft == nil ? "Nowa wiadomość (⌘N)" : "Kontynuuj wersję roboczą (⌘N)")
+		ComposeButton(title: store.minimizedDraft == nil ? L("Compose", "Napisz") : L("Drafting…", "Piszesz…")) { store.newMessage() }
+		.help(store.minimizedDraft == nil ? L("New Message (⌘N)", "Nowa wiadomość (⌘N)") : L("Continue your draft (⌘N)", "Kontynuuj wersję roboczą (⌘N)"))
 		.padding(.top, 6).padding(.bottom, 10)
 	}
 
@@ -597,18 +597,18 @@ private func actionRow(_ icon: AppIcon, _ title: String, action: @escaping () ->
 		VStack(alignment: .leading, spacing: 6) {
 			switch updater.phase {
 			case .idle:
-				Text("Dostępna jest wersja \(release.version)").font(.footnote.weight(.medium))
-				Button("Uaktualnij i uruchom ponownie") { Task { await updater.install() } }
+				Text(L("Version \(release.version) is available", "Dostępna jest wersja \(release.version)")).font(.footnote.weight(.medium))
+				Button(L("Update and Restart", "Uaktualnij i uruchom ponownie")) { Task { await updater.install() } }
 					.buttonStyle(.pillProminent)
 					.controlSize(.small)
 			case .downloading, .installing:
 				HStack(spacing: 6) {
 					ProgressView().controlSize(.mini)
-					Text(updater.phase == .downloading ? "Pobieranie \(release.version)…" : "Instalowanie…").font(.footnote)
+					Text(updater.phase == .downloading ? L("Downloading \(release.version)…", "Pobieranie \(release.version)…") : L("Installing…", "Instalowanie…")).font(.footnote)
 				}
 			case .failed(let message):
 				Text(message).font(.footnote).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
-				Button("Spróbuj ponownie") { Task { await updater.install() } }
+				Button(L("Try Again", "Spróbuj ponownie")) { Task { await updater.install() } }
 					.buttonStyle(.pill)
 			}
 		}

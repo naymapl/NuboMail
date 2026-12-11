@@ -85,7 +85,7 @@ struct MailProvider: Identifiable, Hashable {
 
 enum MailProviders {
 	static let mailflare = MailProvider(id: "mailflare", name: "Mailflare", color: 0xF4511E, kind: .mailflare, username: .email, domains: [])
-	static let custom = MailProvider(id: "custom", name: "Inny serwer poczty", color: 0x757575, kind: .custom, username: .email, domains: [])
+	static let custom = MailProvider(id: "custom", name: L("Other mail server", "Inny serwer poczty"), color: 0x757575, kind: .custom, username: .email, domains: [])
 
 	/// Common providers with their published IMAP and SMTP settings.
 	static let common: [MailProvider] = [

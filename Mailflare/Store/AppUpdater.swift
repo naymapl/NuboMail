@@ -50,10 +50,10 @@ final class AppUpdater {
 				available = release
 			} else {
 				available = nil
-				if userInitiated { alert("Mailflare jest aktualny", "Wersja \(Self.currentVersion) jest najnowsza.") }
+				if userInitiated { alert(L("Mailflare is up to date", "Mailflare jest aktualny"), L("Version \(Self.currentVersion) is the latest.", "Wersja \(Self.currentVersion) jest najnowsza.")) }
 			}
 		} catch {
-			if userInitiated { alert("Nie udało się sprawdzić uaktualnień", error.localizedDescription) }
+			if userInitiated { alert(L("Could not check for updates", "Nie udało się sprawdzić uaktualnień"), error.localizedDescription) }
 		}
 	}
 
@@ -71,7 +71,7 @@ final class AppUpdater {
 		let status = (response as? HTTPURLResponse)?.statusCode ?? 0
 		// No published release yet.
 		if status == 404 { return nil }
-		guard status == 200 else { throw UpdateError("GitHub odpowiedział kodem \(status).") }
+		guard status == 200 else { throw UpdateError(L("GitHub answered with status \(status).", "GitHub odpowiedział kodem \(status).")) }
 
 		struct Payload: Decodable {
 			struct Asset: Decodable {
@@ -117,17 +117,17 @@ final class AppUpdater {
 		let appURL = Bundle.main.bundleURL
 		do {
 			guard !appURL.path.contains("/AppTranslocation/") else {
-				throw UpdateError("Przenieś Mailflare do folderu Aplikacje, otwórz go stamtąd i wtedy uaktualnij.")
+				throw UpdateError(L("Move Mailflare to the Applications folder, open it from there, then update.", "Przenieś Mailflare do folderu Aplikacje, otwórz go stamtąd i wtedy uaktualnij."))
 			}
 			guard FileManager.default.isWritableFile(atPath: appURL.deletingLastPathComponent().path) else {
-				throw UpdateError("Mailflare nie może zapisywać w \(appURL.deletingLastPathComponent().path).")
+				throw UpdateError(L("Mailflare can't write to \(appURL.deletingLastPathComponent().path).", "Mailflare nie może zapisywać w \(appURL.deletingLastPathComponent().path)."))
 			}
 			phase = .downloading
 			// A scratch folder on the app's own volume, so the final swap is a rename.
 			let work = try FileManager.default.url(for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: appURL, create: true)
 			defer { try? FileManager.default.removeItem(at: work) }
 			let (download, response) = try await URLSession.shared.download(from: release.zipURL)
-			guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw UpdateError("Pobieranie nie powiodło się.") }
+			guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw UpdateError(L("The download failed.", "Pobieranie nie powiodło się.")) }
 			let zip = work.appendingPathComponent("update.zip")
 			try FileManager.default.moveItem(at: download, to: zip)
 
@@ -154,14 +154,14 @@ final class AppUpdater {
 				return app
 			}
 		}
-		throw UpdateError("Uaktualnienie nie zawiera Mailflare.app.")
+		throw UpdateError(L("The update doesn't contain Mailflare.app.", "Uaktualnienie nie zawiera Mailflare.app."))
 	}
 
 	/// The new app must be the same app (bundle identifier) and satisfy the running app's
 	/// designated requirement, i.e. be signed by the same developer.
 	private static func verify(_ app: URL) throws {
 		guard let bundle = Bundle(url: app), bundle.bundleIdentifier == Bundle.main.bundleIdentifier else {
-			throw UpdateError("Uaktualnienie to nie Mailflare.")
+			throw UpdateError(L("The update is not Mailflare.", "Uaktualnienie to nie Mailflare."))
 		}
 		var selfCode: SecCode?
 		var selfStatic: SecStaticCode?
@@ -172,7 +172,7 @@ final class AppUpdater {
 			SecCodeCopyDesignatedRequirement(selfStatic, [], &requirement) == errSecSuccess,
 			SecStaticCodeCreateWithPath(app as CFURL, [], &staticCode) == errSecSuccess, let staticCode,
 			SecStaticCodeCheckValidity(staticCode, SecCSFlags(rawValue: kSecCSCheckAllArchitectures | kSecCSCheckNestedCode | kSecCSStrictValidate), requirement) == errSecSuccess
-		else { throw UpdateError("Podpis kodu uaktualnienia nie pasuje do tej kopii Mailflare.") }
+		else { throw UpdateError(L("The update's code signature doesn't match this copy of Mailflare.", "Podpis kodu uaktualnienia nie pasuje do tej kopii Mailflare.")) }
 	}
 
 	/// Opens the new copy once this process has exited, then quits.

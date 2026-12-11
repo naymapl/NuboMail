@@ -11,7 +11,7 @@ struct FolderEditor: View {
 	@FocusState private var nameFocused: Bool
 
 	private var support: FolderSupport? { store.folderSupport(accountID: request.accountID) }
-	private var noun: String { support?.noun ?? "folder" }
+	private var noun: String { support?.noun ?? L("Folder", "folder") }
 	private var isLabel: Bool { noun.lowercased().hasPrefix("label") }
 
 	private var mailbox: Mailbox? {
@@ -28,17 +28,17 @@ struct FolderEditor: View {
 
 	private var title: String {
 		switch request.kind {
-		case .create: isLabel ? "Nowa etykieta" : "Nowy folder"
-		case .rename: isLabel ? "Zmień nazwę etykiety" : "Zmień nazwę folderu"
-		case .delete: isLabel ? "Usuń etykietę" : "Usuń folder"
+		case .create: isLabel ? L("New Label", "Nowa etykieta") : L("New Folder", "Nowy folder")
+		case .rename: isLabel ? L("Rename Label", "Zmień nazwę etykiety") : L("Rename Folder", "Zmień nazwę folderu")
+		case .delete: isLabel ? L("Delete Label", "Usuń etykietę") : L("Delete Folder", "Usuń folder")
 		}
 	}
 
 	private var actionTitle: String {
 		switch request.kind {
-		case .create: "Utwórz"
-		case .rename: "Zmień nazwę"
-		case .delete: "Usuń"
+		case .create: L("Create", "Utwórz")
+		case .rename: L("Rename", "Zmień nazwę")
+		case .delete: L("Delete", "Usuń")
 		}
 	}
 
@@ -52,14 +52,14 @@ struct FolderEditor: View {
 		ModalScaffold(title: title, width: 380) {
 			VStack(alignment: .leading, spacing: 12) {
 				if isDelete, let mailbox {
-					Text("Usunąć „\(mailbox.name)”?").font(Typography.body.weight(.medium))
+					Text(L("Delete \"\(mailbox.name)\"?", "Usunąć „\(mailbox.name)”?")).font(Typography.body.weight(.medium))
 					if let note = support?.deleteNote {
 						Text(note).font(Typography.notice).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
 					}
 				} else {
 					VStack(alignment: .leading, spacing: 6) {
-						Text("Nazwa").font(Typography.meta.weight(.medium)).foregroundStyle(.secondary)
-						TextField(isLabel ? "Nazwa etykiety" : "Nazwa folderu", text: $name)
+						Text(L("Name", "Nazwa")).font(Typography.meta.weight(.medium)).foregroundStyle(.secondary)
+						TextField(isLabel ? L("Label name", "Nazwa etykiety") : L("Folder name", "Nazwa folderu"), text: $name)
 							.textFieldStyle(.card)
 							.focused($nameFocused)
 							.onSubmit(submit)
@@ -69,7 +69,7 @@ struct FolderEditor: View {
 		} footer: {
 			HStack(spacing: 8) {
 				Spacer()
-				Button("Anuluj") { dismiss() }.buttonStyle(.pill).keyboardShortcut(.cancelAction)
+				Button(L("Cancel", "Anuluj")) { dismiss() }.buttonStyle(.pill).keyboardShortcut(.cancelAction)
 				Button(actionTitle, action: submit)
 					.buttonStyle(.pillProminent)
 					.foregroundStyle(isDelete ? Color.red : Color.primary)

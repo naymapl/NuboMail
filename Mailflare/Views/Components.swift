@@ -125,7 +125,7 @@ struct BannerView: View {
 				.textSelection(.enabled)
 			Spacer(minLength: 8)
 			Button(action: onDismiss) { HIcon(.close, size: 13) }
-				.buttonStyle(.light).foregroundStyle(.secondary).help("Zamknij")
+				.buttonStyle(.light).foregroundStyle(.secondary).help(L("Close", "Zamknij"))
 		}
 		.padding(.horizontal, 16)
 		.padding(.vertical, 12)
@@ -524,11 +524,11 @@ struct DropdownRow: View {
 				HStack(spacing: 0) {
 					if let onEdit {
 						Button(action: onEdit) { HIcon(.edit, size: 13).foregroundStyle(.secondary).padding(6).contentShape(Rectangle()) }
-							.buttonStyle(.plain).help("Edytuj")
+							.buttonStyle(.plain).help(L("Edit", "Edytuj"))
 					}
 					if let onDelete {
 						Button(action: onDelete) { HIcon(.trash, size: 13).foregroundStyle(.secondary).padding(6).contentShape(Rectangle()) }
-							.buttonStyle(.plain).help("Usuń")
+							.buttonStyle(.plain).help(L("Delete", "Usuń"))
 					}
 				}
 				.padding(.trailing, 6)
@@ -557,7 +557,7 @@ struct DropdownSearchField: View {
 	var body: some View {
 		HStack(spacing: 6) {
 			HIcon(.search, size: 13).foregroundStyle(.secondary)
-			TextField("Wpisz, aby wyszukać", text: $text)
+			TextField(L("Type to search", "Wpisz, aby wyszukać"), text: $text)
 				.textFieldStyle(.plain).font(Typography.body)
 				.focused($focused)
 				.onSubmit(onSubmit)
@@ -601,7 +601,7 @@ extension View {
 /// What a searched dropdown shows when nothing matches.
 struct DropdownNoResults: View {
 	var body: some View {
-		Text("Nic nie znaleziono").font(Typography.body).italic().foregroundStyle(.tertiary)
+		Text(L("No item found", "Nic nie znaleziono")).font(Typography.body).italic().foregroundStyle(.tertiary)
 			.frame(maxWidth: .infinity, alignment: .leading)
 			.padding(.horizontal, 10).padding(.vertical, 8)
 	}

@@ -26,7 +26,7 @@ struct AIPromptMenu: View {
 
 	var body: some View {
 		TitlebarIconButton(
-			icon: .sparkles, help: isRunning ? "Przepisywanie…" : "Przepisz z AI",
+			icon: .sparkles, help: isRunning ? L("Rewriting…", "Przepisywanie…") : L("Rewrite with AI", "Przepisz z AI"),
 			isActive: isOpen, isEnabled: !isRunning, iconSize: iconSize, isLoading: isRunning
 		) { withAnimation(.snappy(duration: 0.2)) { isOpen.toggle() } }
 		.onGeometryChange(for: CGRect.self) { $0.frame(in: .named("mailflareRoot")) } action: { anchor = $0; if isOpen { present() } }
@@ -53,11 +53,11 @@ struct AIPromptMenu: View {
 		withAnimation(.snappy(duration: 0.2)) { isOpen = false }
 		let text = PreviewText.plain(html).trimmingCharacters(in: .whitespacesAndNewlines)
 		guard !isRunning, !text.isEmpty else {
-			if text.isEmpty { store.banner = "Najpierw napisz coś w odpowiedzi; AI przepisuje to, co już jest." }
+			if text.isEmpty { store.banner = L("Write something in the reply first; AI rewrites what is there.", "Najpierw napisz coś w odpowiedzi; AI przepisuje to, co już jest.") }
 			return
 		}
 		guard let client = store.ai.writerClient(providerID: prompt.providerID, model: prompt.model) else {
-			store.banner = "Dodaj dostawcę AI w Ustawieniach, aby przepisywać odpowiedzi."
+			store.banner = L("Add an AI provider in Settings to rewrite replies.", "Dodaj dostawcę AI w Ustawieniach, aby przepisywać odpowiedzi.")
 			return
 		}
 		var draft = ComposeDraft()
@@ -76,7 +76,7 @@ struct AIPromptMenu: View {
 				controller.replaceAll(html: result)
 			} catch is CancellationError {
 			} catch {
-				store.banner = "AI nie mogło przepisać odpowiedzi: \((error as? AIError)?.message ?? error.localizedDescription)"
+				store.banner = L("AI couldn't rewrite your reply: \((error as? AIError)?.message ?? error.localizedDescription)", "AI nie mogło przepisać odpowiedzi: \((error as? AIError)?.message ?? error.localizedDescription)")
 			}
 		}
 	}
@@ -101,24 +101,24 @@ struct AIPromptEditor: View {
 	}
 
 	var body: some View {
-		ModalScaffold(title: editing == nil ? "Nowe polecenie AI" : "Edytuj polecenie AI", width: 440) {
+		ModalScaffold(title: editing == nil ? L("New AI Prompt", "Nowe polecenie AI") : L("Edit AI Prompt", "Edytuj polecenie AI"), width: 440) {
 			VStack(alignment: .leading, spacing: 16) {
 				VStack(alignment: .leading, spacing: 6) {
-					label("Nazwa")
-					TextField("Bardziej stanowczo", text: $name)
+					label(L("Name", "Nazwa"))
+					TextField(L("Make it firmer", "Bardziej stanowczo"), text: $name)
 						.textFieldStyle(.card)
 						.focused($nameFocused)
 				}
 				VStack(alignment: .leading, spacing: 6) {
-					label("Polecenie")
-					TextField("Przepisz odpowiedź tak, aby uprzejmie, ale stanowczo odmawiała…", text: $prompt, axis: .vertical)
+					label(L("Prompt", "Polecenie"))
+					TextField(L("Rewrite the reply so it declines politely but firmly…", "Przepisz odpowiedź tak, aby uprzejmie, ale stanowczo odmawiała…"), text: $prompt, axis: .vertical)
 						.lineLimit(4...10)
 						.textFieldStyle(.card)
 				}
 				VStack(alignment: .leading, spacing: 6) {
-					label("Model AI")
+					label(L("AI model", "Model AI"))
 					Picker("", selection: $modelChoice) {
-						Text("Taki sam jak AI Writer").tag("")
+						Text(L("Same as AI Writer", "Taki sam jak AI Writer")).tag("")
 						ForEach(store.ai.readyProviders) { provider in
 							ForEach(provider.choices, id: \.self) { model in
 								Text(store.ai.readyProviders.count > 1 ? "\(provider.name) · \(model)" : model).tag("\(provider.id)|\(model)")
@@ -132,8 +132,8 @@ struct AIPromptEditor: View {
 		} footer: {
 			HStack(spacing: 8) {
 				Spacer()
-				Button("Anuluj") { dismiss() }.buttonStyle(.pill).keyboardShortcut(.cancelAction)
-				Button(editing == nil ? "Dodaj" : "Zapisz") { save() }.buttonStyle(.pillProminent).disabled(!isValid).keyboardShortcut(.defaultAction)
+				Button(L("Cancel", "Anuluj")) { dismiss() }.buttonStyle(.pill).keyboardShortcut(.cancelAction)
+				Button(editing == nil ? L("Add", "Dodaj") : L("Save", "Zapisz")) { save() }.buttonStyle(.pillProminent).disabled(!isValid).keyboardShortcut(.defaultAction)
 			}
 		}
 		.onAppear {
@@ -170,18 +170,18 @@ private struct AIPromptList: View {
 	var body: some View {
 		DropdownCard(width: 250, anchor: .bottomLeading) {
 			if !store.ai.isConfigured {
-				Text("Dodaj dostawcę AI w Ustawieniach, aby przepisywać odpowiedzi.")
+				Text(L("Add an AI provider in Settings to rewrite replies.", "Dodaj dostawcę AI w Ustawieniach, aby przepisywać odpowiedzi."))
 					.font(Typography.notice).foregroundStyle(.secondary)
 					.padding(.horizontal, 10).padding(.vertical, 8)
 					.fixedSize(horizontal: false, vertical: true)
 			} else {
-				DropdownLabel(title: "Przepisz odpowiedź")
+				DropdownLabel(title: L("Rewrite reply", "Przepisz odpowiedź"))
 				ForEach(store.aiPrompts.prompts) { prompt in
 					DropdownRow(label: prompt.name, onDelete: { store.aiPrompts.remove(prompt.id) }, onEdit: { edit(prompt) }) { run(prompt) }
 				}
 			}
 			DropdownDivider()
-			DropdownRow(label: "Dodaj własne polecenie…", icon: .add) { edit(nil) }
+			DropdownRow(label: L("Add your own prompt…", "Dodaj własne polecenie…"), icon: .add) { edit(nil) }
 		}
 	}
 }

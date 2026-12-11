@@ -218,7 +218,7 @@ final class MailStore {
 	/// The unified scope: every inbox of every account, as a view that is never saved.
 	static let allAccountsID = "all-accounts"
 	var allAccountsView: InboxView {
-		InboxView(id: Self.allAccountsID, name: "Wspólna skrzynka", members: accountList.filter { unifiedIncludes($0.id) }.map { .init(accountID: $0.id, inboxID: nil) })
+		InboxView(id: Self.allAccountsID, name: L("Unified Inbox", "Wspólna skrzynka"), members: accountList.filter { unifiedIncludes($0.id) }.map { .init(accountID: $0.id, inboxID: nil) })
 	}
 
 	// MARK: Unified settings
@@ -297,7 +297,7 @@ final class MailStore {
 			core.setOfflineDepth(depth: UInt32(clamping: ReadingSettings.offlineDepth))
 			self.core = core
 		} catch {
-			banner = "Nie można otworzyć bazy poczty (\(Self.dataDirectoryDescription)): \(describe(error))"
+			banner = L("Could not open the mail database (\(Self.dataDirectoryDescription)): \(describe(error))", "Nie można otworzyć bazy poczty (\(Self.dataDirectoryDescription)): \(describe(error))")
 		}
 	}
 
@@ -327,7 +327,7 @@ final class MailStore {
 		if let first = saved.first(where: { $0.id == UserDefaults.standard.string(forKey: Self.lastAccountKey) }) ?? saved.first {
 			if KeychainCredentialStore().load(accountId: first.id) == nil {
 				// Cached mail stays on disk; signing in again replaces the key for the same account.
-				endSession("Nie udało się odczytać zapisanego logowania z pęku kluczy. Zaloguj się ponownie.")
+				endSession(L("Your saved sign-in could not be read from the Keychain. Sign in again.", "Nie udało się odczytać zapisanego logowania z pęku kluczy. Zaloguj się ponownie."))
 				return
 			}
 			activate(first)
@@ -338,7 +338,7 @@ final class MailStore {
 
 	/// Tries the account password first (device key + MFA), then falls back to an app password.
 	func signIn(server: String, email: String, password: String, deviceName: String) async throws -> SignInOutcome {
-		guard let core else { throw CoreError.Storage(message: "Baza poczty jest niedostępna.") }
+		guard let core else { throw CoreError.Storage(message: L("The mail database is not available.", "Baza poczty jest niedostępna.")) }
 		let url = server.trimmingCharacters(in: .whitespaces).isEmpty ? nil : Self.normalize(server)
 		do {
 			switch try await core.signInWithPassword(email: email, password: password, serverUrl: url, deviceName: deviceName) {
@@ -353,16 +353,16 @@ final class MailStore {
 			case .Network:
 				// Say which address was tried: with no server given, the core guesses from the email's domain.
 				if url == nil {
-					let domain = email.split(separator: "@").last.map(String.init) ?? "domeny Twojego adresu"
-					throw CoreError.Network(message: "Nie znaleziono serwera Mailflare pod \(domain). Wpisz adres serwera (np. mail.\(domain)).")
+					let domain = email.split(separator: "@").last.map(String.init) ?? L("your email's domain", "domeny Twojego adresu")
+					throw CoreError.Network(message: L("Could not reach a Mailflare server at \(domain). Enter your server address (for example mail.\(domain)).", "Nie znaleziono serwera Mailflare pod \(domain). Wpisz adres serwera (np. mail.\(domain))."))
 				}
-				throw CoreError.Network(message: "Nie można połączyć się z \(server.trimmingCharacters(in: .whitespaces)). Sprawdź adres i połączenie.")
+				throw CoreError.Network(message: L("Could not connect to \(server.trimmingCharacters(in: .whitespaces)). Check the address and your connection.", "Nie można połączyć się z \(server.trimmingCharacters(in: .whitespaces)). Sprawdź adres i połączenie."))
 			case .Auth, .Discovery:
 				do {
 					activate(try await core.signIn(email: email, appPassword: password, serverUrl: url))
 					return .signedIn
 				} catch let second as CoreError {
-					if case .Auth = second { throw CoreError.Auth(message: "Nieprawidłowe dane logowania. Użyj hasła do konta lub hasła aplikacji.") }
+					if case .Auth = second { throw CoreError.Auth(message: L("Invalid credentials. Use your account password or an app password.", "Nieprawidłowe dane logowania. Użyj hasła do konta lub hasła aplikacji.")) }
 					throw second
 				}
 			default: throw error
@@ -372,14 +372,14 @@ final class MailStore {
 
 	/// IMAP accounts: the core checks the login on the incoming and outgoing servers, then stores it.
 	func signInIMAP(email: String, password: String, config: MailServerConfig) async throws {
-		guard let core else { throw CoreError.Storage(message: "Baza poczty jest niedostępna.") }
+		guard let core else { throw CoreError.Storage(message: L("The mail database is not available.", "Baza poczty jest niedostępna.")) }
 		activate(try await core.signInImap(email: email.trimmingCharacters(in: .whitespaces), password: password, config: config))
 	}
 
 	/// Browser sign-in (OAuth2 + PKCE). Returns false when the person closed the sign-in window.
 	@discardableResult
 	func signInOAuth(email: String, client: OAuthClient, config: MailServerConfig) async throws -> Bool {
-		guard let core else { throw CoreError.Storage(message: "Baza poczty jest niedostępna.") }
+		guard let core else { throw CoreError.Storage(message: L("The mail database is not available.", "Baza poczty jest niedostępna.")) }
 		let email = email.trimmingCharacters(in: .whitespaces)
 		let authorization = try oauthAuthorization(client: client, email: email)
 		guard let url = URL(string: authorization.url) else { return false }
@@ -461,9 +461,11 @@ final class MailStore {
 	}
 
 	private func folderFailed(_ verb: String, _ name: String, accountID: String, error: Error) {
-		let noun = folderSupport(accountID: accountID)?.noun ?? "folder"
+		let noun = folderSupport(accountID: accountID)?.noun ?? L("Folder", "folder")
 		let action = verb == "create" ? "utworzyć" : verb == "rename" ? "zmienić nazwy" : "usunąć"
-		banner = "Nie udało się \(action) \(noun.lowercased().hasPrefix("label") ? "etykiety" : "folderu") „\(name)”: \(describe(error))"
+		let isLabel = noun.lowercased().hasPrefix("label") || noun.hasPrefix("etykiet")
+		banner = L("Couldn’t \(verb) the \(isLabel ? "label" : "folder") “\(name)”: \(describe(error))",
+				   "Nie udało się \(action) \(isLabel ? "etykiety" : "folderu") „\(name)”: \(describe(error))")
 	}
 
 	func createFolder(accountID: String, parentID: String?, name: String) {
@@ -842,9 +844,9 @@ final class MailStore {
 				switch error {
 				case .Auth:
 					// The server no longer accepts this device's key (revoked, or the password changed).
-					endSession("Sesja wygasła. Zaloguj się ponownie.")
+					endSession(L("Your session has ended. Sign in again.", "Sesja wygasła. Zaloguj się ponownie."))
 				case .Network:
-					connectionNote = "Brak połączenia z serwerem. Wyświetlana jest zapisana poczta."
+					connectionNote = L("Can’t reach the server. Showing saved mail.", "Brak połączenia z serwerem. Wyświetlana jest zapisana poczta.")
 				default:
 					if !quick { banner = describe(error) }
 				}
@@ -1039,7 +1041,7 @@ final class MailStore {
 		case .messagesChanged, .newMail: scheduleRefresh(list: true)
 		case .outboxChanged: checkOutbox()
 		case .messageSent(let account, let subject):
-			showToast("Wiadomość wysłana", detail: subject, icon: .check)
+			showToast(L("Message sent", "Wiadomość wysłana"), detail: subject, icon: .check)
 			finishPendingReply(account: account, subject: subject, sent: true)
 		}
 	}
@@ -1049,7 +1051,7 @@ final class MailStore {
 		if let bad = (try? core.outbox(accountId: accountID))?.first(where: { $0.error != nil }) {
 			finishPendingReply(account: accountID, subject: bad.subject, sent: false)
 			toast = nil
-			banner = "„\(bad.subject.isEmpty ? "Wiadomość" : bad.subject)” nie została wysłana:  \(bad.error ?? "nieznany błąd")"
+			banner = L("“\(bad.subject.isEmpty ? "A message" : bad.subject)” could not be sent: \(bad.error ?? "unknown error")", "„\(bad.subject.isEmpty ? "Wiadomość" : bad.subject)” nie została wysłana:  \(bad.error ?? "nieznany błąd")")
 		}
 	}
 
@@ -1224,7 +1226,7 @@ final class MailStore {
 		if let inbox = currentInbox { return label(inbox) }
 		if inboxAddresses.count == 1 { return label(inboxAddresses[0]) }
 		if inboxAddresses.isEmpty, let account { return accountName(account) }
-		return account.map(switcherName) ?? "Skrzynki odbiorcze"
+		return account.map(switcherName) ?? L("Inboxes", "Skrzynki odbiorcze")
 	}
 
 	func setScope(_ id: String?) {
@@ -1443,15 +1445,15 @@ final class MailStore {
 	var title: String {
 		if let view = activeView {
 			let base: String? = switch sidebar {
-			case .allDrafts: "Wersje robocze"
-			case .allSent: "Wysłane"
+			case .allDrafts: L("Drafts", "Wersje robocze")
+			case .allSent: L("Sent", "Wysłane")
 			case .allJunk: "Spam"
-			case .allTrash: "Kosz"
-			case .allArchive: "Archiwum"
-			case .flagged: "Oznaczone gwiazdką"
-			case .smartToday: "Dzisiaj"
+			case .allTrash: L("Trash", "Kosz")
+			case .allArchive: L("Archive", "Archiwum")
+			case .flagged: L("Starred", "Oznaczone gwiazdką")
+			case .smartToday: L("Today", "Dzisiaj")
 			case .mailbox(let id): mailbox(id)?.name
-			case .allInboxes: focus == nil ? nil : "Skrzynka odbiorcza"
+			case .allInboxes: focus == nil ? nil : L("Inbox", "Skrzynka odbiorcza")
 			case .customTab(let id): customTab(id)?.name
 			case .vips, .remindMe: nil
 			}
@@ -1463,16 +1465,16 @@ final class MailStore {
 			guard let box = mailbox(id) else { return "Mailflare" }
 			let parent = box.parentId.flatMap(mailbox)?.name ?? ""
 			return parent.isEmpty ? box.name : "\(box.name) — \(parent)"
-		case .allInboxes: return scopedTitle("Skrzynka odbiorcza", all: "Skrzynki odbiorcze")
-		case .vips: return "VIP"
-		case .flagged: return focusLabel.map { "Oznaczone gwiazdką — \($0)" } ?? "Oznaczone gwiazdką"
-		case .remindMe: return "Przypomnienia"
-		case .allDrafts: return scopedTitle("Wersje robocze", all: "Wersje robocze")
-		case .allSent: return scopedTitle("Wysłane", all: "Wysłane")
+		case .allInboxes: return scopedTitle(L("Inbox", "Skrzynka odbiorcza"), all: L("Inboxes", "Skrzynki odbiorcze"))
+		case .vips: return L("VIPs", "VIP")
+		case .flagged: return focusLabel.map { L("Starred — \($0)", "Oznaczone gwiazdką — \($0)") } ?? L("Starred", "Oznaczone gwiazdką")
+		case .remindMe: return L("Remind Me", "Przypomnienia")
+		case .allDrafts: return scopedTitle(L("Drafts", "Wersje robocze"), all: L("Drafts", "Wersje robocze"))
+		case .allSent: return scopedTitle(L("Sent", "Wysłane"), all: L("Sent", "Wysłane"))
 		case .allJunk: return scopedTitle("Spam", all: "Spam")
-		case .allTrash: return scopedTitle("Kosz", all: "Kosz")
-		case .allArchive: return scopedTitle("Archiwum", all: "Archiwum")
-		case .smartToday: return "Dzisiaj"
+		case .allTrash: return scopedTitle(L("Trash", "Kosz"), all: L("Trash", "Kosz"))
+		case .allArchive: return scopedTitle(L("Archive", "Archiwum"), all: L("Archive", "Archiwum"))
+		case .smartToday: return L("Today", "Dzisiaj")
 		case .customTab(let id): return customTab(id)?.name ?? "Mailflare"
 		}
 	}
@@ -1494,8 +1496,8 @@ final class MailStore {
 	/// is opened (so it does not vanish under the reader), but that message is no longer unread, so the
 	/// count is of the unread rows: it goes down with the Inbox's own number as mail is read.
 	var subtitle: String {
-		if listsUnreadMail { return "Nieprzeczytane: \(messages.lazy.filter { !$0.seen }.count)" }
-		return "\(total) \(plural(total, "wiadomość", "wiadomości", "wiadomości"))"
+		if listsUnreadMail { return L("\(messages.lazy.filter { !$0.seen }.count) unread", "Nieprzeczytane: \(messages.lazy.filter { !$0.seen }.count)") }
+		return L("\(total) message\(total == 1 ? "" : "s")", "\(total) \(plural(total, "wiadomość", "wiadomości", "wiadomości"))")
 	}
 
 	// MARK: Listing (local store reads; the core keeps it current)
@@ -2286,7 +2288,7 @@ final class MailStore {
 		let ids = messages.filter { $0.fromEmail.lowercased() == email && role(of: $0) != "junk" }.map(\.id)
 		for id in ids where id != messageID { junk(id) }
 		junk(messageID)
-		banner = "Zablokowano \(address.display)"
+		banner = L("Blocked \(address.display)", "Zablokowano \(address.display)")
 	}
 
 	func remind(_ id: String, at date: Date?) {
@@ -2305,7 +2307,7 @@ final class MailStore {
 	/// attachment download takes `<message id>#raw` for this: the server's own blob on JMAP, a full
 	/// fetch over IMAP.
 	func loadOriginal(_ id: String) async throws -> (source: String, path: String) {
-		guard let core else { throw CoreError.InvalidInput(message: "Żadne konto nie jest otwarte.") }
+		guard let core else { throw CoreError.InvalidInput(message: L("No account is open.", "Żadne konto nie jest otwarte.")) }
 		let (acct, raw) = owner(of: id)
 		let blob = Attachment(blobId: "\(raw)#raw", name: "original-\(raw).eml", mimeType: "message/rfc822", size: 0)
 		let path = try await core.downloadAttachment(accountId: acct, attachment: blob)
@@ -2345,17 +2347,17 @@ final class MailStore {
 		d.attachments = t.attachments
 		d.replacesDraftID = t.replacesDraftId
 		// A saved draft already carries the signature it was written with.
-		d.body = title == "Wersja robocza" || !t.bodyHtml.isEmpty ? t.bodyHtml : profiles.signatureHTML(acct)
+		d.body = title == L("Draft", "Wersja robocza") || !t.bodyHtml.isEmpty ? t.bodyHtml : profiles.signatureHTML(acct)
 		d.quotedHTML = t.quotedHtml
 		return d
 	}
 
-	func reply(to id: String, all: Bool) { template(id, title: all ? "Odpowiedź wszystkim" : "Odpowiedź") { try await $0.composeTemplate(accountId: $1, messageId: $2, kind: all ? .replyAll : .reply) } }
-	func forward(_ id: String) { template(id, title: "Przekazanie") { try await $0.composeTemplate(accountId: $1, messageId: $2, kind: .forward) } }
+	func reply(to id: String, all: Bool) { template(id, title: all ? L("Reply All", "Odpowiedź wszystkim") : L("Reply", "Odpowiedź")) { try await $0.composeTemplate(accountId: $1, messageId: $2, kind: all ? .replyAll : .reply) } }
+	func forward(_ id: String) { template(id, title: L("Forward", "Przekazanie")) { try await $0.composeTemplate(accountId: $1, messageId: $2, kind: .forward) } }
 	/// Opens a draft the assistant wrote as it was then, not as the saved draft is now.
 	func openChatDraft(_ saved: ChatDraft) {
 		var d = ComposeDraft()
-		d.title = saved.isReply ? "Odpowiedź" : "Nowa wiadomość"
+		d.title = saved.isReply ? L("Reply", "Odpowiedź") : L("New Message", "Nowa wiadomość")
 		d.accountID = saved.accountID
 		d.identityID = saved.identityID
 		d.to = saved.to; d.cc = saved.cc; d.bcc = saved.bcc
@@ -2369,7 +2371,7 @@ final class MailStore {
 		compose = d
 	}
 
-	func editDraft(_ id: String, title: String = "Wersja robocza") { template(id, title: title) { try await $0.draftTemplate(accountId: $1, messageId: $2) } }
+	func editDraft(_ id: String, title: String = L("Draft", "Wersja robocza")) { template(id, title: title) { try await $0.draftTemplate(accountId: $1, messageId: $2) } }
 
 	private func template(_ id: String, title: String, _ make: @escaping (MailCore, String, String) async throws -> ComposeTemplate) {
 		guard let core else { return }
@@ -2382,7 +2384,7 @@ final class MailStore {
 	private func outgoing(_ d: ComposeDraft) throws -> OutgoingMessage {
 		let available = identities(for: d)
 		guard let identity = available.first(where: { $0.id == d.identityID }) ?? available.first else {
-			throw CoreError.InvalidInput(message: "To konto nie ma adresu, z którego można wysyłać.")
+			throw CoreError.InvalidInput(message: L("This account has no address to send from.", "To konto nie ma adresu, z którego można wysyłać."))
 		}
 		return OutgoingMessage(
 			identityId: identity.id, to: Addresses.parse(d.to), cc: Addresses.parse(d.cc), bcc: Addresses.parse(d.bcc),
@@ -2403,7 +2405,7 @@ final class MailStore {
 	func commit(_ draft: ComposeDraft, send: Bool) throws {
 		guard core != nil else { return }
 		let message = try outgoing(draft)
-		if send, message.to.isEmpty { throw CoreError.InvalidInput(message: "Dodaj co najmniej jednego prawidłowego odbiorcę.") }
+		if send, message.to.isEmpty { throw CoreError.InvalidInput(message: L("Add at least one valid recipient.", "Dodaj co najmniej jednego prawidłowego odbiorcę.")) }
 		compose = nil
 		enqueue(message, accountID: draft.accountID ?? accountID, send: send) { [weak self] in
 			guard let self else { return }
@@ -2419,7 +2421,7 @@ final class MailStore {
 		guard let core else { return }
 		if send && showsProgress {
 			// Stays up until the core reports the message sent, or that it could not be.
-			showToast("Wysyłanie…", detail: message.subject, icon: .send, isProgress: true, duration: 60)
+			showToast(L("Sending…", "Wysyłanie…"), detail: message.subject, icon: .send, isProgress: true, duration: 60)
 		}
 		Task {
 			do {
@@ -2427,11 +2429,11 @@ final class MailStore {
 					_ = send ? try core.send(accountId: acct, message: message) : try core.saveDraft(accountId: acct, message: message)
 				}.value
 				invalidateCaches()
-				if !send { showToast("Zapisano wersję roboczą", detail: message.subject, icon: .check) }
+				if !send { showToast(L("Draft saved", "Zapisano wersję roboczą"), detail: message.subject, icon: .check) }
 				onSuccess?()
 			} catch {
 				toast = nil
-				banner = "„\(message.subject.isEmpty ? "Twoja wiadomość" : message.subject)” – nie udało się \(send ? "wysłać" : "zapisać"):  \(describe(error))"
+				banner = L("“\(message.subject.isEmpty ? "Your message" : message.subject)” could not be \(send ? "sent" : "saved"): \(describe(error))", "„\(message.subject.isEmpty ? "Twoja wiadomość" : message.subject)” – nie udało się \(send ? "wysłać" : "zapisać"):  \(describe(error))")
 				onFailure()
 			}
 		}
@@ -2498,12 +2500,12 @@ final class MailStore {
 		let key = quickReplyKey(id)
 		Task {
 			do {
-				var reply = draft(from: try await core.composeTemplate(accountId: acct, messageId: raw, kind: .reply), title: "Odpowiedź", accountID: acct)
+				var reply = draft(from: try await core.composeTemplate(accountId: acct, messageId: raw, kind: .reply), title: L("Reply", "Odpowiedź"), accountID: acct)
 				// The template's body is the signature, which goes below what was written.
 				reply.body = reply.body.isEmpty ? html : html + reply.body
 				reply.attachments += attachments
 				let message = try outgoing(reply)
-				guard !message.to.isEmpty else { throw CoreError.InvalidInput(message: "Ta wiadomość nie ma adresu, na który można odpowiedzieć.") }
+				guard !message.to.isEmpty else { throw CoreError.InvalidInput(message: L("This message has no address to reply to.", "Ta wiadomość nie ma adresu, na który można odpowiedzieć.")) }
 				let sent = SentReply(html: html, to: message.to.map(\.formatted).joined(separator: ", "), accountID: acct, date: .now)
 				// No progress toast: the core's "Wiadomość wysłana" appears once it is out.
 				enqueue(message, accountID: acct, send: true, showsProgress: false, onSuccess: { [weak self] in
@@ -2529,7 +2531,7 @@ final class MailStore {
 				}, onFailure: onFailure)
 			} catch {
 				toast = nil
-				banner = "Nie udało się wysłać odpowiedzi: \(describe(error))"
+				banner = L("Your reply could not be sent: \(describe(error))", "Nie udało się wysłać odpowiedzi: \(describe(error))")
 				onFailure()
 			}
 		}
@@ -2555,7 +2557,7 @@ final class MailStore {
 	/// Downloads an attachment into a temporary folder under its own file name, so Quick Look and other
 	/// apps can tell its type. Reused while the file is still there.
 	func attachmentFileURL(_ attachment: Attachment) async throws -> URL {
-		guard let core else { throw CoreError.Storage(message: "Baza poczty jest niedostępna.") }
+		guard let core else { throw CoreError.Storage(message: L("The mail database is not available.", "Baza poczty jest niedostępna.")) }
 		let acct = selectedID.map { owner(of: $0).account } ?? accountID
 		let folder = attachment.blobId.map { $0.isLetter || $0.isNumber ? $0 : "_" }
 		let dir = FileManager.default.temporaryDirectory.appendingPathComponent("MailflarePreview/\(String(folder))", isDirectory: true)
@@ -2576,8 +2578,8 @@ final class MailStore {
 		panel.canChooseFiles = false
 		panel.canChooseDirectories = true
 		panel.canCreateDirectories = true
-		panel.prompt = "Zapisz tutaj"
-		panel.message = "Wybierz folder na załączniki (\(attachments.count))"
+		panel.prompt = L("Save Here", "Zapisz tutaj")
+		panel.message = L("Choose a folder for the attachments (\(attachments.count))", "Wybierz folder na załączniki (\(attachments.count))")
 		guard panel.runModal() == .OK, let dir = panel.url else { return }
 		Task {
 			var saved = 0
@@ -2588,7 +2590,7 @@ final class MailStore {
 					saved += 1
 				} catch { banner = describe(error) }
 			}
-			showToast("Zapisano \(saved) \(plural(saved, "załącznik", "załączniki", "załączników"))", detail: dir.lastPathComponent, icon: .check)
+			showToast(L("Saved \(saved) attachment\(saved == 1 ? "" : "s")", "Zapisano \(saved) \(plural(saved, "załącznik", "załączniki", "załączników"))"), detail: dir.lastPathComponent, icon: .check)
 		}
 	}
 

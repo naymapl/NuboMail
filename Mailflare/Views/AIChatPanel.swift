@@ -74,7 +74,7 @@ struct AIChatPanel: View {
 					.fill(Color.accentColor.opacity(0.08))
 					.overlay(RoundedRectangle(cornerRadius: WindowChromeMetrics.cardCornerRadius, style: .continuous)
 						.strokeBorder(Color.accentColor.opacity(0.7), style: StrokeStyle(lineWidth: 2, dash: [6, 4])))
-					.overlay(Text("Upuść pliki, aby je załączyć").font(Typography.bodySemibold).foregroundStyle(Color.accentColor))
+					.overlay(Text(L("Drop files to attach", "Upuść pliki, aby je załączyć")).font(Typography.bodySemibold).foregroundStyle(Color.accentColor))
 					.allowsHitTesting(false)
 			}
 		}
@@ -90,22 +90,22 @@ struct AIChatPanel: View {
 		HStack(spacing: 8) {
 			if chat.messages.isEmpty {
 				HIcon(.sparkles, size: 15).foregroundStyle(.secondary)
-				Text("Asystent").font(.system(size: 15, weight: .semibold))
+				Text(L("Assistant", "Asystent")).font(.system(size: 15, weight: .semibold))
 			} else {
 				// In a conversation, the title is the way back to the start screen.
 				Button { chat.reset(); focused = true } label: {
 					HStack(spacing: 8) {
 						HIcon(.arrowLeft, size: 15).foregroundStyle(.secondary)
-						Text("Asystent").font(.system(size: 15, weight: .semibold))
+						Text(L("Assistant", "Asystent")).font(.system(size: 15, weight: .semibold))
 					}
 					.contentShape(Rectangle())
 				}
 				.buttonStyle(.plain)
-				.help("Wróć do ekranu głównego asystenta")
+				.help(L("Back to the assistant home", "Wróć do ekranu głównego asystenta"))
 			}
 			Spacer(minLength: 8)
 			modelMenu
-			TitlebarIconButton(icon: store.chatExpanded ? .shrink : .expand, help: store.chatExpanded ? "Zminimalizuj" : "Zmaksymalizuj",
+			TitlebarIconButton(icon: store.chatExpanded ? .shrink : .expand, help: store.chatExpanded ? L("Minimize", "Zminimalizuj") : L("Maximize", "Zmaksymalizuj"),
 							   tooltipAbove: false, iconSize: 15) {
 				withAnimation(.easeInOut(duration: 0.28)) { store.chatExpanded.toggle() }
 			}
@@ -182,7 +182,7 @@ struct AIChatPanel: View {
 				}
 			}
 			DropdownDivider()
-			DropdownRow(label: "Zarządzaj dostawcami…", icon: .settings) {
+			DropdownRow(label: L("Manage Providers…", "Zarządzaj dostawcami…"), icon: .settings) {
 				withAnimation(.snappy(duration: 0.2)) { modelOpen = false }
 				store.settingsPage = .ai
 			}
@@ -214,7 +214,7 @@ struct AIChatPanel: View {
 					if chat.busy, chat.messages.last?.tools.contains(where: { $0.status == .running }) != true {
 						HStack(spacing: 6) {
 							ProgressView().controlSize(.mini).frame(width: 12, height: 12)
-							Text("Myślę…").font(Typography.body).foregroundStyle(.secondary).lineSpacing(Typography.chatLineSpacing)
+							Text(L("Thinking…", "Myślę…")).font(Typography.body).foregroundStyle(.secondary).lineSpacing(Typography.chatLineSpacing)
 						}
 						.padding(.top, 8)
 					}
@@ -251,10 +251,10 @@ struct AIChatPanel: View {
 	/// The MCP example: a prompt about the first connected server, or, with none, a way to add one.
 	private var mcpPrompt: Prompt {
 		if let server = store.mcp.servers.first {
-			return Prompt(label: "Użyj \(server.name)", detail: "Wyszukaj tam coś i działaj na tej podstawie",
-						  prompt: "Użyj serwera MCP \(server.name): wypisz jego narzędzia i powiedz, co możesz z nimi sprawdzić lub zrobić. Na razie niczego nie zmieniaj.", icon: .link)
+			return Prompt(label: L("Use \(server.name)", "Użyj \(server.name)"), detail: L("Look something up there, then act on it", "Wyszukaj tam coś i działaj na tej podstawie"),
+						  prompt: L("Use the \(server.name) MCP server: list its tools and tell me what you can look up or do with them. Don't change anything yet.", "Użyj serwera MCP \(server.name): wypisz jego narzędzia i powiedz, co możesz z nimi sprawdzić lub zrobić. Na razie niczego nie zmieniaj."), icon: .link)
 		}
-		return Prompt(label: "Połącz serwer MCP", detail: "Pozwól mi wyszukiwać w innych Twoich usługach", prompt: "", icon: .link) {
+		return Prompt(label: L("Connect an MCP server", "Połącz serwer MCP"), detail: L("Let me look things up in your other services", "Pozwól mi wyszukiwać w innych Twoich usługach"), prompt: "", icon: .link) {
 			store.settingsPage = .mcp
 		}
 	}
@@ -264,16 +264,16 @@ struct AIChatPanel: View {
 		let mcp = mcpPrompt
 		if store.openEmailIDForAI != nil {
 			return [
-				Prompt(label: "Podsumuj", detail: "Najważniejsze punkty otwartego wątku", prompt: "Przeczytaj ten wątek i podsumuj jego najważniejsze punkty.", icon: .summarize),
-				Prompt(label: "Napisz odpowiedź", detail: "Odpowiedź do Twojego przejrzenia", prompt: "Przeczytaj ten wątek i przygotuj wersję roboczą odpowiedzi.", icon: .reply),
-				Prompt(label: "Wypisz zadania", detail: "Co trzeba zrobić", prompt: "Przeczytaj ten wątek i wypisz zadania do wykonania.", icon: .check),
+				Prompt(label: L("Summarize this", "Podsumuj"), detail: L("Key points of the open thread", "Najważniejsze punkty otwartego wątku"), prompt: L("Read this thread and summarize its key points.", "Przeczytaj ten wątek i podsumuj jego najważniejsze punkty."), icon: .summarize),
+				Prompt(label: L("Draft a reply", "Napisz odpowiedź"), detail: L("Write a reply for you to review", "Odpowiedź do Twojego przejrzenia"), prompt: L("Read this thread and draft a reply.", "Przeczytaj ten wątek i przygotuj wersję roboczą odpowiedzi."), icon: .reply),
+				Prompt(label: L("List action items", "Wypisz zadania"), detail: L("What needs doing", "Co trzeba zrobić"), prompt: L("Read this thread and list the action items.", "Przeczytaj ten wątek i wypisz zadania do wykonania."), icon: .check),
 				mcp,
 			]
 		}
 		return [
-			Prompt(label: "Podsumuj ostatnią pocztę", detail: "Co ostatnio przyszło", prompt: "Podsumuj moje ostatnie wiadomości w tej skrzynce.", icon: .summarize),
-			Prompt(label: "Odpowiedz na ostatnią wiadomość", detail: "Wersja robocza do przejrzenia", prompt: "Przeczytaj moją ostatnią wiadomość i przygotuj wersję roboczą odpowiedzi.", icon: .reply),
-			Prompt(label: "Znajdź zadania", detail: "W ostatniej poczcie", prompt: "Znajdź zadania do wykonania w mojej ostatniej poczcie.", icon: .check),
+			Prompt(label: L("Summarize recent mail", "Podsumuj ostatnią pocztę"), detail: L("What came in lately", "Co ostatnio przyszło"), prompt: L("Summarize my recent email in this mailbox.", "Podsumuj moje ostatnie wiadomości w tej skrzynce."), icon: .summarize),
+			Prompt(label: L("Reply to my latest email", "Odpowiedz na ostatnią wiadomość"), detail: L("Draft it for you to review", "Wersja robocza do przejrzenia"), prompt: L("Read my latest email and draft a reply.", "Przeczytaj moją ostatnią wiadomość i przygotuj wersję roboczą odpowiedzi."), icon: .reply),
+			Prompt(label: L("Find action items", "Znajdź zadania"), detail: L("Across recent mail", "W ostatniej poczcie"), prompt: L("Find action items in my recent email.", "Znajdź zadania do wykonania w mojej ostatniej poczcie."), icon: .check),
 			mcp,
 		]
 	}
@@ -286,7 +286,7 @@ struct AIChatPanel: View {
 	private var welcome: some View {
 		VStack(alignment: .leading, spacing: 18) {
 			VStack(alignment: .leading, spacing: 8) {
-				Text("W czym mogę pomóc?").font(.system(size: 17, weight: .semibold))
+				Text(L("How can I help?", "W czym mogę pomóc?")).font(.system(size: 17, weight: .semibold))
 				ForEach(Array(prompts.enumerated()), id: \.element.id) { index, item in
 					Button { if let action = item.action { action() } else { send(item.prompt) } } label: {
 						HStack(spacing: 10) {
@@ -308,7 +308,7 @@ struct AIChatPanel: View {
 			}
 			if !chat.history.isEmpty {
 				VStack(alignment: .leading, spacing: 2) {
-					Text("Ostatnie rozmowy").font(Typography.meta.weight(.medium)).foregroundStyle(.secondary)
+					Text(L("Recent conversations", "Ostatnie rozmowy")).font(Typography.meta.weight(.medium)).foregroundStyle(.secondary)
 						.padding(.bottom, 4)
 					ForEach(Array(chat.history.prefix(6).enumerated()), id: \.element.id) { index, saved in
 						HistoryRow(chat: saved) { chat.open(saved) } onDelete: { chat.delete(saved) }
@@ -348,12 +348,12 @@ struct AIChatPanel: View {
 				}
 				.buttonStyle(.plain)
 				.padding(.bottom, 1).padding(.leading, 4)
-				.help("Załącz plik")
+				.help(L("Attach a file", "Załącz plik"))
 				MarkdownInput(text: $input, height: $inputHeight, focusRequest: focusRequest) { send(input) }
 					.frame(height: inputHeight)
 					.overlay(alignment: .topLeading) {
 						if input.isEmpty {
-							Text("Napisz do asystenta").font(Typography.body).foregroundStyle(.tertiary).allowsHitTesting(false)
+							Text(L("Message the assistant", "Napisz do asystenta")).font(Typography.body).foregroundStyle(.tertiary).allowsHitTesting(false)
 						}
 					}
 					.frame(minHeight: 28, alignment: .center)
@@ -370,7 +370,7 @@ struct AIChatPanel: View {
 				.disabled(!chat.busy && !canSend)
 				.opacity(!chat.busy && !canSend ? 0.4 : 1)
 				.padding(.bottom, 8)
-				.help(chat.busy ? "Zatrzymaj" : "Wyślij")
+				.help(chat.busy ? L("Stop", "Zatrzymaj") : L("Send", "Wyślij"))
 			}
 		}
 		.padding(.trailing, 12)
@@ -390,7 +390,7 @@ struct AIChatPanel: View {
 		let panel = NSOpenPanel()
 		panel.allowsMultipleSelection = true
 		panel.canChooseDirectories = false
-		panel.message = "Wybierz pliki dla asystenta: CSV, tekst, PDF, Word lub obrazy."
+		panel.message = L("Choose files for the assistant to read: CSV, text, PDF, Word or images.", "Wybierz pliki dla asystenta: CSV, tekst, PDF, Word lub obrazy.")
 		guard panel.runModal() == .OK else { return }
 		attach(panel.urls)
 	}
@@ -452,7 +452,7 @@ private struct HistoryRow: View {
 				Spacer(minLength: 4)
 				if isHovering {
 					Button(action: onDelete) { HIcon(.trash, size: 13).foregroundStyle(.secondary) }
-						.buttonStyle(.plain).help("Usuń")
+						.buttonStyle(.plain).help(L("Delete", "Usuń"))
 				}
 			}
 			.padding(.horizontal, 10).padding(.vertical, 6)
@@ -598,8 +598,8 @@ private struct ChatMessageRow: View {
 				.overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Color.accentColor.opacity(0.6), lineWidth: 1))
 				.onExitCommand { isEditing = false }
 			HStack(spacing: 6) {
-				Button("Anuluj") { isEditing = false }.buttonStyle(.pill).keyboardShortcut(.cancelAction)
-				Button("Zaktualizuj", action: update).buttonStyle(.pillProminent)
+				Button(L("Cancel", "Anuluj")) { isEditing = false }.buttonStyle(.pill).keyboardShortcut(.cancelAction)
+				Button(L("Update", "Zaktualizuj"), action: update).buttonStyle(.pillProminent)
 					.disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
 			}
 		}
@@ -807,7 +807,7 @@ private struct MessageActions: View {
 					.help(ChatTime.full(date))
 					.padding(.trailing, 4)
 			}
-			TitlebarIconButton(icon: copied ? .check : .copy, help: copied ? "Skopiowano" : "Kopiuj", tooltipAbove: true, iconSize: 14) {
+			TitlebarIconButton(icon: copied ? .check : .copy, help: copied ? L("Copied", "Skopiowano") : L("Copy", "Kopiuj"), tooltipAbove: true, iconSize: 14) {
 				NSPasteboard.general.clearContents()
 				NSPasteboard.general.setString(copyText ?? message.text, forType: .string)
 				copied = true
@@ -815,13 +815,13 @@ private struct MessageActions: View {
 			}
 			// Always beside Copy for the user's own messages; dimmed when this one cannot be edited.
 			if message.role == .user, let onEdit {
-				TitlebarIconButton(icon: .edit, help: canEdit ? "Edytuj wiadomość" : "Tej wiadomości nie można edytować",
+				TitlebarIconButton(icon: .edit, help: canEdit ? L("Edit email", "Edytuj wiadomość") : L("This message can't be edited", "Tej wiadomości nie można edytować"),
 								   isEnabled: !store.chat.busy, isDimmed: !canEdit, tooltipAbove: true, iconSize: 14) {
 					if canEdit { onEdit() }
 				}
 			}
 			if message.role == .user {
-				TitlebarIconButton(icon: .refresh, help: "Wygeneruj ponownie odpowiedź od tej wiadomości", isEnabled: canRegenerate, tooltipAbove: true, iconSize: 14) {
+				TitlebarIconButton(icon: .refresh, help: L("Regenerate the response from this message", "Wygeneruj ponownie odpowiedź od tej wiadomości"), isEnabled: canRegenerate, tooltipAbove: true, iconSize: 14) {
 					store.chat.regenerate(from: message.id, store: store)
 				}
 			}
@@ -838,9 +838,9 @@ private struct MessageActions: View {
 enum ChatTime {
 	static func label(_ date: Date, now: Date = Date()) -> String {
 		let seconds = max(0, Int(now.timeIntervalSince(date)))
-		if seconds < 60 { return "Przed chwilą" }
-		if seconds < 3_600 { let n = seconds / 60; return "\(n) \(plural(n, "minutę", "minuty", "minut")) temu" }
-		if seconds < 86_400 { let n = seconds / 3_600; return "\(n) \(plural(n, "godzinę", "godziny", "godzin")) temu" }
+		if seconds < 60 { return L("Just now", "Przed chwilą") }
+		if seconds < 3_600 { let n = seconds / 60; return L("\(n) minute\(n == 1 ? "" : "s") ago", "\(n) \(plural(n, "minutę", "minuty", "minut")) temu") }
+		if seconds < 86_400 { let n = seconds / 3_600; return L("\(n) hour\(n == 1 ? "" : "s") ago", "\(n) \(plural(n, "godzinę", "godziny", "godzin")) temu") }
 		return full(date)
 	}
 
@@ -850,7 +850,7 @@ enum ChatTime {
 	private static let formatter: DateFormatter = {
 		let f = DateFormatter()
 		f.locale = Locale(identifier: "en_US_POSIX")
-		f.dateFormat = "HH:mm, d MMM yyyy"
+		f.dateFormat = L("hh:mm a MMM, dd yyyy", "HH:mm, d MMM yyyy")
 		return f
 	}()
 }
@@ -873,18 +873,18 @@ private struct MCPOfferCard: View {
 				}
 				Spacer(minLength: 8)
 				if store.mcp.isSaved(offer.serverID) {
-					HStack(spacing: 4) { HIcon(.check, size: 12); Text("Zapisano w danych logowania MCP") }
+					HStack(spacing: 4) { HIcon(.check, size: 12); Text(L("Saved to MCP credentials", "Zapisano w danych logowania MCP")) }
 						.font(Typography.meta).foregroundStyle(.secondary)
 				} else if store.mcp.isPending(offer.serverID) {
-					Button("Zapisz") { problem = store.mcp.promote(offer.serverID) }
-						.buttonStyle(.pill).help("Zapisz w danych logowania MCP")
-					Button("Zawsze zapisuj dane logowania MCP") {
+					Button(L("Save", "Zapisz")) { problem = store.mcp.promote(offer.serverID) }
+						.buttonStyle(.pill).help(L("Save to MCP credentials", "Zapisz w danych logowania MCP"))
+					Button(L("Always save MCP credentials", "Zawsze zapisuj dane logowania MCP")) {
 						store.mcp.alwaysSave = true
 						problem = store.mcp.promote(offer.serverID)
 					}
-					.buttonStyle(.pill).help("Zapisuj nowe serwery MCP bez pytania. Wyłączysz to w Ustawienia → Dane logowania MCP.")
+					.buttonStyle(.pill).help(L("Save new MCP servers without asking. Turn it off in Settings → MCP Credentials.", "Zapisuj nowe serwery MCP bez pytania. Wyłączysz to w Ustawienia → Dane logowania MCP."))
 				} else {
-					Text("Wklej ponownie, aby zapisać").font(Typography.meta).foregroundStyle(.secondary)
+					Text(L("Paste it again to save", "Wklej ponownie, aby zapisać")).font(Typography.meta).foregroundStyle(.secondary)
 				}
 			}
 			if let problem { Text(problem).font(Typography.meta).foregroundStyle(.orange) }
@@ -908,7 +908,7 @@ private struct AttachmentChip: View {
 			Text(name).font(Typography.meta).lineLimit(1).truncationMode(.middle).frame(maxWidth: 180)
 			if let onRemove {
 				Button(action: onRemove) { HIcon(.close, size: 10).foregroundStyle(.secondary) }
-					.buttonStyle(.plain).help("Usuń")
+					.buttonStyle(.plain).help(L("Delete", "Usuń"))
 			}
 		}
 		.padding(.horizontal, 8).padding(.vertical, 4)
@@ -929,7 +929,7 @@ private struct ToolGroup: View {
 		}
 		let shown = labels.prefix(3).enumerated().map { $0.offset == 0 ? $0.element : Self.lowered($0.element) }
 		var text = shown.joined(separator: ", ")
-		if labels.count > 3 { text += " i \(labels.count - 3) więcej" }
+		if labels.count > 3 { text += L(" and \(labels.count - 3) more", " i \(labels.count - 3) więcej") }
 		return text + "…"
 	}
 
@@ -950,7 +950,7 @@ private struct ToolGroup: View {
 				.contentShape(Rectangle())
 			}
 			.buttonStyle(.plain)
-			.help(expanded ? "Ukryj kroki" : "Pokaż kroki")
+			.help(expanded ? L("Hide steps", "Ukryj kroki") : L("Show steps", "Pokaż kroki"))
 			if expanded {
 				VStack(alignment: .leading, spacing: 6) {
 					ForEach(runs) { ToolRow(run: $0) }
@@ -976,9 +976,9 @@ private struct ToolRow: View {
 			status
 			if run.status == .done, let id = run.draftID {
 				Button {
-					if let saved = run.draft { store.openChatDraft(saved) } else { store.editDraft(id, title: run.name == "draft_reply" ? "Odpowiedź" : "Nowa wiadomość") }
+					if let saved = run.draft { store.openChatDraft(saved) } else { store.editDraft(id, title: run.name == "draft_reply" ? L("Reply", "Odpowiedź") : L("New Message", "Nowa wiadomość")) }
 				} label: {
-					Text((run.draft?.isReply ?? (run.name == "draft_reply")) ? "Otwórz odpowiedź" : "Otwórz wiadomość")
+					Text((run.draft?.isReply ?? (run.name == "draft_reply")) ? L("Open reply", "Otwórz odpowiedź") : L("Open email", "Otwórz wiadomość"))
 						.font(Typography.meta.weight(.medium))
 						.padding(.horizontal, 8).padding(.vertical, 2)
 						.background(AppTheme.elevated, in: Capsule())
@@ -986,14 +986,14 @@ private struct ToolRow: View {
 						.contentShape(Capsule())
 				}
 				.buttonStyle(.plain)
-				.help("Otwórz tę wersję roboczą w edytorze")
+				.help(L("Open this draft in the composer", "Otwórz tę wersję roboczą w edytorze"))
 			}
 		}
 	}
 
 	private var label: String {
-		let base = run.status == .failed ? "\(AIMailTools.activity(run.name, done: true)) – niepowodzenie" : AIMailTools.activity(run.name, done: run.status == .done)
-		if run.status == .waiting { return "Czeka na Ciebie" + (run.detail.map { " — \($0)" } ?? "") }
+		let base = run.status == .failed ? L("\(AIMailTools.activity(run.name, done: true)) failed", "\(AIMailTools.activity(run.name, done: true)) – niepowodzenie") : AIMailTools.activity(run.name, done: run.status == .done)
+		if run.status == .waiting { return L("Waiting for you", "Czeka na Ciebie") + (run.detail.map { " — \($0)" } ?? "") }
 		return base + (run.detail.map { " — \($0)" } ?? "")
 	}
 
@@ -1020,7 +1020,7 @@ private struct ApprovalCard: View {
 
 	var body: some View {
 		VStack(alignment: .leading, spacing: 8) {
-			Text("Zezwolić \(approval.server) na uruchomienie \(approval.tool)?").font(Typography.bodySemibold)
+			Text(L("Allow \(approval.server) to run \(approval.tool)?", "Zezwolić \(approval.server) na uruchomienie \(approval.tool)?")).font(Typography.bodySemibold)
 			ScrollView {
 				Text(approval.arguments).font(.system(size: 11, design: .monospaced)).textSelection(.enabled)
 					.frame(maxWidth: .infinity, alignment: .leading)
@@ -1029,9 +1029,9 @@ private struct ApprovalCard: View {
 			.padding(8)
 			.background(AppTheme.background, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
 			HStack(spacing: 6) {
-				Button("Zezwól") { store.chat.decide(callID, .allowed) }.buttonStyle(.pillProminent)
-				Button("Zawsze zezwalaj") { store.chat.decide(callID, .always) }.buttonStyle(.pill)
-				Button("Odmów") { store.chat.decide(callID, .denied) }.buttonStyle(.pill)
+				Button(L("Allow", "Zezwól")) { store.chat.decide(callID, .allowed) }.buttonStyle(.pillProminent)
+				Button(L("Always allow", "Zawsze zezwalaj")) { store.chat.decide(callID, .always) }.buttonStyle(.pill)
+				Button(L("Deny", "Odmów")) { store.chat.decide(callID, .denied) }.buttonStyle(.pill)
 			}
 		}
 		.padding(10)
@@ -1066,7 +1066,7 @@ private struct QuoteBlock: View {
 					.contentShape(Rectangle())
 			}
 			.buttonStyle(.plain)
-			.help(copied ? "Skopiowano" : "Kopiuj")
+			.help(copied ? L("Copied", "Skopiowano") : L("Copy", "Kopiuj"))
 		}
 		.padding(.leading, 12).padding(.trailing, 6).padding(.vertical, 10)
 		.background(AppTheme.composerContextFill.opacity(0.6), in: RoundedRectangle(cornerRadius: 10, style: .continuous))

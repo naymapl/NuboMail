@@ -9,14 +9,14 @@ enum SettingsPage: String, CaseIterable, Identifiable {
 
 	var title: String {
 		switch self {
-		case .general: "Preferencje"
-		case .notifications: "Powiadomienia"
-		case .accounts: "Konta"
-		case .ai: "Dostawcy AI"
-		case .mcp: "Dane logowania MCP"
-		case .license: "Licencja"
-		case .support: "Pomoc"
-		case .about: "Wersja"
+		case .general: L("Preferences", "Preferencje")
+		case .notifications: L("Notifications", "Powiadomienia")
+		case .accounts: L("Accounts", "Konta")
+		case .ai: L("AI Providers", "Dostawcy AI")
+		case .mcp: L("MCP Credentials", "Dane logowania MCP")
+		case .license: L("License", "Licencja")
+		case .support: L("Support", "Pomoc")
+		case .about: L("Version", "Wersja")
 		}
 	}
 
@@ -42,8 +42,8 @@ enum SettingsSection: CaseIterable, Identifiable {
 
 	var title: String {
 		switch self {
-		case .general: "Ogólne"
-		case .about: "Informacje"
+		case .general: L("General", "Ogólne")
+		case .about: L("About", "Informacje")
 		}
 	}
 
@@ -68,7 +68,7 @@ enum ReadingSettings {
 	static let defaultPollInterval = 60
 	/// The choices for how often new mail is checked, in seconds.
 	static let pollIntervalOptions: [(label: String, value: Int)] = [
-		("Co 20 sekund", 20), ("Co minutę", 60), ("Co 5 minut", 300), ("Co 15 minut", 900),
+		(L("Every 20 seconds", "Co 20 sekund"), 20), (L("Every minute", "Co minutę"), 60), (L("Every 5 minutes", "Co 5 minut"), 300), (L("Every 15 minutes", "Co 15 minut"), 900),
 	]
 
 	/// Seconds between checks for new mail, for accounts without a setting of their own.

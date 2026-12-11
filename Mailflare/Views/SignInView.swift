@@ -41,7 +41,7 @@ struct SignInView: View {
 		.background(AppTheme.background)
 		.overlay(alignment: .topTrailing) {
 			if isPopup {
-				TitlebarIconButton(icon: .close, help: "Zamknij") { store.showAddAccount = false }
+				TitlebarIconButton(icon: .close, help: L("Close", "Zamknij")) { store.showAddAccount = false }
 					.keyboardShortcut(.cancelAction)
 					.padding(14)
 			}
@@ -82,10 +82,10 @@ struct SignInView: View {
 
 	private var heading: some View {
 		VStack(alignment: .leading, spacing: 6) {
-			Text(challenge != nil ? "Wpisz kod" : (isPopup ? "Dodaj konto" : "Zaloguj się"))
+			Text(challenge != nil ? L("Enter your code", "Wpisz kod") : (isPopup ? L("Add Account", "Dodaj konto") : L("Sign In", "Zaloguj się")))
 				.font(.system(size: 21, weight: .medium))
 			if challenge != nil {
-				Text("6-cyfrowy kod z aplikacji uwierzytelniającej lub kod odzyskiwania.")
+				Text(L("The 6-digit code from your authenticator app, or a recovery code.", "6-cyfrowy kod z aplikacji uwierzytelniającej lub kod odzyskiwania."))
 					.font(Typography.notice).foregroundStyle(.secondary)
 			}
 		}
@@ -141,16 +141,16 @@ struct SignInView: View {
 	private var accountFields: some View {
 		VStack(alignment: .leading, spacing: 14) {
 			if provider.kind == .mailflare {
-				labeled("Serwer") {
+				labeled(L("Server", "Serwer")) {
 					TextField("mail.example.com", text: $server).textFieldStyle(.card).autocorrectionDisabled()
 				}
 			}
-			labeled("E-mail") {
+			labeled(L("Email", "E-mail")) {
 				TextField("you@example.com", text: $email).textFieldStyle(.card).textContentType(.username).autocorrectionDisabled()
 			}
 			if !usesOAuth {
-				labeled("Hasło") {
-					CardSecureField(title: usesIMAP ? "Hasło aplikacji" : "Hasło lub hasło aplikacji", text: $password)
+				labeled(L("Password", "Hasło")) {
+					CardSecureField(title: usesIMAP ? L("App password", "Hasło aplikacji") : L("Password or app password", "Hasło lub hasło aplikacji"), text: $password)
 				}
 			}
 		}
@@ -160,10 +160,10 @@ struct SignInView: View {
 	@ViewBuilder
 	private var hint: some View {
 		if usesOAuth {
-			Text("Zalogujesz się na stronie \(provider.name). Mailflare nigdy nie widzi Twojego hasła.")
+			Text(L("You'll sign in on \(provider.name)'s own page. Mailflare never sees your password.", "Zalogujesz się na stronie \(provider.name). Mailflare nigdy nie widzi Twojego hasła."))
 				.font(Typography.meta).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
 		} else if usesIMAP {
-			Text("Gmail, iCloud, Yahoo i większość innych dostawców wymaga tu hasła aplikacji, a nie hasła do konta.")
+			Text(L("Gmail, iCloud, Yahoo and most other providers need an app password here, not your account password.", "Gmail, iCloud, Yahoo i większość innych dostawców wymaga tu hasła aplikacji, a nie hasła do konta."))
 				.font(Typography.meta).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
 		}
 	}
@@ -171,19 +171,19 @@ struct SignInView: View {
 	/// Other mail servers: JMAP needs one address, IMAP needs both servers.
 	private var customFields: some View {
 		VStack(alignment: .leading, spacing: 14) {
-			labeled("Protokół") {
-				Picker("Protokół", selection: $customProtocol) {
+			labeled(L("Protocol", "Protokół")) {
+				Picker(L("Protocol", "Protokół"), selection: $customProtocol) {
 					ForEach(MailProtocol.allCases) { Text($0.rawValue).tag($0) }
 				}
 				.pickerStyle(.segmented).labelsHidden()
 			}
 			if customProtocol == .jmap {
-				labeled("Serwer") {
+				labeled(L("Server", "Serwer")) {
 					TextField("https://mail.example.com", text: $server).textFieldStyle(.card).autocorrectionDisabled()
 				}
 			} else {
-				endpointCard("Przychodzące (IMAP)", endpoint: $incoming, showsUsername: true)
-				endpointCard("Wychodzące (SMTP)", endpoint: $outgoing, showsUsername: false)
+				endpointCard(L("Incoming (IMAP)", "Przychodzące (IMAP)"), endpoint: $incoming, showsUsername: true)
+				endpointCard(L("Outgoing (SMTP)", "Wychodzące (SMTP)"), endpoint: $outgoing, showsUsername: false)
 			}
 		}
 	}
@@ -192,7 +192,7 @@ struct SignInView: View {
 		VStack(alignment: .leading, spacing: 6) {
 			Text(title).font(Typography.meta.weight(.medium)).foregroundStyle(.secondary)
 			VStack(spacing: 0) {
-				settingRow("Serwer") {
+				settingRow(L("Server", "Serwer")) {
 					TextField("imap.example.com", text: endpoint.host).textFieldStyle(.plain).multilineTextAlignment(.trailing).autocorrectionDisabled()
 				}
 				rowDivider
@@ -200,15 +200,15 @@ struct SignInView: View {
 					TextField("993", text: portText(endpoint.port)).textFieldStyle(.plain).multilineTextAlignment(.trailing)
 				}
 				rowDivider
-				settingRow("Zabezpieczenia") {
-					Picker("Zabezpieczenia", selection: endpoint.security) {
-						ForEach(ConnectionSecurity.allCases) { Text($0 == .none ? "Brak" : $0.rawValue).tag($0) }
+				settingRow(L("Security", "Zabezpieczenia")) {
+					Picker(L("Security", "Zabezpieczenia"), selection: endpoint.security) {
+						ForEach(ConnectionSecurity.allCases) { Text($0 == .none ? L("None", "Brak") : $0.rawValue).tag($0) }
 					}
 					.labelsHidden().pickerStyle(.menu).fixedSize()
 				}
 				if showsUsername {
 					rowDivider
-					settingRow("Nazwa użytkownika") {
+					settingRow(L("Username", "Nazwa użytkownika")) {
 						TextField(provider.username(for: email.isEmpty ? "you@example.com" : email), text: $username)
 							.textFieldStyle(.plain).multilineTextAlignment(.trailing).autocorrectionDisabled()
 					}
@@ -241,10 +241,10 @@ struct SignInView: View {
 
 	private var mfaForm: some View {
 		VStack(alignment: .leading, spacing: 14) {
-			labeled("Kod weryfikacyjny") {
-				TextField("6-cyfrowy kod", text: $code).textFieldStyle(.card).autocorrectionDisabled().onSubmit(submit)
+			labeled(L("Verification code", "Kod weryfikacyjny")) {
+				TextField(L("6-digit code", "6-cyfrowy kod"), text: $code).textFieldStyle(.card).autocorrectionDisabled().onSubmit(submit)
 			}
-			Button("Zacznij od nowa") { challenge = nil; code = ""; error = nil }
+			Button(L("Start over", "Zacznij od nowa")) { challenge = nil; code = ""; error = nil }
 				.buttonStyle(.light).font(Typography.notice).foregroundStyle(Color.accentColor)
 		}
 	}
@@ -252,7 +252,7 @@ struct SignInView: View {
 	private var bottomBar: some View {
 		VStack(spacing: 10) {
 			Button(action: submit) {
-				Text(busy ? (challenge == nil ? "Logowanie…" : "Weryfikowanie…") : (challenge == nil ? (usesOAuth ? "Kontynuuj z \(provider.name)" : "Zaloguj się") : "Zweryfikuj"))
+				Text(busy ? (challenge == nil ? L("Signing in…", "Logowanie…") : L("Verifying…", "Weryfikowanie…")) : (challenge == nil ? (usesOAuth ? L("Continue with \(provider.name)", "Kontynuuj z \(provider.name)") : L("Sign In", "Zaloguj się")) : L("Verify", "Zweryfikuj")))
 					.font(.system(size: 14, weight: .semibold))
 					.frame(maxWidth: .infinity)
 					.padding(.vertical, 7)

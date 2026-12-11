@@ -42,15 +42,15 @@ enum ChatFiles {
 		let name = url.lastPathComponent
 		let ext = url.pathExtension.lowercased()
 		let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
-		guard size <= maxBytes else { throw Failure(message: "\(name) ma więcej niż 25 MB.") }
+		guard size <= maxBytes else { throw Failure(message: L("\(name) is larger than 25 MB.", "\(name) ma więcej niż 25 MB.")) }
 		let kind: ChatAttachment.Kind
 		if tableExtensions.contains(ext) { kind = .table }
 		else if textExtensions.contains(ext) { kind = .text }
 		else if ext == "pdf" { kind = .pdf }
 		else if documentExtensions.contains(ext) { kind = .document }
 		else if imageExtensions.contains(ext) { kind = .image }
-		else if ["xlsx", "xls", "numbers"].contains(ext) { throw Failure(message: "\(name): najpierw zapisz arkusz jako CSV, a potem go załącz.") }
-		else { throw Failure(message: "\(name): nie można odczytać tego rodzaju pliku. Użyj CSV, tekstu, PDF, Worda lub obrazu.") }
+		else if ["xlsx", "xls", "numbers"].contains(ext) { throw Failure(message: L("\(name): save the spreadsheet as CSV first, then attach that.", "\(name): najpierw zapisz arkusz jako CSV, a potem go załącz.")) }
+		else { throw Failure(message: L("\(name): this kind of file can't be read. Use CSV, text, PDF, Word or an image.", "\(name): nie można odczytać tego rodzaju pliku. Użyj CSV, tekstu, PDF, Worda lub obrazu.")) }
 
 		let id = UUID().uuidString
 		let target = folder(id)

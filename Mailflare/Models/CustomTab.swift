@@ -14,22 +14,22 @@ struct CustomTab: Identifiable, Codable, Hashable {
 			/// The name in the rule's kind menu.
 			var title: String {
 				switch self {
-				case .unread: "Nieprzeczytana"
-				case .from: "Od"
-				case .subject: "Temat zawiera"
-				case .text: "Zawiera słowa"
-				case .attachment: "Ma załącznik"
-				case .starred: "Oznaczona gwiazdką"
-				case .received: "Otrzymana"
+				case .unread: L("Is unread", "Nieprzeczytana")
+				case .from: L("From", "Od")
+				case .subject: L("Subject contains", "Temat zawiera")
+				case .text: L("Contains words", "Zawiera słowa")
+				case .attachment: L("Has an attachment", "Ma załącznik")
+				case .starred: L("Is starred", "Oznaczona gwiazdką")
+				case .received: L("Received", "Otrzymana")
 				}
 			}
 
 			/// What fills the value's place for the kinds that need none.
 			var hint: String? {
 				switch self {
-				case .unread: "Tylko nieprzeczytane wiadomości"
-				case .attachment: "Tylko wiadomości z załącznikami"
-				case .starred: "Tylko wiadomości oznaczone gwiazdką"
+				case .unread: L("Only mail not read yet", "Tylko nieprzeczytane wiadomości")
+				case .attachment: L("Only mail with files attached", "Tylko wiadomości z załącznikami")
+				case .starred: L("Only mail you starred", "Tylko wiadomości oznaczone gwiazdką")
 				default: nil
 				}
 			}
@@ -37,9 +37,9 @@ struct CustomTab: Identifiable, Codable, Hashable {
 			/// What the text field asks for, for the kinds that have one.
 			var placeholder: String? {
 				switch self {
-				case .from: "nazwa, adres lub @domena"
-				case .subject: "faktura, paragon"
-				case .text: "słowa w temacie, nadawcy lub podglądzie"
+				case .from: L("name, address or @domain", "nazwa, adres lub @domena")
+				case .subject: L("invoice, receipt", "faktura, paragon")
+				case .text: L("words in the subject, sender or preview", "słowa w temacie, nadawcy lub podglądzie")
 				default: nil
 				}
 			}
@@ -61,18 +61,18 @@ struct CustomTab: Identifiable, Codable, Hashable {
 		/// A text rule with nothing typed yet has nothing to match, so it is left out.
 		var isComplete: Bool { kind.placeholder == nil || !terms.isEmpty }
 
-		static let dayChoices: [(label: String, days: Int)] = [("Dzisiaj", 1), ("W ciągu ostatnich 7 dni", 7), ("W ciągu ostatnich 30 dni", 30)]
+		static let dayChoices: [(label: String, days: Int)] = [(L("Today", "Dzisiaj"), 1), (L("In the last 7 days", "W ciągu ostatnich 7 dni"), 7), (L("In the last 30 days", "W ciągu ostatnich 30 dni"), 30)]
 
 		/// The rule as a phrase: "from acme.com or news@x.com".
 		var summary: String {
 			switch kind {
 			case .unread: return "unread"
-			case .attachment: return "z załącznikiem"
+			case .attachment: return L("with an attachment", "z załącznikiem")
 			case .starred: return "starred"
-			case .received: return "otrzymane " + (Self.dayChoices.first { $0.days == days }?.label.lowercased() ?? "w ciągu ostatnich \(days) dni")
-			case .from: return "od " + terms.joined(separator: " lub ")
-			case .subject: return "temat zawiera " + terms.joined(separator: " lub ")
-			case .text: return "wspomina " + terms.joined(separator: " lub ")
+			case .received: return L("received ", "otrzymane ") + (Self.dayChoices.first { $0.days == days }?.label.lowercased() ?? L("in the last \(days) days", "w ciągu ostatnich \(days) dni"))
+			case .from: return L("from ", "od ") + terms.joined(separator: L(" or ", " lub "))
+			case .subject: return L("subject has ", "temat zawiera ") + terms.joined(separator: L(" or ", " lub "))
+			case .text: return L("mentions ", "wspomina ") + terms.joined(separator: L(" or ", " lub "))
 			}
 		}
 
@@ -108,7 +108,7 @@ struct CustomTab: Identifiable, Codable, Hashable {
 
 		var activeRules: [Rule] { rules.filter(\.isComplete) }
 
-		var summary: String { activeRules.map(\.summary).joined(separator: matchAll ? " i " : " lub ") }
+		var summary: String { activeRules.map(\.summary).joined(separator: matchAll ? L(" and ", " i ") : L(" or ", " lub ")) }
 
 		func matches(_ message: MessageSummary, now: Date) -> Bool {
 			let active = activeRules
@@ -144,7 +144,7 @@ struct CustomTab: Identifiable, Codable, Hashable {
 	}
 
 	/// Today is the one tab that is always there and cannot be changed: unread mail received today.
-	static let today = CustomTab(id: "today", name: "Dzisiaj", icon: AppIcon.smartMailbox.rawValue, matchAll: true,
+	static let today = CustomTab(id: "today", name: L("Today", "Dzisiaj"), icon: AppIcon.smartMailbox.rawValue, matchAll: true,
 								 rules: [Rule(kind: .unread), .received(days: 1)])
 
 	var isBuiltIn: Bool { id == Self.today.id }
@@ -160,8 +160,8 @@ struct CustomTab: Identifiable, Codable, Hashable {
 	/// "unread and (from Ann or starred)"
 	var summary: String {
 		let parts = activeRules.map(\.summary) + activeGroups.map { "(\($0.summary))" }
-		guard !parts.isEmpty else { return "Brak reguł" }
-		return parts.joined(separator: matchAll ? " i " : " lub ")
+		guard !parts.isEmpty else { return L("No rules yet", "Brak reguł") }
+		return parts.joined(separator: matchAll ? L(" and ", " i ") : L(" or ", " lub "))
 	}
 
 	func matches(_ message: MessageSummary, now: Date = .now) -> Bool {

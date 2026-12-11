@@ -13,13 +13,13 @@ struct MCPSettingsPage: View {
 
 	var body: some View {
 		SettingsGroup(
-			title: "Serwery MCP",
-			footer: "Asystent używa tych serwerów, aby wyszukiwać informacje i działać w innych usługach. Tokeny i klucze są przechowywane w pęku kluczy na tym Macu i nigdy nie są wysyłane do dostawcy AI. Dane logowania możesz też wkleić w czacie z asystentem. Asystent pyta, zanim uruchomi narzędzie, które może zmienić dane."
+			title: L("MCP Servers", "Serwery MCP"),
+			footer: L("The assistant uses these servers to look things up and act in other services. Tokens and keys are stored in your Keychain on this Mac and are never sent to the AI provider. You can also paste credentials into the assistant chat. The assistant asks before it runs a tool that could change data.", "Asystent używa tych serwerów, aby wyszukiwać informacje i działać w innych usługach. Tokeny i klucze są przechowywane w pęku kluczy na tym Macu i nigdy nie są wysyłane do dostawcy AI. Dane logowania możesz też wkleić w czacie z asystentem. Asystent pyta, zanim uruchomi narzędzie, które może zmienić dane.")
 		) {
 			SettingsRow {
 				VStack(alignment: .leading, spacing: 2) {
-					Text("Zawsze zapisuj dane logowania MCP").font(Typography.body)
-					Text("Zapisuj bez pytania serwery wklejone do asystenta.").font(Typography.meta).foregroundStyle(.secondary)
+					Text(L("Always save MCP credentials", "Zawsze zapisuj dane logowania MCP")).font(Typography.body)
+					Text(L("Save servers pasted into the assistant without asking.", "Zapisuj bez pytania serwery wklejone do asystenta.")).font(Typography.meta).foregroundStyle(.secondary)
 				}
 				Spacer(minLength: 8)
 				Toggle("", isOn: Binding(get: { mcp.alwaysSave }, set: { mcp.alwaysSave = $0 })).labelsHidden().toggleStyle(.switch)
@@ -27,7 +27,7 @@ struct MCPSettingsPage: View {
 			SettingsDivider()
 			if mcp.servers.isEmpty {
 				SettingsRow {
-					Text("Brak serwerów").font(Typography.body).foregroundStyle(.secondary)
+					Text(L("No servers yet", "Brak serwerów")).font(Typography.body).foregroundStyle(.secondary)
 					Spacer()
 				}
 			}
@@ -39,12 +39,12 @@ struct MCPSettingsPage: View {
 						Text("\(server.host) · \(server.auth.title)").font(Typography.meta).foregroundStyle(.secondary).lineLimit(1)
 					}
 					Spacer(minLength: 8)
-					Button("Edytuj") { edit(server, isNew: false) }.buttonStyle(.pill)
-					Button("Usuń") { if editing?.id == server.id { editing = nil }; mcp.remove(server.id) }.buttonStyle(.pill)
+					Button(L("Edit", "Edytuj")) { edit(server, isNew: false) }.buttonStyle(.pill)
+					Button(L("Delete", "Usuń")) { if editing?.id == server.id { editing = nil }; mcp.remove(server.id) }.buttonStyle(.pill)
 				}
 			}
 		}
-		WideButton(title: "Dodaj serwer MCP", icon: .add) { edit(MCPServer(name: "", url: ""), isNew: true) }
+		WideButton(title: L("Add MCP Server", "Dodaj serwer MCP"), icon: .add) { edit(MCPServer(name: "", url: ""), isNew: true) }
 			.sheet(isPresented: Binding(get: { editing != nil }, set: { if !$0 { editing = nil } })) {
 				MCPServerEditor(server: Binding(get: { editing ?? MCPServer(name: "", url: "") }, set: { editing = $0 }),
 								secret: $secret, isNew: editingIsNew) {
@@ -78,11 +78,11 @@ private struct MCPServerEditor: View {
 	private var problem: String? { MCPStore.problem(with: server, secret: effectiveSecret) }
 
 	var body: some View {
-		ModalScaffold(title: isNew ? "Nowy serwer MCP" : "Edytuj serwer MCP", width: 460) {
+		ModalScaffold(title: isNew ? L("New MCP Server", "Nowy serwer MCP") : L("Edit MCP Server", "Edytuj serwer MCP"), width: 460) {
 			VStack(alignment: .leading, spacing: 12) {
-				SettingsGroup(title: "Serwer") {
+				SettingsGroup(title: L("Server", "Serwer")) {
 					SettingsRow {
-						Text("Nazwa").font(Typography.body)
+						Text(L("Name", "Nazwa")).font(Typography.body)
 						Spacer(minLength: 12)
 						TextField("Paymug", text: $server.name)
 							.textFieldStyle(.plain).multilineTextAlignment(.trailing).font(Typography.body)
@@ -97,13 +97,13 @@ private struct MCPServerEditor: View {
 					}
 					SettingsDivider()
 					SettingsPicker(
-						title: "Autoryzacja",
+						title: L("Authorization", "Autoryzacja"),
 						options: MCPServer.Auth.allCases.map { ($0.title, $0) },
 						selection: $server.auth)
 					if server.auth == .header {
 						SettingsDivider()
 						SettingsRow {
-							Text("Nagłówek").font(Typography.body)
+							Text(L("Header", "Nagłówek")).font(Typography.body)
 							Spacer(minLength: 12)
 							TextField("X-API-Key", text: $server.headerName)
 								.textFieldStyle(.plain).multilineTextAlignment(.trailing).font(Typography.body)
@@ -113,9 +113,9 @@ private struct MCPServerEditor: View {
 					if server.auth != .none {
 						SettingsDivider()
 						SettingsRow {
-							Text(server.auth == .bearer ? "Token" : "Wartość").font(Typography.body)
+							Text(server.auth == .bearer ? "Token" : L("Value", "Wartość")).font(Typography.body)
 							Spacer(minLength: 12)
-							SecureField(hasSavedSecret ? "Zapisano w pęku kluczy — zostaw puste, aby zachować" : "Wklej token lub klucz", text: $secret)
+							SecureField(hasSavedSecret ? L("Saved in Keychain — leave empty to keep", "Zapisano w pęku kluczy — zostaw puste, aby zachować") : L("Paste the token or key", "Wklej token lub klucz"), text: $secret)
 								.textFieldStyle(.plain).multilineTextAlignment(.trailing).font(Typography.body)
 						}
 					}
@@ -126,10 +126,10 @@ private struct MCPServerEditor: View {
 				}
 				if !server.allowedTools.isEmpty {
 					HStack {
-						Text("Zawsze dozwolone: \(server.allowedTools.joined(separator: ", "))")
+						Text(L("Always allowed: \(server.allowedTools.joined(separator: ", "))", "Zawsze dozwolone: \(server.allowedTools.joined(separator: ", "))"))
 							.font(Typography.meta).foregroundStyle(.secondary).lineLimit(2)
 						Spacer(minLength: 8)
-						Button("Resetuj") {
+						Button(L("Reset", "Resetuj")) {
 							store.mcp.forgetApprovals(for: server.id)
 							server.allowedTools = []
 						}.buttonStyle(.pill)
@@ -140,12 +140,12 @@ private struct MCPServerEditor: View {
 		} footer: {
 			HStack(spacing: 8) {
 				Button { Task { await test() } } label: {
-					if testing { ProgressView().controlSize(.small) } else { Text("Testuj połączenie") }
+					if testing { ProgressView().controlSize(.small) } else { Text(L("Test Connection", "Testuj połączenie")) }
 				}
 				.buttonStyle(.pill).disabled(testing || problem != nil)
 				Spacer()
-				Button("Anuluj", action: close).buttonStyle(.pill).keyboardShortcut(.cancelAction)
-				Button("Zapisz", action: save).buttonStyle(.pillProminent).disabled(problem != nil)
+				Button(L("Cancel", "Anuluj"), action: close).buttonStyle(.pill).keyboardShortcut(.cancelAction)
+				Button(L("Save", "Zapisz"), action: save).buttonStyle(.pillProminent).disabled(problem != nil)
 			}
 		}
 	}
@@ -166,7 +166,7 @@ private struct MCPServerEditor: View {
 			let tools = try await MCPStore.test(server, secret: effectiveSecret)
 			messageIsError = false
 			let names = tools.prefix(6).map(\.name).joined(separator: ", ")
-			message = tools.isEmpty ? "Połączono. Serwer nie udostępnia narzędzi." : "Połączono. \(tools.count) \(plural(tools.count, "narzędzie", "narzędzia", "narzędzi")):  \(names)\(tools.count > 6 ? "…" : "")"
+			message = tools.isEmpty ? L("Connected. The server lists no tools.", "Połączono. Serwer nie udostępnia narzędzi.") : L("Connected. \(tools.count) tool\(tools.count == 1 ? "" : "s"): \(names)\(tools.count > 6 ? "…" : "")", "Połączono. \(tools.count) \(plural(tools.count, "narzędzie", "narzędzia", "narzędzi")):  \(names)\(tools.count > 6 ? "…" : "")")
 		} catch {
 			messageIsError = true
 			message = error.localizedDescription

@@ -7,6 +7,7 @@ struct MailflareApp: App {
 
 	init() {
 		AppAppearance.applySaved()
+		AppLanguage.applySaved()
 		// Before the store opens the mail database, which may still be in the old sandbox container.
 		ContainerMigration.run()
 		_store = State(initialValue: MailStore())
@@ -29,19 +30,19 @@ struct MailflareApp: App {
 		.defaultSize(width: 1180, height: 740)
 		.commands {
 			CommandGroup(replacing: .newItem) {
-				Button("Nowa wiadomość") { store.newMessage() }
+				Button(L("New Message", "Nowa wiadomość")) { store.newMessage() }
 					.keyboardShortcut("n")
 					.disabled(store.phase != .ready)
-				Button("Dodaj konto…") { store.showAddAccount = true }
+				Button(L("Add Account…", "Dodaj konto…")) { store.showAddAccount = true }
 					.disabled(store.phase != .ready)
 				Divider()
-				Button("Sprawdź pocztę") { store.checkMailNow() }
+				Button(L("Check for New Mail", "Sprawdź pocztę")) { store.checkMailNow() }
 					.keyboardShortcut("r")
 					.disabled(store.phase != .ready)
 			}
 			CommandGroup(after: .pasteboard) {
 				Divider()
-				Button("Usuń wiadomość") {
+				Button(L("Delete Message", "Usuń wiadomość")) {
 					// In a text field ⌘⌫ keeps its usual meaning: delete to the start of the line.
 					if NSApp.keyWindow?.firstResponder is NSText {
 						NSApp.sendAction(#selector(NSResponder.deleteToBeginningOfLine(_:)), to: nil, from: nil)
@@ -53,12 +54,12 @@ struct MailflareApp: App {
 				.disabled(store.phase != .ready || (store.selectedID == nil && store.multiSelection.isEmpty))
 			}
 			CommandGroup(replacing: .appSettings) {
-				Button("Ustawienia…") { store.settingsPage = store.settingsPage ?? .general }
+				Button(L("Settings…", "Ustawienia…")) { store.settingsPage = store.settingsPage ?? .general }
 					.keyboardShortcut(",")
 					.disabled(store.phase != .ready)
 			}
 			CommandGroup(after: .appInfo) {
-				Button("Sprawdź uaktualnienia…") { Task { await updater.check() } }
+				Button(L("Check for Updates…", "Sprawdź uaktualnienia…")) { Task { await updater.check() } }
 			}
 		}
 	}

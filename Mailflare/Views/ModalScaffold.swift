@@ -31,7 +31,7 @@ struct ModalScaffold<Content: View, Footer: View>: View {
 		VStack(spacing: 0) {
 			HStack {
 				Text(title).font(Typography.bodySemibold).frame(maxWidth: .infinity, alignment: .leading)
-				TitlebarIconButton(icon: .cancel, help: "Zamknij") { dismiss() }
+				TitlebarIconButton(icon: .cancel, help: L("Close", "Zamknij")) { dismiss() }
 			}
 			.padding(.horizontal, 12).padding(.leading, 4).padding(.vertical, 10)
 			Rectangle().fill(AppTheme.cardStroke).frame(height: 1).padding(.horizontal, 16)
