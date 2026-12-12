@@ -618,7 +618,8 @@ struct MessageWebView: NSViewRepresentable {
 		<meta http-equiv="Content-Security-Policy" content="\(csp)">
 		<meta name="color-scheme" content="\(scheme)">
 		<style>html,body{margin:0;padding:0;overflow-x:hidden}\(paper)
-		#c{font:14px -apple-system,system-ui;padding:16px 20px;word-wrap:break-word;overflow-wrap:anywhere}
+		/* flow-root: the wrapper holds floated mail layouts too, so its height is the whole message */
+		#c{display:flow-root;font:14px -apple-system,system-ui;padding:16px 20px;word-wrap:break-word;overflow-wrap:anywhere}
 		img{max-width:100%;height:auto}pre{font-family:inherit;white-space:pre-wrap}</style></head><body><div id="c">\(html)</div></body></html>
 		"""
 		view.loadHTMLString(doc, baseURL: nil)
