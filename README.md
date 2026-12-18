@@ -94,6 +94,7 @@
 | <kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>F</kbd> | Przekaż dalej | | <kbd>⌃</kbd> <kbd>⌘</kbd> <kbd>S</kbd> | Pokaż / ukryj pasek boczny |
 | <kbd>⌘</kbd> <kbd>↩</kbd> | Wyślij | | <kbd>⌘</kbd> <kbd>,</kbd> | Ustawienia |
 | <kbd>Spacja</kbd> | Quick Look załącznika | | <kbd>⎋</kbd> | Wróć do skrzynki (z ustawień) |
+| <kbd>⌘</kbd> <kbd>A</kbd> | Zaznacz wszystkie wiadomości | | | |
 
 ## Instalacja
 
