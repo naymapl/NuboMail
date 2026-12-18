@@ -67,6 +67,7 @@
 ### 🗂️ Porządkowanie i szukanie
 
 - Archiwizuj, usuwaj (<kbd>⌘</kbd> <kbd>⌫</kbd>), oznaczaj jako spam, flaguj i przenoś do folderów.
+- **Przeciągnij i upuść:** przeciągnij wiadomość (albo kilka zaznaczonych) z listy na Skrzynkę odbiorczą, Archiwum, Spam, Kosz lub własny folder na pasku bocznym.
 - **Dźwięk usuwania** jak w Finderze – do wyboru dźwięk kosza Findera lub Docka, albo wyłączony.
 - **„Przenieś do skrzynki odbiorczej”** w koszu, spamie i archiwum.
 - **Wypisz się** z newslettera jednym kliknięciem.
