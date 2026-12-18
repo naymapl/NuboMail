@@ -46,7 +46,7 @@ final class MailStore {
 	var inboxUnread = 0
 	/// The address mailbox the sidebar is scoped to; nil means all inboxes.
 	var scopeID: String? = UserDefaults.standard.string(forKey: "scopeInbox")
-	var brandName = "Mailflare"
+	var brandName = "NuboMail"
 	var displayBrandName: String { brandName }
 	let profiles = AccountProfiles()
 	/// Names and descriptions given to senders and recipients, kept on this Mac.
@@ -260,7 +260,7 @@ final class MailStore {
 		notifier.open = { [weak self] account, message in self?.openMessage(accountID: account, messageID: message) }
 		do {
 			var base = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
-				.appendingPathComponent("Mailflare", isDirectory: true)
+				.appendingPathComponent(RenameMigration.folderName, isDirectory: true)
 			#if DEBUG
 			// Debug builds can point at a scratch directory so tests never touch a real account's cache.
 			if let scratch = ProcessInfo.processInfo.environment["MAILFLARE_DATA_DIR"] { base = URL(fileURLWithPath: scratch, isDirectory: true) }
@@ -279,7 +279,7 @@ final class MailStore {
 	private var accountID: String { account?.id ?? "" }
 
 	static var dataDirectoryDescription: String {
-		(FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?.appendingPathComponent("Mailflare").path ?? "Application Support/Mailflare")
+		(FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?.appendingPathComponent(RenameMigration.folderName).path ?? "Application Support/NuboMail")
 			.replacingOccurrences(of: NSHomeDirectory(), with: "~")
 	}
 
@@ -592,7 +592,7 @@ final class MailStore {
 		compose = nil; minimizedDraft = nil; searchText = ""; settingsPage = nil
 		// VIPs and reminders belong to the account that was signed in.
 		vips = []; reminders = [:]
-		scopeID = nil; brandName = "Mailflare"
+		scopeID = nil; brandName = "NuboMail"
 		UserDefaults.standard.removeObject(forKey: "scopeInbox")
 		UserDefaults.standard.removeObject(forKey: "vips")
 		UserDefaults.standard.removeObject(forKey: "reminders")
@@ -1324,12 +1324,12 @@ final class MailStore {
 	func loadBrand() {
 		guard let account else { return }
 		let key = "brand.\(account.id)"
-		brandName = UserDefaults.standard.string(forKey: key) ?? "Mailflare"
+		brandName = UserDefaults.standard.string(forKey: key) ?? "NuboMail"
 		let id = account.id
 		Task {
 			guard let json = await Self.fetchBranding(of: account), self.account?.id == id else { return }
 			guard let name = json["appName"] as? String else { return }
-			brandName = name.isEmpty ? "Mailflare" : name
+			brandName = name.isEmpty ? "NuboMail" : name
 			UserDefaults.standard.set(brandName, forKey: key)
 		}
 	}
@@ -1419,7 +1419,7 @@ final class MailStore {
 		}
 		switch sidebar {
 		case .mailbox(let id):
-			guard let box = mailbox(id) else { return "Mailflare" }
+			guard let box = mailbox(id) else { return "NuboMail" }
 			let parent = box.parentId.flatMap(mailbox)?.name ?? ""
 			return parent.isEmpty ? box.name : "\(box.name) — \(parent)"
 		case .allInboxes: return scopedTitle(L("Inbox", "Skrzynka odbiorcza"), all: L("Inboxes", "Skrzynki odbiorcze"))
@@ -1432,7 +1432,7 @@ final class MailStore {
 		case .allTrash: return scopedTitle(L("Trash", "Kosz"), all: L("Trash", "Kosz"))
 		case .allArchive: return scopedTitle(L("Archive", "Archiwum"), all: L("Archive", "Archiwum"))
 		case .smartToday: return L("Today", "Dzisiaj")
-		case .customTab(let id): return customTab(id)?.name ?? "Mailflare"
+		case .customTab(let id): return customTab(id)?.name ?? "NuboMail"
 		}
 	}
 

@@ -237,7 +237,7 @@ private struct GeneralSettings: View {
 			if language != AppLanguage.current.rawValue {
 				SettingsDivider()
 				SettingsRow {
-					Text(L("Restart Mailflare to switch the language.", "Uruchom Mailflare ponownie, aby zmienić język."))
+					Text(L("Restart NuboMail to switch the language.", "Uruchom NuboMail ponownie, aby zmienić język."))
 						.font(Typography.body).foregroundStyle(.secondary)
 					Spacer(minLength: 8)
 					Button(L("Restart Now", "Uruchom ponownie")) { AppLanguage.relaunch() }
@@ -246,7 +246,7 @@ private struct GeneralSettings: View {
 			}
 		}
 		SettingsGroup(title: L("Startup", "Uruchamianie")) {
-			SettingsToggle(title: L("Open Mailflare at login", "Otwieraj Mailflare po zalogowaniu"), isOn: Binding(
+			SettingsToggle(title: L("Open NuboMail at login", "Otwieraj NuboMail po zalogowaniu"), isOn: Binding(
 				get: { launchAtLogin },
 				set: { launchAtLogin = $0; if !LaunchAtLogin.set($0) { launchAtLogin = LaunchAtLogin.isEnabled } }
 			))
@@ -322,18 +322,18 @@ private struct NotificationSettingsPage: View {
 
 	private var allowDetail: String {
 		switch store.notifier.authorization {
-		case .denied: L("Turned off for Mailflare in System Settings. Turn it on there, then come back.", "Wyłączone dla Mailflare w Ustawieniach systemowych. Włącz je tam i wróć.")
-		case .notDetermined: L("Mailflare will ask macOS for permission.", "Mailflare poprosi macOS o pozwolenie.")
-		default: L("Alert on new mail in any account's inbox. Turning this off stops Mailflare's alerts; macOS's own setting stays as it is.", "Powiadamiaj o nowej poczcie w skrzynce dowolnego konta. Wyłączenie zatrzymuje powiadomienia Mailflare; ustawienie macOS pozostaje bez zmian.")
+		case .denied: L("Turned off for NuboMail in System Settings. Turn it on there, then come back.", "Wyłączone dla NuboMail w Ustawieniach systemowych. Włącz je tam i wróć.")
+		case .notDetermined: L("NuboMail will ask macOS for permission.", "NuboMail poprosi macOS o pozwolenie.")
+		default: L("Alert on new mail in any account's inbox. Turning this off stops NuboMail's alerts; macOS's own setting stays as it is.", "Powiadamiaj o nowej poczcie w skrzynce dowolnego konta. Wyłączenie zatrzymuje powiadomienia NuboMail; ustawienie macOS pozostaje bez zmian.")
 		}
 	}
 
 	var body: some View {
-		SettingsGroup(title: L("Notifications", "Powiadomienia"), footer: L("Mailflare checks for new mail while it is open, as often as set under Preferences or on an account's page. Each account can be muted on its page under Accounts.", "Mailflare sprawdza nową pocztę, gdy jest otwarty, tak często, jak ustawiono w Preferencjach lub na stronie konta. Każde konto można wyciszyć na jego stronie w Kontach.")) {
+		SettingsGroup(title: L("Notifications", "Powiadomienia"), footer: L("NuboMail checks for new mail while it is open, as often as set under Preferences or on an account's page. Each account can be muted on its page under Accounts.", "NuboMail sprawdza nową pocztę, gdy jest otwarty, tak często, jak ustawiono w Preferencjach lub na stronie konta. Każde konto można wyciszyć na jego stronie w Kontach.")) {
 			SettingsToggle(title: L("Allow notifications", "Zezwalaj na powiadomienia"), detail: allowDetail, isOn: allowSwitch)
 			SettingsDivider()
 			SettingsRow {
-				Text(L("Banner style and sounds for Mailflare are also managed by macOS.", "Styl banerów i dźwięki Mailflare są też zarządzane przez macOS."))
+				Text(L("Banner style and sounds for NuboMail are also managed by macOS.", "Styl banerów i dźwięki NuboMail są też zarządzane przez macOS."))
 					.font(Typography.meta).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
 				Spacer(minLength: 8)
 				Button(L("Open System Settings", "Otwórz Ustawienia systemowe")) { MailNotifier.openSystemSettings() }
@@ -650,7 +650,7 @@ private struct AccountDetail: View {
 					set: { store.notifier.setNotifies($0, accountID: account.id) }))
 			}
 
-			SettingsGroup(title: L("New Mail", "Nowa poczta"), footer: store.isPushed(account.id) ? L("This account's new mail arrives as soon as the server has it, so there is no interval to choose.", "Nowa poczta tego konta przychodzi, gdy tylko serwer ją otrzyma, więc nie trzeba wybierać częstotliwości.") : L("How often this account is checked while Mailflare is open.", "Jak często to konto jest sprawdzane, gdy Mailflare jest otwarty.")) {
+			SettingsGroup(title: L("New Mail", "Nowa poczta"), footer: store.isPushed(account.id) ? L("This account's new mail arrives as soon as the server has it, so there is no interval to choose.", "Nowa poczta tego konta przychodzi, gdy tylko serwer ją otrzyma, więc nie trzeba wybierać częstotliwości.") : L("How often this account is checked while NuboMail is open.", "Jak często to konto jest sprawdzane, gdy NuboMail jest otwarty.")) {
 				if store.isPushed(account.id) {
 					SettingsRow { Text(L("Delivered instantly", "Dostarczana natychmiast")).font(Typography.body) }
 				} else {
@@ -841,10 +841,10 @@ private struct SignaturePreview: NSViewRepresentable {
 }
 
 private struct SupportSettings: View {
-	private static let issuesURL = URL(string: "https://github.com/naymapl/mailflare-macos-pl/issues")!
+	private static let issuesURL = URL(string: "https://github.com/naymapl/NuboMail/issues")!
 
 	var body: some View {
-		SettingsGroup(title: L("Need help?", "Potrzebujesz pomocy?"), footer: L("Include your macOS version, the Mailflare version (see Version) and, for a bug, the steps that cause it. Please leave out passwords, API keys and private mail.", "Podaj wersję macOS, wersję Mailflare (zobacz Wersja) oraz, w przypadku błędu, kroki, które go wywołują. Nie podawaj haseł, kluczy API ani prywatnej poczty.")) {
+		SettingsGroup(title: L("Need help?", "Potrzebujesz pomocy?"), footer: L("Include your macOS version, the NuboMail version (see Version) and, for a bug, the steps that cause it. Please leave out passwords, API keys and private mail.", "Podaj wersję macOS, wersję NuboMail (zobacz Wersja) oraz, w przypadku błędu, kroki, które go wywołują. Nie podawaj haseł, kluczy API ani prywatnej poczty.")) {
 			VStack(alignment: .leading, spacing: 6) {
 				Text(L("Found a bug, or want a feature?", "Znalazłeś błąd albo chcesz nowej funkcji?")).font(Typography.bodySemibold)
 				Text(L("Create an issue on GitHub and describe what happened or what you would like. Every report is read there.", "Utwórz zgłoszenie na GitHubie i opisz, co się stało lub czego potrzebujesz. Każde zgłoszenie jest czytane."))
@@ -855,7 +855,7 @@ private struct SupportSettings: View {
 			SettingsRow {
 				Text(L("Issues", "Zgłoszenia")).font(Typography.body)
 				Spacer(minLength: 16)
-				Text("github.com/naymapl/mailflare-macos-pl/issues").font(Typography.meta).foregroundStyle(.secondary)
+				Text("github.com/naymapl/NuboMail/issues").font(Typography.meta).foregroundStyle(.secondary)
 					.lineLimit(1).truncationMode(.middle).textSelection(.enabled)
 			}
 		}
@@ -870,7 +870,7 @@ private struct AboutSettings: View {
 	}
 
 	var body: some View {
-		SettingsGroup(title: "Mailflare") {
+		SettingsGroup(title: "NuboMail", footer: L("Based on Mailflare for macOS by Hieu Nguyen, licensed under the GNU AGPL v3.", "Na bazie Mailflare for macOS autorstwa Hieu Nguyena, na licencji GNU AGPL v3.")) {
 			SettingsRow {
 				Text(L("Version", "Wersja")).font(Typography.body)
 				Spacer()

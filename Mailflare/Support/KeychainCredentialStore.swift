@@ -5,16 +5,26 @@ import Security
 /// Account secrets (app passwords or device keys) live in the Keychain, keyed by the core's
 /// account id. The core asks for them per request and never writes them to its database.
 final class KeychainCredentialStore: CredentialStore {
-	private let service = "xyz.hieunguyen.Mailflare.account"
+	private let service = "pl.nayma.NuboMail.account"
+	/// Where Mailflare PL, this app's former name, kept the same secrets.
+	private let legacyService = "\(RenameMigration.oldBundleID).account"
 
-	private func query(_ accountId: String) -> [String: Any] {
+	private func query(_ accountId: String, service: String? = nil) -> [String: Any] {
 		[kSecClass as String: kSecClassGenericPassword,
-		 kSecAttrService as String: service,
+		 kSecAttrService as String: service ?? self.service,
 		 kSecAttrAccount as String: accountId]
 	}
 
 	func load(accountId: String) -> String? {
-		var request = query(accountId)
+		if let secret = read(query(accountId)) { return secret }
+		// Signed in under the old name: copy the secret over once. macOS may ask to allow access.
+		guard let secret = read(query(accountId, service: legacyService)) else { return nil }
+		_ = save(accountId: accountId, secret: secret)
+		return secret
+	}
+
+	private func read(_ query: [String: Any]) -> String? {
+		var request = query
 		request[kSecReturnData as String] = true
 		request[kSecMatchLimit as String] = kSecMatchLimitOne
 		var item: CFTypeRef?

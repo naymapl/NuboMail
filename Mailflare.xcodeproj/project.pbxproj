@@ -11,7 +11,7 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
-		049EB8F53088886A00838D5E /* Mailflare.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Mailflare.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		049EB8F53088886A00838D5E /* NuboMail.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = NuboMail.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -45,7 +45,7 @@
 		049EB8F63088886A00838D5E /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				049EB8F53088886A00838D5E /* Mailflare.app */,
+				049EB8F53088886A00838D5E /* NuboMail.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -73,7 +73,7 @@
 				A1B2C3D4E5F600010000BB03 /* MailflareCore */,
 			);
 			productName = Mailflare;
-			productReference = 049EB8F53088886A00838D5E /* Mailflare.app */;
+			productReference = 049EB8F53088886A00838D5E /* NuboMail.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
@@ -272,7 +272,7 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Mailflare/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = Mailflare;
+				INFOPLIST_KEY_CFBundleDisplayName = NuboMail;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -281,8 +281,8 @@
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				MAILFLARE_OAUTH_MICROSOFT_CLIENT_ID = "509ebb90-d7a2-4fd8-847b-3307433093d1";
 				MARKETING_VERSION = 1.8;
-				PRODUCT_BUNDLE_IDENTIFIER = xyz.hieunguyen.Mailflare;
-				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = pl.nayma.NuboMail;
+				PRODUCT_NAME = NuboMail;
 				REGISTER_APP_GROUPS = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
@@ -303,7 +303,7 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Mailflare/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = Mailflare;
+				INFOPLIST_KEY_CFBundleDisplayName = NuboMail;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -312,8 +312,8 @@
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				MAILFLARE_OAUTH_MICROSOFT_CLIENT_ID = "509ebb90-d7a2-4fd8-847b-3307433093d1";
 				MARKETING_VERSION = 1.8;
-				PRODUCT_BUNDLE_IDENTIFIER = xyz.hieunguyen.Mailflare;
-				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = pl.nayma.NuboMail;
+				PRODUCT_NAME = NuboMail;
 				REGISTER_APP_GROUPS = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;

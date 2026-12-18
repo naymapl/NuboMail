@@ -160,7 +160,7 @@ struct SignInView: View {
 	@ViewBuilder
 	private var hint: some View {
 		if usesOAuth {
-			Text(L("You'll sign in on \(provider.name)'s own page. Mailflare never sees your password.", "Zalogujesz się na stronie \(provider.name). Mailflare nigdy nie widzi Twojego hasła."))
+			Text(L("You'll sign in on \(provider.name)'s own page. NuboMail never sees your password.", "Zalogujesz się na stronie \(provider.name). NuboMail nigdy nie widzi Twojego hasła."))
 				.font(Typography.meta).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
 		} else if usesIMAP {
 			Text(L("Gmail, iCloud, Yahoo and most other providers need an app password here, not your account password.", "Gmail, iCloud, Yahoo i większość innych dostawców wymaga tu hasła aplikacji, a nie hasła do konta."))
@@ -329,7 +329,7 @@ struct SignInView: View {
 	private func submit() {
 		guard canSubmit, !busy else { return }
 		busy = true; error = nil; store.banner = nil
-		let device = "Mailflare (\(Host.current().localizedName ?? "Mac"))"
+		let device = "NuboMail (\(Host.current().localizedName ?? "Mac"))"
 		Task {
 			defer { busy = false }
 			do {

@@ -10,7 +10,7 @@ import Observation
 @MainActor
 @Observable
 final class AccountProfiles {
-	static let defaultSignature = L("Sent from Mailflare Desktop", "Wysłano z Mailflare Desktop")
+	static let defaultSignature = L("Sent from NuboMail", "Wysłano z NuboMail")
 
 	private struct Entry: Codable {
 		var name: String?

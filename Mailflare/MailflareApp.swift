@@ -5,6 +5,8 @@ struct MailflareApp: App {
 	@State private var store: MailStore
 
 	init() {
+		// First, so the settings below already read the values carried over from Mailflare PL.
+		RenameMigration.run()
 		AppAppearance.applySaved()
 		AppLanguage.applySaved()
 		// Before the store opens the mail database, which may still be in the old sandbox container.

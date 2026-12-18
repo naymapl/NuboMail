@@ -1,85 +1,174 @@
-<img src="docs/icon.png" alt="Mailflare" width="128" height="128">
+<p align="center">
+  <img src="docs/icon.png" width="128" alt="Ikona NuboMail">
+</p>
 
-# Mailflare for macOS — wersja PL
+<h1 align="center">NuboMail</h1>
 
-> **To jest zmodyfikowana wersja** aplikacji [Mailflare for macOS](https://github.com/hieunc229/mailflare-macos) autorstwa Hieu Nguyena, udostępniona na tej samej licencji AGPL-3.0.
->
-> **Zmiany względem oryginału:**
-> - Interfejs po polsku, z przełącznikiem języka Polski / English w Ustawieniach.
-> - Usunięte: funkcje AI (asystent, AI Writer, podsumowania), dane logowania MCP, automatyczne aktualizacje i licencja Pro.
-> - Podpisy w HTML (z podglądem) obok zwykłych tekstowych.
-> - Załączniki nad treścią wiadomości, z ikonami typów plików, Quick Look (spacja), „Zapisz załącznik” i „Zapisz wszystkie”.
-> - Awatary nadawców: Gravatar, a potem logo domeny.
-> - ⌘R sprawdza pocztę, ⌘⌫ przenosi do kosza, „Przenieś do skrzynki odbiorczej” w koszu, spamie i archiwum.
-> - Wątki Gmail bez zdublowanych wiadomości, nowa niebieska ikona, drobne poprawki wyglądu.
->
-> Rdzeń pocztowy [`mailflare-core`](https://github.com/hieunc229/mailflare-core) jest używany bez zmian. Poniżej oryginalny opis projektu (funkcje AI i aktualizacje zostały usunięte).
+<p align="center">
+  <b>Szybki, natywny klient poczty dla macOS – po polsku.</b><br>
+  Gmail, Outlook, iCloud i dowolny serwer IMAP w jednym oknie. Bez AI, bez abonamentu i bez zbędnego balastu.
+</p>
 
-A fast Mac mail app for your Mailflare server, Gmail, Outlook, iCloud and more.
+<p align="center">
+  <a href="https://github.com/naymapl/NuboMail/releases/latest"><img src="https://img.shields.io/github/v/release/naymapl/NuboMail?label=wersja&color=1a84ff" alt="Najnowsza wersja"></a>
+  <img src="https://img.shields.io/badge/macOS-14%2B-000000?logo=apple&logoColor=white" alt="macOS 14+">
+  <img src="https://img.shields.io/badge/Apple%20Silicon-M1%2B-555555" alt="Apple Silicon">
+  <img src="https://img.shields.io/badge/Swift-SwiftUI-F05138?logo=swift&logoColor=white" alt="Swift i SwiftUI">
+  <img src="https://img.shields.io/badge/j%C4%99zyk-PL%20%7C%20EN-38bdf8" alt="Polski i angielski">
+  <img src="https://img.shields.io/badge/licencja-AGPL--3.0-blue" alt="Licencja AGPL-3.0">
+</p>
 
-![](docs/demo.png)
+<p align="center">
+  <a href="https://github.com/naymapl/NuboMail/releases/latest"><b>⬇︎ Pobierz NuboMail dla macOS</b></a>
+  &nbsp;·&nbsp;
+  <a href="#instalacja">Instalacja</a>
+  &nbsp;·&nbsp;
+  <a href="#skróty-klawiszowe">Skróty</a>
+  &nbsp;·&nbsp;
+  <a href="#english">English</a>
+</p>
 
-This is the Mac app for [Mailflare](https://github.com/hieunc229/mailflare), the self-hosted mail platform that runs on Cloudflare. Your mail is saved on your Mac, so it opens fast and works offline.
+<br>
 
-## Features
+![NuboMail – wspólna skrzynka dwóch kont i otwarta wiadomość z załącznikami](docs/screenshot.png)
 
-- **Made for Mailflare.** Sign in with your password, an app password or a QR code.
-- **Other accounts.** Easy setup for Gmail, Outlook, iCloud, Yahoo, Fastmail and more, or enter your own server.
-- **Many accounts.** Switch accounts from the sidebar. See one inbox per address, or all together.
-- **Works offline.** Read mail without internet. Your actions are sent when you reconnect.
-- **Writing.** Rich text, Cc and Bcc, drafts, reply, forward, undo and redo, and templates. Quick reply from under the message.
-- **Attachments.** Drop or paste files and screenshots. Preview an image and crop it, add text and arrows, or hide private details before you send.
-- **Organize.** Archive, delete, mark as junk, flag, move to folders, and unsubscribe from newsletters.
-- **Search.** Search from the title bar across senders, subjects and the text of every message kept on your Mac, and on the server for older mail. Filter by unread or flagged.
-- **Fast.** The next message is read ahead before you open it, IMAP accounts get new mail the moment it arrives, and Settings → Storage sets how much of each folder stays on your Mac.
-- **Safe reading.** Block remote images, and view the original message.
-- **Notifications.** New-mail alerts and an unread count on the Dock icon.
-- **Mac style.** Light and dark mode and keyboard shortcuts.
+## Dlaczego NuboMail?
 
-### Keyboard shortcuts
+- **Natywny i szybki.** Interfejs w SwiftUI, a pod spodem silnik pocztowy napisany w Rust. Poczta jest zapisywana na Twoim Macu, więc otwiera się od razu i działa też bez internetu.
+- **Po polsku.** Cały interfejs jest przetłumaczony, z poprawną odmianą liczebników. Język (polski albo angielski) zmienisz w ustawieniach.
+- **Bez AI i bez śledzenia.** NuboMail nie ma asystenta AI, automatycznych aktualizacji, telemetrii ani licencji Pro. Łączy się tylko z Twoimi serwerami poczty (i, jeśli chcesz, z usługami zdjęć nadawców).
+- **Wiele kont w jednym miejscu.** Gmail, Outlook, iCloud, Yahoo, Fastmail i dowolne IMAP/SMTP, osobno albo we wspólnej skrzynce.
 
-| Shortcut | Action |
-| --- | --- |
-| `⌘N` | New message |
-| `⌘,` | Settings |
-| `⌘R` / `⇧⌘R` | Reply / Reply all |
-| `⇧⌘F` | Forward |
-| `⌘⌥F` | Search |
-| `⌘⌫` | Delete |
-| `⌘↩` | Send |
-| `⎋` | Back to inbox (from Settings) |
+## Funkcje
 
-## Changelog
+### 📬 Konta i skrzynki
 
-Release notes for every version are in [`changelog/`](changelog). Latest: [1.7](changelog/1.7.md).
+- Gotowa konfiguracja dla **Gmaila, Outlooka, iCloud, Yahoo, Fastmaila** i innych, albo własny serwer IMAP/SMTP.
+- **Wspólna skrzynka** dla wszystkich kont albo osobna skrzynka dla każdego adresu.
+- **Dzisiaj**, wersje robocze, wysłane, oznaczone gwiazdką, archiwum, spam, kosz i własne foldery lub etykiety Gmaila.
+- **Nowa poczta od razu** (IMAP IDLE) albo sprawdzanie w wybranym odstępie czasu. <kbd>⌘</kbd> <kbd>R</kbd> sprawdza pocztę na żądanie.
+- **Praca offline:** czytasz pocztę bez internetu, a Twoje działania zostaną wysłane po połączeniu.
 
-## Requirements
+### 📎 Załączniki
 
-macOS 15.3 or later.
+- Załączniki wyświetlane **nad treścią wiadomości**, z ikonami typów plików.
+- Działają jak w Finderze: kliknięcie zaznacza plik, **spacja** otwiera **Quick Look**, dwuklik otwiera plik.
+- **„Zapisz załącznik”** i **„Zapisz wszystkie”** jednym kliknięciem.
+- Przy pisaniu: przeciągnij lub wklej pliki i zrzuty ekranu. Obrazek przytniesz, dodasz na nim tekst i strzałki albo zamażesz prywatne dane.
 
-## Build from source
+### ✍️ Pisanie
 
-Install Xcode 16 or later, open `Mailflare.xcodeproj` and run the **Mailflare** scheme. Clone [`mailflare-core`](../mailflare-core) next to this project first.
+- Tekst sformatowany, DW i UDW, wersje robocze, odpowiedz, odpowiedz wszystkim, przekaż dalej, cofnij i ponów.
+- **Szybka odpowiedź** prosto spod wiadomości.
+- **Podpisy w HTML** z podglądem na żywo, obok zwykłych podpisów tekstowych. Osobny podpis dla każdego konta.
 
-## Outlook sign-in (OAuth)
+### 🗂️ Porządkowanie i szukanie
 
-Outlook and Microsoft 365 sign in through the system browser (authorization code + PKCE), because Outlook.com no longer accepts passwords over IMAP. Register an app in Microsoft Entra with platform "Mobile and desktop applications", redirect `msauth.xyz.hieunguyen.Mailflare://auth`, supported accounts "personal and organizational", and delegated permissions `IMAP.AccessAsUser.All`, `SMTP.Send` and `offline_access`. Then set the build setting `MAILFLARE_OAUTH_MICROSOFT_CLIENT_ID` to its application (client) id. `MAILFLARE_OAUTH_MICROSOFT_REDIRECT_SCHEME` is optional and defaults to `msauth.<bundle id>`. Debug builds also read both from the environment. Without a client id, Outlook shows the password form. Microsoft 365 tenants may need admin consent and SMTP AUTH enabled for the mailbox.
+- Archiwizuj, usuwaj (<kbd>⌘</kbd> <kbd>⌫</kbd>), oznaczaj jako spam, flaguj i przenoś do folderów.
+- **„Przenieś do skrzynki odbiorczej”** w koszu, spamie i archiwum.
+- **Wypisz się** z newslettera jednym kliknięciem.
+- **Wyszukiwanie** po nadawcach, tematach i treści wiadomości zapisanych na Macu, a starszej poczty także na serwerze. Filtr nieprzeczytanych i oznaczonych.
+- Wątki Gmaila bez zdublowanych wiadomości.
 
-## Privacy
+### 🎨 Wygląd
 
-- Passwords and keys stay in the macOS Keychain.
-- Your mail is saved on your Mac. **Settings → About** shows where.
-- The app connects to your mail servers and, for sender pictures, to Gravatar and to senders’ websites and favicon services (Google, DuckDuckGo). Sender pictures can be turned off in Settings.
+- **Awatary nadawców:** Gravatar, a jeśli go nie ma – logo firmy z jej strony internetowej.
+- Tryb jasny i **ciemny**, z dopasowaniem kolorów wiadomości, które nie mają własnego ciemnego stylu.
+- Bezpieczne czytanie: blokada obrazków z internetu i podgląd oryginalnej wiadomości.
+- **Powiadomienia** o nowej poczcie i licznik nieprzeczytanych na ikonie w Docku.
 
-## Help
+![Ustawienia NuboMail – wybór języka, motyw i opcje wiadomości](docs/screenshot-ustawienia.png)
 
-Found a bug or have an idea? [Create an issue on GitHub](https://github.com/hieunc229/mailflare-macos/issues). It is also in **Settings → Support**.
+## Skróty klawiszowe
 
-## Related projects
+| Skrót | Akcja | | Skrót | Akcja |
+|---|---|---|---|---|
+| <kbd>⌘</kbd> <kbd>N</kbd> | Nowa wiadomość | | <kbd>⌘</kbd> <kbd>⌫</kbd> | Przenieś do kosza |
+| <kbd>⌘</kbd> <kbd>R</kbd> | Sprawdź pocztę | | <kbd>⌃</kbd> <kbd>⌘</kbd> <kbd>A</kbd> | Archiwizuj |
+| <kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>R</kbd> | Odpowiedz | | <kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>J</kbd> | Przenieś do spamu |
+| <kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>R</kbd> | Odpowiedz wszystkim | | <kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>F</kbd> | Szukaj |
+| <kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>F</kbd> | Przekaż dalej | | <kbd>⌃</kbd> <kbd>⌘</kbd> <kbd>S</kbd> | Pokaż / ukryj pasek boczny |
+| <kbd>⌘</kbd> <kbd>↩</kbd> | Wyślij | | <kbd>⌘</kbd> <kbd>,</kbd> | Ustawienia |
+| <kbd>Spacja</kbd> | Quick Look załącznika | | <kbd>⎋</kbd> | Wróć do skrzynki (z ustawień) |
 
-- [`mailflare`](https://github.com/hieunc229/mailflare): the server
-- [`mailflare-core`](../mailflare-core): the shared engine for Mailflare apps
+## Instalacja
 
-## License
+1. Pobierz **`NuboMail.zip`** z [najnowszego wydania](https://github.com/naymapl/NuboMail/releases/latest) i rozpakuj go.
+2. Przenieś **`NuboMail.app`** do folderu **Aplikacje**.
+3. Uruchom NuboMail. Aplikacja nie jest notaryzowana przez Apple, więc przy pierwszym uruchomieniu macOS ją zablokuje. Otwórz wtedy **Ustawienia systemowe → Prywatność i ochrona** i kliknij **Otwórz mimo to**.
 
-[GNU AGPL v3](LICENSE)
+Możesz też zdjąć blokadę jednym poleceniem w Terminalu:
+
+```bash
+xattr -dr com.apple.quarantine /Applications/NuboMail.app
+```
+
+**Wymagania:** macOS 14 Sonoma lub nowszy, Mac z procesorem Apple (M1 lub nowszy).
+
+## Prywatność i bezpieczeństwo
+
+- Hasła i tokeny kont są przechowywane wyłącznie w **Pęku kluczy macOS**.
+- Poczta jest zapisana lokalnie w `~/Library/Application Support/NuboMail`. **Ustawienia → Wersja** pokazują dokładne miejsce.
+- Podpisy HTML i zdjęcia kont zostają na Twoim Macu.
+- Aplikacja łączy się z Twoimi serwerami poczty. Dla zdjęć nadawców pyta też Gravatar oraz strony nadawców i usługi ikon – możesz wyłączyć awatary w **Ustawieniach → Preferencje**.
+- Brak AI, telemetrii, statystyk i automatycznych aktualizacji.
+
+## Najczęstsze pytania
+
+**Skąd się wziął NuboMail?**
+NuboMail to zmodyfikowana wersja [Mailflare for macOS](https://github.com/hieunc229/mailflare-macos) autorstwa Hieu Nguyena, udostępniona na tej samej licencji AGPL-3.0. Dodaje polski interfejs, podpisy HTML, nowy pasek załączników, awatary nadawców i własną ikonę. Usuwa funkcje AI, dane logowania MCP, automatyczne aktualizacje i licencję Pro. Pełna lista zmian jest w [historii commitów](https://github.com/naymapl/NuboMail/commits/main).
+
+**Używałem wcześniej Mailflare PL. Czy muszę dodawać konta od nowa?**
+Nie. Przy pierwszym uruchomieniu NuboMail przejmuje ustawienia i pocztę z Mailflare PL. macOS zapyta raz o dostęp do zapisanych haseł – wpisz hasło do Maca i kliknij **Zawsze pozwalaj**.
+
+**Jak dodać konto Gmail?**
+Gmail wymaga **hasła do aplikacji** zamiast zwykłego hasła. Utworzysz je na [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords) (konto musi mieć włączoną weryfikację dwuetapową).
+
+**Czy NuboMail działa na Macach z procesorem Intel?**
+Gotowe wydanie jest przygotowane dla procesorów Apple. Na Macu z Intelem możesz zbudować aplikację ze źródeł.
+
+**Gdzie zgłosić błąd?**
+W [zgłoszeniach na GitHubie](https://github.com/naymapl/NuboMail/issues). Link jest też w **Ustawieniach → Pomoc**.
+
+## Budowanie ze źródeł
+
+Wymaga Xcode 16 lub nowszego oraz [Rusta](https://rustup.rs). Silnik pocztowy [`mailflare-core`](https://github.com/hieunc229/mailflare-core) musi leżeć obok tego projektu.
+
+```bash
+git clone https://github.com/hieunc229/mailflare-core.git
+git clone https://github.com/naymapl/NuboMail.git
+cd NuboMail
+./scripts/build.sh
+open build/NuboMail.app
+```
+
+Skrypt buduje silnik w Rust, potem aplikację w wersji release, podpisuje ją lokalnie i zapisuje gotowe `NuboMail.app` w folderze `build/`.
+
+Logowanie do Outlooka przez przeglądarkę (OAuth) wymaga identyfikatora aplikacji Microsoft w zmiennej `MAILFLARE_OAUTH_MICROSOFT_CLIENT_ID`. Bez niego Outlook pokaże formularz hasła.
+
+### Struktura projektu
+
+Kod źródłowy zachował nazwy folderów z oryginalnego projektu (`Mailflare/`, `Mailflare.xcodeproj`).
+
+```
+Mailflare/
+├── Store/      # stan aplikacji, konta, podpisy, awatary
+├── Views/      # interfejs w SwiftUI (lista, czytnik, edytor, ustawienia)
+├── Models/     # modele wiadomości i skrzynek
+├── Support/    # język, ustawienia, pęk kluczy, OAuth
+└── Theme/      # kolory i style
+```
+
+## Licencja
+
+[GNU AGPL v3](LICENSE), tak jak oryginalny projekt. Oparte na [Mailflare for macOS](https://github.com/hieunc229/mailflare-macos) © Hieu Nguyen.
+
+---
+
+## English
+
+**NuboMail** is a fast, native mail client for macOS on Apple Silicon, based on [Mailflare for macOS](https://github.com/hieunc229/mailflare-macos) by Hieu Nguyen. It supports Gmail, Outlook, iCloud, Yahoo, Fastmail and any IMAP/SMTP account, with a unified inbox, offline reading, instant new mail, search across everything stored on your Mac, and notifications.
+
+Compared with the original, NuboMail adds a **Polish interface** (switchable to English in Settings), **HTML signatures** with a live preview, an **attachment bar** above the message (Quick Look with Space, Save / Save All), **sender avatars** from Gravatar or the company logo, **Move to Inbox** from Trash, Junk and Archive, and its own icon. It **removes** the AI features, MCP credentials, automatic updates and the Pro license, so the app only talks to your mail servers.
+
+[Download the latest release](https://github.com/naymapl/NuboMail/releases/latest). The app is not notarized: on first launch open **System Settings → Privacy & Security → Open Anyway**, or run `xattr -dr com.apple.quarantine /Applications/NuboMail.app`. Requires macOS 14 or later on Apple Silicon. Licensed under the [GNU AGPL v3](LICENSE).
