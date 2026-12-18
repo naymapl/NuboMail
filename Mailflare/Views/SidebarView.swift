@@ -333,7 +333,8 @@ private func actionRow(_ icon: AppIcon, _ title: String, action: @escaping () ->
 				let title = kind == .inbox ? (store.showsAllInboxes ? L("Inboxes", "Skrzynki odbiorcze") : L("Inbox", "Skrzynka odbiorcza")) : kind.title
 				let badge = kind == .inbox || kind == .today ? store.unreadCount(for: kind.item) : 0
 				SidebarRow(icon: kind.icon, title: title, badge: badge, tint: nil,
-						   isSelected: store.settingsPage == nil && store.focus == nil && store.sidebar == kind.item) {
+						   isSelected: store.settingsPage == nil && store.focus == nil && store.sidebar == kind.item,
+						   drop: roleDrop(kind, accountID: nil)) {
 					store.openTopItem(kind.item)
 				}
 				if kind == .today { customTabRows }
@@ -364,12 +365,22 @@ private func actionRow(_ icon: AppIcon, _ title: String, action: @escaping () ->
 				SidebarRow(
 					icon: kind.icon, title: kind == .inbox ? L("Inbox", "Skrzynka odbiorcza") : kind.title,
 					badge: kind == .inbox ? store.unreadCount(accountID: accountID, inbox: inbox) : 0, tint: nil,
-					isSelected: store.settingsPage == nil && store.focus == selectedFocus && store.sidebar == kind.item
+					isSelected: store.settingsPage == nil && store.focus == selectedFocus && store.sidebar == kind.item,
+					drop: roleDrop(kind, accountID: accountID)
 				) {
 					if let group { store.openGroupItem(kind.item, in: group) } else { store.openTopItem(kind.item) }
 				}
 			}
 		}
+	}
+
+	/// Inbox, Archive, Spam and Trash take dropped messages; the other views do not.
+	private func roleDrop(_ kind: UnifiedViewKind, accountID: String?) -> SidebarDrop? {
+		guard [.inbox, .archive, .spam, .trash].contains(kind) else { return nil }
+		return SidebarDrop(
+			dragging: { store.draggingIDs },
+			accepts: { store.canDrop($0, on: kind, accountID: accountID) },
+			perform: { store.drop($0, on: kind, accountID: accountID) })
 	}
 
 	/// A folder or label row: of a group (any account in view) or of the one inbox in view.
@@ -379,7 +390,11 @@ private func actionRow(_ icon: AppIcon, _ title: String, action: @escaping () ->
 		let gmail = (group?.account ?? store.account).map(store.isGmailAccount) ?? false
 		return SidebarRow(
 			icon: gmail ? .label : .folder, title: box.name, badge: Int(box.unreadEmails), tint: nil,
-			isSelected: store.settingsPage == nil && store.focus == group?.focus && store.sidebar == item
+			isSelected: store.settingsPage == nil && store.focus == group?.focus && store.sidebar == item,
+			drop: SidebarDrop(
+				dragging: { store.draggingIDs },
+				accepts: { store.canDrop($0, into: box) },
+				perform: { store.drop($0, into: box) })
 		) {
 			if let group { store.openGroupItem(item, in: group) } else { store.openTopItem(item) }
 		}
@@ -595,9 +610,12 @@ private struct SidebarRow: View {
 	var badge: Int
 	var tint: Color?
 	var isSelected: Bool
+	/// When set, messages dragged from the list can be dropped here.
+	var drop: SidebarDrop? = nil
 	var action: () -> Void
 
 	@State private var isHovering = false
+	@State private var isDropTarget = false
 
 	var body: some View {
 		Button(action: action) {
@@ -613,15 +631,33 @@ private struct SidebarRow: View {
 				RoundedRectangle(cornerRadius: 8, style: .continuous)
 					.fill(isSelected ? AppTheme.railSelection : (isHovering ? AppTheme.rowHighlight : .clear))
 			)
+			.overlay(
+				RoundedRectangle(cornerRadius: 8, style: .continuous)
+					.fill(Color.accentColor.opacity(isDropTarget ? 0.16 : 0))
+					.strokeBorder(Color.accentColor.opacity(isDropTarget ? 0.9 : 0), lineWidth: 1.5)
+			)
 			.contentShape(Rectangle())
 		}
 		.buttonStyle(.plain)
 		.onHover { isHovering = $0 }
+		.onDrop(of: [.nuboMessages], delegate: MessageDropDelegate(
+			dragging: { drop?.dragging() ?? [] },
+			accepts: { ids in drop?.accepts(ids) ?? false },
+			perform: { ids in drop?.perform(ids) },
+			isTargeted: $isDropTarget))
+		.animation(.easeOut(duration: 0.12), value: isDropTarget)
 		// Fades in and out like Ustawienia below.
 		.animation(.easeOut(duration: 0.18), value: isHovering)
 	}
 }
 
+
+/// What a sidebar row does with messages dropped on it.
+struct SidebarDrop {
+	var dragging: () -> [String]
+	var accepts: ([String]) -> Bool
+	var perform: ([String]) -> Void
+}
 
 /// One line of the account switcher: pictures, name and address, unread count, and a check when chosen.
 private struct SwitcherRow<Leading: View, Text_: View>: View {

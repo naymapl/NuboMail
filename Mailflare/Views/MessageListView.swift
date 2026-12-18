@@ -195,6 +195,13 @@ struct MessageListView: View {
 							else if flags.contains(.command) { store.toggleSelection(of: message.id) }
 							else { store.select(message.id) }
 						}
+						.onDrag {
+							let ids = store.dragIDs(from: message.id)
+							store.draggingIDs = ids
+							return MessageDrag.provider(for: ids)
+						} preview: {
+							MessageDragPreview(title: message.subject.isEmpty ? L("(no subject)", "(bez tematu)") : message.subject, count: store.dragIDs(from: message.id).count)
+						}
 				}
 			}
 			Color.clear.frame(height: max(metrics.offset(of: count) - metrics.offset(of: end), 0))

@@ -2111,6 +2111,68 @@ final class MailStore {
 	private func moveToRole(_ ids: [String], _ role: String) {
 		bulk(ids) { account, raw in _ = try core?.moveMessages(accountId: account, messageIds: raw, target: .role(role: role)) }
 	}
+	// MARK: Drag and drop
+
+	/// The messages being dragged from the list, so sidebar rows can tell while hovering whether they take them.
+	@ObservationIgnored var draggingIDs: [String] = []
+
+	/// What a drag picks up from `id`'s row: the whole multiple selection when the row is part of it.
+	func dragIDs(from id: String) -> [String] {
+		multiSelection.contains(id) ? messages.filter { multiSelection.contains($0.id) }.map(\.id) : [id]
+	}
+
+	/// The dragged messages not already in a mailbox with `role`; for a group's row, only its own account's.
+	private func droppable(_ ids: [String], role: String, accountID: String?) -> [String]? {
+		var result: [String] = []
+		for id in ids {
+			guard let message = messages.first(where: { $0.id == id }) else { return nil }
+			if let accountID, owner(of: id).account != accountID { return nil }
+			if self.role(of: message) != role { result.append(id) }
+		}
+		return result.isEmpty ? nil : result
+	}
+
+	/// Whether messages can be dropped on Inbox, Archive, Spam or Trash.
+	func canDrop(_ ids: [String], on kind: UnifiedViewKind, accountID: String? = nil) -> Bool {
+		guard let role = Self.dropRole(kind) else { return false }
+		return droppable(ids, role: role, accountID: accountID) != nil
+	}
+
+	/// Moves dropped messages to Inbox, Archive, Spam or Trash. Messages already there stay, so a drop
+	/// on Trash never deletes anything for good.
+	func drop(_ ids: [String], on kind: UnifiedViewKind, accountID: String? = nil) {
+		draggingIDs = []
+		guard let role = Self.dropRole(kind), let moving = droppable(ids, role: role, accountID: accountID) else { return }
+		switch kind {
+		case .inbox: moveToInbox(ids: moving)
+		case .archive: archive(ids: moving)
+		case .spam: junk(ids: moving)
+		case .trash: trash(ids: moving)
+		default: break
+		}
+	}
+
+	private static func dropRole(_ kind: UnifiedViewKind) -> String? {
+		switch kind {
+		case .inbox: "inbox"
+		case .archive: "archive"
+		case .spam: "junk"
+		case .trash: "trash"
+		default: nil
+		}
+	}
+
+	/// Whether messages can be dropped on a custom folder or label: all of its address, none in it yet.
+	func canDrop(_ ids: [String], into box: Mailbox) -> Bool {
+		!ids.isEmpty && !MailStore.isPending(box) && moveTargets(for: ids).contains { $0.id == box.id }
+	}
+
+	func drop(_ ids: [String], into box: Mailbox) {
+		draggingIDs = []
+		guard canDrop(ids, into: box) else { return }
+		move(ids: ids, to: box)
+	}
+
 	func trash(ids: [String]) {
 		if !ids.isEmpty { DeleteSound.play() }
 		bulk(ids) { account, raw in _ = try core?.deleteMessages(accountId: account, messageIds: raw) }
