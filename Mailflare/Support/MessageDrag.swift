@@ -7,11 +7,11 @@ extension UTType {
 }
 
 enum MessageDrag {
-	/// An item provider carrying the message ids, one per line, for this app only.
+	/// An item provider carrying the message ids, one per line.
 	static func provider(for ids: [String]) -> NSItemProvider {
 		let provider = NSItemProvider()
 		let data = Data(ids.joined(separator: "\n").utf8)
-		provider.registerDataRepresentation(forTypeIdentifier: UTType.nuboMessages.identifier, visibility: .ownProcess) { done in
+		provider.registerDataRepresentation(forTypeIdentifier: UTType.nuboMessages.identifier, visibility: .all) { done in
 			done(data, nil)
 			return nil
 		}
@@ -43,7 +43,11 @@ struct MessageDropDelegate: DropDelegate {
 		provider.loadDataRepresentation(forTypeIdentifier: UTType.nuboMessages.identifier) { data, _ in
 			guard let data, let text = String(data: data, encoding: .utf8) else { return }
 			let ids = text.split(separator: "\n").map(String.init)
-			DispatchQueue.main.async { if accepts(ids) { perform(ids) } }
+			DispatchQueue.main.async {
+				if accepts(ids) { perform(ids) }
+				// Nothing is left behind for macOS to ask the app for later (see AppDelegate).
+				NSPasteboard(name: .drag).clearContents()
+			}
 		}
 		return true
 	}

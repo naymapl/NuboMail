@@ -2,6 +2,7 @@ import SwiftUI
 
 @main
 struct MailflareApp: App {
+	@NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 	@State private var store: MailStore
 
 	init() {
@@ -11,7 +12,9 @@ struct MailflareApp: App {
 		AppLanguage.applySaved()
 		// Before the store opens the mail database, which may still be in the old sandbox container.
 		ContainerMigration.run()
-		_store = State(initialValue: MailStore())
+		let store = MailStore()
+		_store = State(initialValue: store)
+		SelectAllKey.install(store)
 	}
 
 	var body: some Scene {

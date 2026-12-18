@@ -1567,6 +1567,22 @@ final class MailStore {
 		}
 	}
 
+	/// Right after a move the moved message keeps its old id (say `m/INBOX:53363`) under its new
+	/// mailbox until the next sync, while the server may already list it there under its real id (Gmail
+	/// files every message in All Mail too). Such a stale entry is left out once its real copy is in
+	/// the list: same account, sender, subject, time and opening text.
+	static func withoutStaleCopies(_ list: [MessageSummary]) -> [MessageSummary] {
+		func account(_ m: MessageSummary) -> String { ViewMessageID.split(m.id).account ?? "" }
+		func isStale(_ m: MessageSummary) -> Bool {
+			let raw = ViewMessageID.split(m.id).message, box = ViewMessageID.split(m.mailboxId).message
+			return !raw.hasPrefix(box + ":")
+		}
+		func key(_ m: MessageSummary) -> String { "\(account(m))|\(m.fromEmail.lowercased())|\(m.subject)|\(m.receivedAt)|\(m.preview.prefix(80))" }
+		let real = Set(list.filter { !isStale($0) }.map(key))
+		guard real.count < list.count else { return list }
+		return list.filter { !isStale($0) || !real.contains(key($0)) }
+	}
+
 	func reload() {
 		guard let core, account != nil else { return }
 		resetOlderIfListChanged()
@@ -1606,9 +1622,12 @@ final class MailStore {
 			return
 		}
 		if unreadOnly { list = list.filter { !$0.seen } }
+		let found = list.count
+		list = Self.withoutStaleCopies(list)
+		let stale = found - list.count
 		list = keepingOpened(list)
 		if messages != list { messages = list }
-		let newTotal = count ?? list.count
+		let newTotal = count.map { max($0 - stale, 0) } ?? list.count
 		if total != newTotal { total = newTotal }
 		// Only a plain folder pages; search, filters and lists worked out in memory do not.
 		let pages = q.isEmpty && !unreadOnly && sidebar != .remindMe
@@ -1730,9 +1749,12 @@ final class MailStore {
 		if unreadOnly { list = list.filter { !$0.seen } }
 		list.sort { $0.receivedAt > $1.receivedAt }
 		if !filtered { list = Array(list.prefix(pageLimit)) }
+		let found = list.count
+		list = Self.withoutStaleCopies(list)
+		let stale = found - list.count
 		list = keepingOpened(list)
 		if messages != list { messages = list }
-		let newTotal = filtered ? list.count : count
+		let newTotal = filtered ? list.count : max(count - stale, 0)
 		if total != newTotal { total = newTotal }
 		setOlderSources(filtered || !q.isEmpty ? [] : paged.map { OlderSource(account: $0.account, folder: $0.folder) })
 	}
@@ -2013,6 +2035,13 @@ final class MailStore {
 		let range = messages[min(from, to)...max(from, to)].map(\.id)
 		if range.count < 2 { select(id); return }
 		multiSelection = Set(range)
+	}
+
+	/// ⌘A: every message in the list. False when there is nothing to pick, so the key goes on as usual.
+	func selectAllMessages() -> Bool {
+		guard phase == .ready, settingsPage == nil, compose == nil, !messages.isEmpty else { return false }
+		if messages.count == 1 { select(messages[0].id) } else { multiSelection = Set(messages.map(\.id)) }
+		return true
 	}
 
 	/// Command click: adds `id` to the picked messages, or takes it out.
