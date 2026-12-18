@@ -67,6 +67,7 @@
 ### 🗂️ Porządkowanie i szukanie
 
 - Archiwizuj, usuwaj (<kbd>⌘</kbd> <kbd>⌫</kbd>), oznaczaj jako spam, flaguj i przenoś do folderów.
+- **Dźwięk usuwania** jak w Finderze – do wyboru dźwięk kosza Findera lub Docka, albo wyłączony.
 - **„Przenieś do skrzynki odbiorczej”** w koszu, spamie i archiwum.
 - **Wypisz się** z newslettera jednym kliknięciem.
 - **Wyszukiwanie** po nadawcach, tematach i treści wiadomości zapisanych na Macu, a starszej poczty także na serwerze. Filtr nieprzeczytanych i oznaczonych.
