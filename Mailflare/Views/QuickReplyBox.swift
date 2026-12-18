@@ -27,6 +27,8 @@ struct QuickReplyBox: View {
 	private static let maxLines: CGFloat = 4
 	private static let animation = Animation.snappy(duration: 0.22)
 	private static let sendSize: CGFloat = 28
+	/// Send is a labelled pill like the sidebar's New Message button.
+	private static let sendWidth: CGFloat = 84
 	/// The folded card: one line between its top and bottom padding. Send is centred in it.
 	private static let inactiveHeight: CGFloat = lineHeight + 8 + 10
 
@@ -51,7 +53,7 @@ struct QuickReplyBox: View {
 				if isActive { editor }
 			}
 			// Clear of the Send button floating over the corner.
-			.padding(.trailing, Self.sendSize + 6)
+			.padding(.trailing, Self.sendWidth + 6)
 			.frame(maxWidth: .infinity, alignment: .leading)
 		}
 		// A little more below than above, so the line sits centred in the card.
@@ -136,15 +138,14 @@ struct QuickReplyBox: View {
 
 	private var sendButton: some View {
 		Button(action: send) {
-			Group {
-				if sending { SendSpinner() } else { HIcon(.sent, size: 14) }
+			HStack(spacing: 6) {
+				if sending { SendSpinner() } else { HIcon(.sent, size: 13) }
+				Text(L("Send", "Wyślij"))
 			}
-				.foregroundStyle(AppTheme.prominentPillText)
-				.frame(width: Self.sendSize, height: Self.sendSize)
-				.background(Circle().fill(AppTheme.prominentPillFill))
-				.contentShape(Circle())
+			.font(.system(size: 13, weight: .medium))
+			.frame(width: Self.sendWidth, height: Self.sendSize)
 		}
-		.buttonStyle(.plain)
+		.buttonStyle(ProminentButtonStyle(cornerRadius: 8))
 		.disabled(!canSend || sending)
 		.opacity(!canSend ? 0.4 : 1)
 		.keyboardShortcut(isActive ? KeyboardShortcut(.return, modifiers: .command) : nil)

@@ -76,6 +76,8 @@
 
 ### 🎨 Wygląd
 
+- **Wątki jako drzewko:** wszystkie wiadomości rozmowy od razu rozwinięte, odpowiedzi wcięte pod wiadomością, na którą odpowiadają. Twoje odpowiedzi wyróżnione niebieskim paskiem, a powtórzony cytat schowany pod „•••”.
+- Wiadomości jako białe karty na szarym tle.
 - **Awatary nadawców:** Gravatar, a jeśli go nie ma – logo firmy z jej strony internetowej.
 - Tryb jasny i **ciemny**, z dopasowaniem kolorów wiadomości, które nie mają własnego ciemnego stylu.
 - Bezpieczne czytanie: blokada obrazków z internetu i podgląd oryginalnej wiadomości.
@@ -174,6 +176,6 @@ Mailflare/
 
 **NuboMail** is a fast, native mail client for macOS on Apple Silicon. It is a separate app built on [Mailflare for macOS](https://github.com/hieunc229/mailflare-macos) by Hieu Nguyen. It supports Gmail, Outlook, iCloud, Yahoo, Fastmail and any IMAP/SMTP account, with a unified inbox, offline reading, instant new mail, search across everything stored on your Mac, and notifications.
 
-Compared with the original, NuboMail adds a **Polish interface** (switchable to English in Settings), **HTML signatures** with a live preview, an **attachment bar** above the message (Quick Look with Space, Save / Save All), **sender avatars** from Gravatar or the company logo, **Move to Inbox** from Trash, Junk and Archive, and its own icon. It **removes** the AI features, MCP credentials, automatic updates and the Pro license, so the app only talks to your mail servers.
+Compared with the original, NuboMail adds a **Polish interface** (switchable to English in Settings), **HTML signatures** with a live preview, an **attachment bar** above the message (Quick Look with Space, Save / Save All), **sender avatars** from Gravatar or the company logo, **threads as an expanded tree** of message cards (quoted text folded under “•••”), **Move to Inbox** from Trash, Junk and Archive, and its own icon. It **removes** the AI features, MCP credentials, automatic updates and the Pro license, so the app only talks to your mail servers.
 
 [Download the latest release](https://github.com/naymapl/NuboMail/releases/latest). The app is not notarized: on first launch open **System Settings → Privacy & Security → Open Anyway**, or run `xattr -dr com.apple.quarantine /Applications/NuboMail.app`. Requires macOS 14 or later on Apple Silicon. Licensed under the [GNU AGPL v3](LICENSE).

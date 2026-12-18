@@ -25,6 +25,8 @@ enum AppTheme {
 	/// Notices, summaries, chips and fields: a light borderless band.
 	static let composerContextFill = adaptive(dark: 0x272727, light: NSColor(white: 0.96, alpha: 1))
 	/// The hairline between panes and around cards.
+	/// Behind a thread's message cards, a step darker than the cards themselves.
+	static let threadBackground = adaptive(dark: 0x101010, light: NSColor(white: 0.955, alpha: 1))
 	static let cardStroke = adaptive(dark: 0x3c3c3c, light: NSColor(white: 0.90, alpha: 1))
 	/// The window's own chrome: the titlebar band, the rail and the sidebar sit on it. Translucent,
 	/// so the window's vibrancy shows through (the container is transparent).

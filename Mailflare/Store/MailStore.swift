@@ -610,6 +610,9 @@ final class MailStore {
 	// MARK: Inbox views
 
 	/// The account that holds a message, and the account's own id for it. Outside a view the id is plain.
+	/// The account a message of the list belongs to.
+	func accountID(of id: String) -> String { owner(of: id).account }
+
 	private func owner(of id: String) -> (account: String, message: String) {
 		let parts = ViewMessageID.split(id)
 		return (parts.account ?? accountID, parts.message)

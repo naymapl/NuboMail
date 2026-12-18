@@ -381,6 +381,7 @@ extension View {
 }
 
 /// A one-point rule between panes that can be dragged to resize them.
+/// Measured in window coordinates: the divider moves with the drag, so its own space would shift under it.
 struct PaneDivider: View {
 	var onChanged: (CGFloat) -> Void
 	var onEnded: () -> Void
@@ -391,7 +392,7 @@ struct PaneDivider: View {
 			.frame(width: 1)
 			.contentShape(Rectangle().inset(by: -3))
 			.onHover { inside in if inside { NSCursor.resizeLeftRight.push() } else { NSCursor.pop() } }
-			.gesture(DragGesture().onChanged { onChanged($0.translation.width) }.onEnded { _ in onEnded() })
+			.gesture(DragGesture(coordinateSpace: .global).onChanged { onChanged($0.translation.width) }.onEnded { _ in onEnded() })
 	}
 }
 
@@ -406,7 +407,7 @@ struct ResizeHandle: View {
 			.frame(width: 8)
 			.contentShape(Rectangle())
 			.onHover { inside in if inside { NSCursor.resizeLeftRight.push() } else { NSCursor.pop() } }
-			.gesture(DragGesture(minimumDistance: 1).onChanged { onChanged($0.translation.width) }.onEnded { _ in onEnded() })
+			.gesture(DragGesture(minimumDistance: 1, coordinateSpace: .global).onChanged { onChanged($0.translation.width) }.onEnded { _ in onEnded() })
 	}
 }
 
@@ -763,6 +764,44 @@ extension View {
 			pointerStyle(.link)
 		} else {
 			onHover { inside in if inside { NSCursor.pointingHand.push() } else { NSCursor.pop() } }
+		}
+	}
+}
+
+/// The look of the sidebar's New Message button for other primary actions: a dark rounded pill that
+/// turns accent blue and lifts a little under the pointer, and gives when pressed.
+struct ProminentButtonStyle: ButtonStyle {
+	var cornerRadius: CGFloat = 10
+
+	func makeBody(configuration: Configuration) -> some View {
+		Pill(configuration: configuration, cornerRadius: cornerRadius)
+	}
+
+	private struct Pill: View {
+		let configuration: Configuration
+		let cornerRadius: CGFloat
+		@State private var hovering = false
+		@Environment(\.isEnabled) private var isEnabled
+
+		var body: some View {
+			let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+			let lit = hovering && isEnabled
+			configuration.label
+				.foregroundStyle(lit ? Color.white : AppTheme.prominentPillText)
+				.background {
+					ZStack {
+						shape.fill(AppTheme.prominentPillFill)
+						shape.fill(LinearGradient(colors: [Color.accentColor.opacity(0.85), Color.accentColor],
+												  startPoint: .topLeading, endPoint: .bottomTrailing))
+							.opacity(lit ? 1 : 0)
+					}
+				}
+				.shadow(color: Color.accentColor.opacity(lit ? 0.35 : 0), radius: lit ? 8 : 0, y: lit ? 3 : 0)
+				.scaleEffect(configuration.isPressed ? 0.96 : lit ? 1.02 : 1)
+				.contentShape(shape)
+				.onHover { hovering = $0 }
+				.animation(.spring(response: 0.2, dampingFraction: 0.7), value: lit)
+				.animation(.spring(response: 0.12, dampingFraction: 0.6), value: configuration.isPressed)
 		}
 	}
 }
