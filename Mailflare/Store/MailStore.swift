@@ -2112,6 +2112,7 @@ final class MailStore {
 		bulk(ids) { account, raw in _ = try core?.moveMessages(accountId: account, messageIds: raw, target: .role(role: role)) }
 	}
 	func trash(ids: [String]) {
+		if !ids.isEmpty { DeleteSound.play() }
 		bulk(ids) { account, raw in _ = try core?.deleteMessages(accountId: account, messageIds: raw) }
 	}
 	/// Flags them all, or unflags them all when each is already flagged.
@@ -2193,6 +2194,7 @@ final class MailStore {
 
 	/// Moves to Trash, or deletes permanently from Trash and Drafts.
 	func trash(_ id: String) {
+		DeleteSound.play()
 		let (acct, raw) = owner(of: id)
 		leaving(id) { _ = try core?.deleteMessages(accountId: acct, messageIds: [raw]) }
 	}

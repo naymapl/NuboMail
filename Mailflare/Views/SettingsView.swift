@@ -218,6 +218,7 @@ private struct GeneralSettings: View {
 	@AppStorage(ReadingSettings.markReadDelayKey) private var markReadDelay = 0
 	@AppStorage(ReadingSettings.loadRemoteContentKey) private var loadRemote = true
 	@AppStorage(ReadingSettings.showAvatarsKey) private var showAvatars = true
+	@AppStorage(DeleteSound.key) private var deleteSound = DeleteSound.defaultValue
 	@AppStorage(ReadingSettings.offlineDepthKey) private var offlineDepth = 1000
 	@AppStorage(ReadingSettings.pollIntervalKey) private var pollInterval = ReadingSettings.defaultPollInterval
 	@Environment(MailStore.self) private var store
@@ -277,6 +278,12 @@ private struct GeneralSettings: View {
 				title: L("Mark as read", "Oznaczaj jako przeczytane"),
 				options: [(L("Immediately", "Natychmiast"), 0), (L("After 3 seconds", "Po 3 sekundach"), 3), (L("After 10 seconds", "Po 10 sekundach"), 10), (L("Never", "Nigdy"), -1)],
 				selection: $markReadDelay)
+			SettingsDivider()
+			SettingsPicker(
+				title: L("Delete sound", "Dźwięk usuwania wiadomości"),
+				options: DeleteSound.options,
+				selection: $deleteSound)
+				.onChange(of: deleteSound) { _, choice in DeleteSound.play(choice) }
 			SettingsDivider()
 			SettingsToggle(
 				title: L("Load remote content", "Wczytuj zawartość zdalną"),
