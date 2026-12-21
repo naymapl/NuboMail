@@ -891,5 +891,6 @@ private struct AboutSettings: View {
 					.lineLimit(1).truncationMode(.middle).textSelection(.enabled)
 			}
 		}
+		UpdateSettings()
 	}
 }

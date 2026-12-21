@@ -568,6 +568,7 @@ private func actionRow(_ icon: AppIcon, _ title: String, action: @escaping () ->
 			}
 			// Inside Settings the menu above is the way around, so this entry is only for the mail view.
 			if store.settingsPage == nil {
+				UpdateNotice()
 				Button { store.settingsPage = .general } label: {
 					HStack(spacing: 8) {
 						HIcon(.settings, size: 15)

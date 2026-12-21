@@ -15,6 +15,7 @@ struct MailflareApp: App {
 		let store = MailStore()
 		_store = State(initialValue: store)
 		SelectAllKey.install(store)
+		Updater.shared.start()
 	}
 
 	var body: some Scene {
