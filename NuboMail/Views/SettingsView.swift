@@ -860,7 +860,7 @@ private struct AboutSettings: View {
 	}
 
 	var body: some View {
-		SettingsGroup(title: "NuboMail", footer: L("Based on Mailflare for macOS by Hieu Nguyen, licensed under the GNU AGPL v3.", "Na bazie Mailflare for macOS autorstwa Hieu Nguyena, na licencji GNU AGPL v3.")) {
+		SettingsGroup(title: "NuboMail", footer: L("Contains code from Mailflare © Hieu Nguyen, AGPL-3.0", "Zawiera kod Mailflare © Hieu Nguyen, AGPL-3.0")) {
 			SettingsRow {
 				Text(L("Version", "Wersja")).font(Typography.body)
 				Spacer()
