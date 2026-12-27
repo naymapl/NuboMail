@@ -9,10 +9,10 @@
 		<string>pl</string>
 		<string>en</string>
 	</array>
-	<key>MAILFLARE_OAUTH_MICROSOFT_CLIENT_ID</key>
-	<string>$(MAILFLARE_OAUTH_MICROSOFT_CLIENT_ID)</string>
-	<key>MAILFLARE_OAUTH_MICROSOFT_REDIRECT_SCHEME</key>
-	<string>$(MAILFLARE_OAUTH_MICROSOFT_REDIRECT_SCHEME)</string>
+	<key>NUBOMAIL_OAUTH_MICROSOFT_CLIENT_ID</key>
+	<string>$(NUBOMAIL_OAUTH_MICROSOFT_CLIENT_ID)</string>
+	<key>NUBOMAIL_OAUTH_MICROSOFT_REDIRECT_SCHEME</key>
+	<string>$(NUBOMAIL_OAUTH_MICROSOFT_REDIRECT_SCHEME)</string>
 	<key>UTExportedTypeDeclarations</key>
 	<array>
 		<dict>

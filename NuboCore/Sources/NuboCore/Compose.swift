@@ -43,7 +43,7 @@ enum Compose {
 		let sender = EmailAddress(name: summary.fromName.isEmpty ? nil : summary.fromName, email: summary.fromEmail)
 		var template = ComposeTemplate(identityId: identity(for: message, identities))
 		// The class is how the composer and the reader recognize a quote.
-		let quote = "<div class=\"mailflare-quote\"><p>"
+		let quote = "<div class=\"nubomail-quote\"><p>"
 
 		if kind == .forward {
 			var lines = [

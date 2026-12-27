@@ -1,7 +1,7 @@
 import SwiftUI
 
 @main
-struct MailflareApp: App {
+struct NuboMailApp: App {
 	@NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 	@State private var store: MailStore
 

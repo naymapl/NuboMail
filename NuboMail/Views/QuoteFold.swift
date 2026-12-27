@@ -28,7 +28,7 @@ enum QuoteFold {
 		if (root.dataset.fold !== '1') return;
 		const c = document.getElementById('c');
 		if (!c) return;
-		const sel = '.gmail_quote, .gmail_quote_container, .mailflare-quote, blockquote[type="cite"], .yahoo_quoted, .protonmail_quote, #divRplyFwdMsg, #appendonsend, #mail-editor-reference-message-container, .moz-cite-prefix';
+		const sel = '.gmail_quote, .gmail_quote_container, .nubomail-quote, .mailflare-quote, blockquote[type="cite"], .yahoo_quoted, .protonmail_quote, #divRplyFwdMsg, #appendonsend, #mail-editor-reference-message-container, .moz-cite-prefix';
 		const q = Array.from(c.querySelectorAll(sel)).find(e => !e.parentElement || !e.parentElement.closest(sel));
 		if (!q) return;
 		const text = (start, end) => {

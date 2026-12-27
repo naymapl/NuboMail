@@ -312,7 +312,7 @@ private struct NotificationSettingsPage: View {
 	@AppStorage(NotificationSettings.soundKey) private var sound = true
 	@AppStorage(NotificationSettings.badgeKey) private var badge = true
 
-	/// On means macOS allows Mailflare's notifications and the app has not muted them itself.
+	/// On means macOS allows NuboMail's notifications and the app has not muted them itself.
 	private var allowSwitch: Binding<Bool> {
 		Binding(
 			get: { enabled && store.notifier.isAllowed },
@@ -357,7 +357,7 @@ private struct NotificationSettingsPage: View {
 		}
 		.onChange(of: badge) { _, _ in store.updateBadge() }
 		.task { await store.notifier.refreshAuthorization() }
-		// The user may have changed it in System Settings while Mailflare was in the background.
+		// The user may have changed it in System Settings while NuboMail was in the background.
 		.onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
 			Task { await store.notifier.refreshAuthorization() }
 		}

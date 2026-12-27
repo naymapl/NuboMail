@@ -3,9 +3,7 @@ import Observation
 
 /// The name and description the user gave a contact, kept on this Mac.
 ///
-/// Mailflare's contact endpoints (`/api/contacts`) answer to a browser session only, a device key is
-/// refused, and they have no description field; JMAP has no contacts here either. So nothing can be
-/// written to the server yet, and every edit lives in this store. The picture goes through
+/// Mail servers have no contacts to write to, so every edit lives in this store. The picture goes through
 /// `AvatarCache.setLocal`, keyed by `AvatarCache.contactKey`. Clearing a field restores the sender's
 /// own name.
 @MainActor

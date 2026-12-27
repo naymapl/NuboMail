@@ -4,8 +4,7 @@ import SwiftUI
 import NuboCore
 import Observation
 
-/// Profile pictures for accounts and inboxes: the Mailflare server's own picture when it has one,
-/// Gravatar for other servers. Cached on disk so they show at launch; a 404 keeps the initials.
+/// Profile pictures for accounts and inboxes: Gravatar. Cached on disk so they show at launch; a 404 keeps the initials.
 @MainActor
 @Observable
 final class AvatarCache {

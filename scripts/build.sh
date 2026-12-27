@@ -13,11 +13,11 @@ cd "$(dirname "$0")/.."
 
 # Without this variable the client id set in the project is used.
 OAUTH=()
-if [ -n "${MAILFLARE_OAUTH_MICROSOFT_CLIENT_ID:-}" ]; then
-	OAUTH=("MAILFLARE_OAUTH_MICROSOFT_CLIENT_ID=$MAILFLARE_OAUTH_MICROSOFT_CLIENT_ID")
+if [ -n "${NUBOMAIL_OAUTH_MICROSOFT_CLIENT_ID:-}" ]; then
+	OAUTH=("NUBOMAIL_OAUTH_MICROSOFT_CLIENT_ID=$NUBOMAIL_OAUTH_MICROSOFT_CLIENT_ID")
 fi
 
-xcodebuild -project Mailflare.xcodeproj -scheme Mailflare -configuration Release \
+xcodebuild -project NuboMail.xcodeproj -scheme NuboMail -configuration Release \
 	-derivedDataPath build/DerivedData CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= CODE_SIGN_STYLE=Manual \
 	ARCHS="$(uname -m)" ${OAUTH[@]+"${OAUTH[@]}"} build
 

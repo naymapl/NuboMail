@@ -108,7 +108,7 @@ struct ContentView: View {
 		.onChange(of: store.sidebar) { _, _ in drawerOpen = false }
 		.onChange(of: store.settingsPage) { _, _ in drawerOpen = false }
 		.ignoresSafeArea()
-		.coordinateSpace(name: "mailflareRoot")
+		.coordinateSpace(name: "nubomailRoot")
 		// An empty toolbar keeps the unified titlebar band, which centres the traffic lights on
 		// `titlebarRowCenter`; everything in the band is drawn by this view.
 		.toolbar {
@@ -259,7 +259,7 @@ struct ContentView: View {
 
 	// MARK: Titlebar
 
-	/// macOS has notifications off for Mailflare.
+	/// macOS has notifications off for NuboMail.
 	private var blockedBySystem: Bool { store.notifier.authorization == .denied }
 
 	private var titlebarLeading: some View {
@@ -269,7 +269,7 @@ struct ContentView: View {
 		let toggle = TitlebarIconButton(icon: .sidebar, help: L("Toggle sidebar (⌃⌘S)", "Pokaż/ukryj pasek boczny (⌃⌘S)")) { toggleSidebar() }
 			.keyboardShortcut("s", modifiers: [.control, .command])
 		let warning = TitlebarIconButton(icon: .notificationOff, help: L("Notification is off", "Powiadomienia są wyłączone"), tint: .orange) {
-			// macOS blocks it: only System Settings can lift that. Otherwise it is Mailflare's own switch.
+			// macOS blocks it: only System Settings can lift that. Otherwise it is NuboMail's own switch.
 			if blockedBySystem { MailNotifier.openSystemSettings() } else { store.settingsPage = .notifications }
 		}
 		let warns = blockedBySystem || !notificationsOn

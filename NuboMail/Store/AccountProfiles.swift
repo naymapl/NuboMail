@@ -62,10 +62,10 @@ final class AccountProfiles {
 	/// The signature as a composer block: a gap, then the HTML as written, or the text's lines.
 	func signatureHTML(_ accountID: String) -> String {
 		if usesHTML(accountID) {
-			return "<div><br></div><div class=\"mailflare-signature\">\(htmlSignature(accountID).code)</div>"
+			return "<div><br></div><div class=\"nubomail-signature\">\(htmlSignature(accountID).code)</div>"
 		}
 		let lines = signature(accountID).components(separatedBy: .newlines).map { Self.escape($0) }.joined(separator: "<br>")
-		return "<div><br></div><div class=\"mailflare-signature\">-- <br>\(lines)</div>"
+		return "<div><br></div><div class=\"nubomail-signature\">-- <br>\(lines)</div>"
 	}
 
 	private static func escape(_ text: String) -> String {

@@ -35,7 +35,7 @@ extension Mailbox: Identifiable {
 		return bare.split(separator: "@", maxSplits: 1).first.map(String.init) ?? bare
 	}
 
-	/// Mailflare's top-level mailbox per address holds all of its mail; only its children hold messages directly.
+	/// The top-level mailbox of an address holds all of its mail; only its children hold messages directly.
 	var isAccount: Bool { parentId == nil && role == nil }
 }
 

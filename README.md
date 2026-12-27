@@ -152,7 +152,7 @@ Logowanie do Outlooka przez przeglądarkę (OAuth) korzysta z identyfikatora apl
 ### Struktura projektu
 
 ```
-Mailflare/
+NuboMail/
 ├── Store/      # stan aplikacji, konta, podpisy, awatary
 ├── Views/      # interfejs w SwiftUI (lista, czytnik, edytor, ustawienia)
 ├── Models/     # modele wiadomości i skrzynek

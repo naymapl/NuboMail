@@ -1,6 +1,6 @@
 import Foundation
 
-/// Mailflare used to run in the App Sandbox, which kept its data under
+/// The app used to run in the App Sandbox, which kept its data under
 /// `~/Library/Containers/<bundle id>/Data`. It no longer does (the sandbox would stop it from
 /// replacing itself on update), so on first launch outside it the mail cache and preferences are
 /// copied out of the old container. The container itself is left alone.

@@ -49,7 +49,7 @@ final class MailStore {
 	let profiles = AccountProfiles()
 	/// Names and descriptions given to senders and recipients, kept on this Mac.
 	let contacts = ContactProfiles()
-	@ObservationIgnored private(set) var avatars = AvatarCache(directory: FileManager.default.temporaryDirectory.appendingPathComponent("mailflare-avatars", isDirectory: true))
+	@ObservationIgnored private(set) var avatars = AvatarCache(directory: FileManager.default.temporaryDirectory.appendingPathComponent("nubomail-avatars", isDirectory: true))
 
 	var sidebar: SidebarItem = .allInboxes
 	var messages: [MessageSummary] = []
@@ -261,7 +261,7 @@ final class MailStore {
 				.appendingPathComponent(RenameMigration.folderName, isDirectory: true)
 			#if DEBUG
 			// Debug builds can point at a scratch directory so tests never touch a real account's cache.
-			if let scratch = ProcessInfo.processInfo.environment["MAILFLARE_DATA_DIR"] { base = URL(fileURLWithPath: scratch, isDirectory: true) }
+			if let scratch = ProcessInfo.processInfo.environment["NUBOMAIL_DATA_DIR"] { base = URL(fileURLWithPath: scratch, isDirectory: true) }
 			#endif
 			avatars = AvatarCache(directory: base.appendingPathComponent("avatars", isDirectory: true))
 			quickReplies = QuickReplies(file: base.appendingPathComponent("quick-replies.json"))
@@ -1007,7 +1007,7 @@ final class MailStore {
 	static let defaultFavorites = ["inbox", "vips", "flagged", "remind", "drafts", "sent"]
 	private static let systemKeys = ["inbox", "vips", "flagged", "remind", "drafts", "sent", "junk", "trash", "archive"]
 
-	/// VIPs and reminders exist only on this Mac: neither the Mailflare server nor the core has them
+	/// VIPs and reminders exist only on this Mac: neither the mail servers nor the core have them
 	/// (no VIP list, no snooze). They stay hidden until a mail service supports them.
 	static let supportsVIPs = false
 	static let supportsReminders = false
@@ -1131,7 +1131,7 @@ final class MailStore {
 
 	// MARK: Inbox scope (one address, or all of them)
 
-	/// Address mailboxes: top-level mailboxes holding an inbox of their own. Mailflare has one per
+	/// Address mailboxes: top-level mailboxes holding an inbox of their own. There is one per
 	/// address; Gmail and other single-inbox providers have none, so nothing says "All" for them.
 	static func addressMailboxes(in list: [Mailbox]) -> [Mailbox] {
 		let owners = Set(list.filter { $0.role == "inbox" }.compactMap(\.parentId))
@@ -2480,7 +2480,7 @@ final class MailStore {
 		guard let core else { throw CoreError.Storage(message: L("The mail database is not available.", "Baza poczty jest niedostępna.")) }
 		let acct = selectedID.map { owner(of: $0).account } ?? accountID
 		let folder = attachment.blobId.map { $0.isLetter || $0.isNumber ? $0 : "_" }
-		let dir = FileManager.default.temporaryDirectory.appendingPathComponent("MailflarePreview/\(String(folder))", isDirectory: true)
+		let dir = FileManager.default.temporaryDirectory.appendingPathComponent("NuboMailPreview/\(String(folder))", isDirectory: true)
 		let name = attachment.displayName.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: "-")
 		let url = dir.appendingPathComponent(name.isEmpty ? "zalacznik" : name)
 		if FileManager.default.fileExists(atPath: url.path) { return url }
