@@ -1,5 +1,5 @@
 import SwiftUI
-import MailflareCore
+import NuboCore
 
 /// The "Oryginalna wiadomość" popup: the message's details, taken from its headers, and the full source.
 struct OriginalMessageView: View {

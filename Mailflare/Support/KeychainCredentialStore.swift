@@ -1,5 +1,5 @@
 import Foundation
-import MailflareCore
+import NuboCore
 import Security
 
 /// Account secrets (app passwords or device keys) live in the Keychain, keyed by the core's

@@ -1,7 +1,7 @@
 import Foundation
-import MailflareCore
+import NuboCore
 
-/// A tab in the sidebar's list under Today: an icon, a name and rules. It lists the Inbox mail that
+/// A tab at the top of the sidebar's list: an icon, a name and rules. It lists the Inbox mail that
 /// matches them, and shows how many of those are unread.
 struct CustomTab: Identifiable, Codable, Hashable {
 	/// One condition. Which fields it uses depends on its kind: `text` for the three text kinds, `days`
@@ -50,8 +50,6 @@ struct CustomTab: Identifiable, Codable, Hashable {
 		var text = ""
 		/// For `received`: 1 is today, otherwise the number of days back, counting today.
 		var days = 1
-
-		static func received(days: Int) -> Rule { Rule(kind: .received, days: days) }
 
 		/// Several values can be given, split by commas: a message matches when it has any of them.
 		var terms: [String] {
@@ -143,11 +141,6 @@ struct CustomTab: Identifiable, Codable, Hashable {
 		groups = try c.decodeIfPresent([Group].self, forKey: .groups) ?? []
 	}
 
-	/// Today is the one tab that is always there and cannot be changed: unread mail received today.
-	static let today = CustomTab(id: "today", name: L("Today", "Dzisiaj"), icon: AppIcon.smartMailbox.rawValue, matchAll: true,
-								 rules: [Rule(kind: .unread), .received(days: 1)])
-
-	var isBuiltIn: Bool { id == Self.today.id }
 	var appIcon: AppIcon { AppIcon(rawValue: icon) ?? .smartMailbox }
 
 	/// The rules and groups that have something to match.

@@ -1,5 +1,5 @@
 import SwiftUI
-import MailflareCore
+import NuboCore
 
 struct RootView: View {
 	@Environment(MailStore.self) private var store

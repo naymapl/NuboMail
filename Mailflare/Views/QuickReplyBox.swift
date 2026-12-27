@@ -1,6 +1,6 @@
 import SwiftUI
 import ImageIO
-import MailflareCore
+import NuboCore
 
 /// The reply field held at the bottom of the reader, styled as an input. Inactive it is one line (the
 /// reply so far, or a prompt) with Send at its end; a click or focus opens it with the formatting tools

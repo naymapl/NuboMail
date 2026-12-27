@@ -2,7 +2,7 @@ import SwiftUI
 import QuickLook
 import UniformTypeIdentifiers
 import WebKit
-import MailflareCore
+import NuboCore
 
 struct ReaderView: View {
 	@Environment(MailStore.self) private var store
@@ -44,7 +44,7 @@ private struct MessageDetail: View {
 	/// The rest of the thread, oldest first.
 	@State private var thread: [MessageSummary] = []
 	/// The bodies of the thread's other messages, loaded together so the tree can be built from their headers.
-	@State private var bodies: [String: MailflareCore.MessageDetail] = [:]
+	@State private var bodies: [String: NuboCore.MessageDetail] = [:]
 	@State private var bodyErrors: [String: String] = [:]
 
 	init(message: MessageSummary) {
@@ -182,7 +182,7 @@ private struct MessageDetail: View {
 		all.append(message)
 		all.sort { $0.receivedAt < $1.receivedAt }
 		func norm(_ id: String) -> String { id.trimmingCharacters(in: CharacterSet(charactersIn: "<> \t\n")).lowercased() }
-		func body(_ m: MessageSummary) -> MailflareCore.MessageDetail? { m.id == message.id ? store.detail : bodies[m.id] }
+		func body(_ m: MessageSummary) -> NuboCore.MessageDetail? { m.id == message.id ? store.detail : bodies[m.id] }
 		var position: [String: Int] = [:]
 		var byHeader: [String: String] = [:]
 		for (i, m) in all.enumerated() {
@@ -340,7 +340,7 @@ private struct ConversationRow: View {
 	let listed: MessageSummary
 	let message: MessageSummary
 	/// The core's type: in this file the bare name is the reader's view.
-	let detail: MailflareCore.MessageDetail?
+	let detail: NuboCore.MessageDetail?
 	let error: String?
 	let allowsRemote: Bool
 	var foldsQuotes = true

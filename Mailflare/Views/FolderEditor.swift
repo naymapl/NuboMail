@@ -1,5 +1,5 @@
 import SwiftUI
-import MailflareCore
+import NuboCore
 
 /// The popup for a folder (a label on Gmail): name a new one, rename one, or confirm deleting one.
 struct FolderEditor: View {

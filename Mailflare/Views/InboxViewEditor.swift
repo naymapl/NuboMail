@@ -1,5 +1,5 @@
 import SwiftUI
-import MailflareCore
+import NuboCore
 
 /// The popup that creates or edits an inbox view: a name, and the accounts and inboxes it lists.
 struct InboxViewEditor: View {

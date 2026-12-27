@@ -1,7 +1,7 @@
 import SwiftUI
 import Vision
 import NaturalLanguage
-import MailflareCore
+import NuboCore
 
 /// An image being edited in the full-window editor, and what to do with the result.
 struct ImageEditSession: Identifiable {

@@ -36,18 +36,18 @@
 
 **NuboMail** to program pocztowy bazujący na aplikacji [Mailflare for macOS](https://github.com/hieunc229/mailflare-macos) autorstwa Hieu Nguyena. Został przetłumaczony na polski, rozbudowany o nowe funkcje i odchudzony z dodatków, których nie potrzebujesz. Udostępniamy go na tej samej licencji AGPL-3.0.
 
-- **Natywny i szybki.** Interfejs w SwiftUI, a pod spodem silnik pocztowy napisany w Rust. Poczta jest zapisywana na Twoim Macu, więc otwiera się od razu i działa też bez internetu.
+- **Natywny i szybki.** Interfejs w SwiftUI, a pod spodem własny silnik pocztowy napisany w Swifcie. Cała aplikacja zajmuje około 5 MB. Poczta jest zapisywana na Twoim Macu, więc otwiera się od razu i działa też bez internetu.
 - **Po polsku.** Cały interfejs jest przetłumaczony, z poprawną odmianą liczebników. Język (polski albo angielski) zmienisz w ustawieniach.
 - **Bez AI i bez śledzenia.** NuboMail nie ma asystenta AI, telemetrii ani licencji Pro. Łączy się tylko z Twoimi serwerami poczty, z GitHubem raz dziennie po informację o nowej wersji i, jeśli chcesz, z usługami zdjęć nadawców.
-- **Wiele kont w jednym miejscu.** Gmail, Outlook, iCloud, Yahoo, Fastmail i dowolne IMAP/SMTP, osobno albo we wspólnej skrzynce.
+- **Wiele kont w jednym miejscu.** Gmail, Outlook, iCloud, Yahoo i dowolne IMAP/SMTP, osobno albo we wspólnej skrzynce.
 
 ## Funkcje
 
 ### 📬 Konta i skrzynki
 
-- Gotowa konfiguracja dla **Gmaila, Outlooka, iCloud, Yahoo, Fastmaila** i innych, albo własny serwer IMAP/SMTP.
+- Gotowa konfiguracja dla **Gmaila, Outlooka, iCloud i Yahoo** albo dowolny inny serwer IMAP/SMTP.
 - **Wspólna skrzynka** dla wszystkich kont albo osobna skrzynka dla każdego adresu.
-- **Dzisiaj**, wersje robocze, wysłane, oznaczone gwiazdką, archiwum, spam, kosz i własne foldery lub etykiety Gmaila.
+- Skrzynka odbiorcza, wersje robocze, wysłane, oznaczone gwiazdką, archiwum, spam, kosz i własne foldery lub etykiety Gmaila.
 - **Nowa poczta od razu** (IMAP IDLE) albo sprawdzanie w wybranym odstępie czasu. <kbd>⌘</kbd> <kbd>R</kbd> sprawdza pocztę na żądanie.
 - **Praca offline:** czytasz pocztę bez internetu, a Twoje działania zostaną wysłane po połączeniu.
 
@@ -126,7 +126,7 @@ xattr -dr com.apple.quarantine /Applications/NuboMail.app
 ## Najczęstsze pytania
 
 **Skąd się wziął NuboMail?**
-NuboMail to osobny program, który bazuje na aplikacji [Mailflare for macOS](https://github.com/hieunc229/mailflare-macos) autorstwa Hieu Nguyena i jest udostępniony na tej samej licencji AGPL-3.0. W porównaniu z Mailflare dodaje polski interfejs, podpisy HTML, nowy pasek załączników, awatary nadawców i własną ikonę. Usuwa funkcje AI, dane logowania MCP i licencję Pro, a aktualizacje pobiera wyłącznie z tego repozytorium na GitHubie, po Twojej zgodzie. Pełna lista zmian jest w [historii commitów](https://github.com/naymapl/NuboMail/commits/main).
+NuboMail to osobny program, który bazuje na aplikacji [Mailflare for macOS](https://github.com/hieunc229/mailflare-macos) autorstwa Hieu Nguyena i jest udostępniony na tej samej licencji AGPL-3.0. W porównaniu z Mailflare dodaje polski interfejs, podpisy HTML, nowy pasek załączników, awatary nadawców i własną ikonę oraz własny silnik pocztowy w Swifcie zamiast `mailflare-core`. Usuwa funkcje AI, dane logowania MCP i licencję Pro, a aktualizacje pobiera wyłącznie z tego repozytorium na GitHubie, po Twojej zgodzie. Pełna lista zmian jest w [historii commitów](https://github.com/naymapl/NuboMail/commits/main).
 
 **Używałem wcześniej Mailflare PL. Czy muszę dodawać konta od nowa?**
 Nie. Przy pierwszym uruchomieniu NuboMail przejmuje ustawienia i pocztę z Mailflare PL. macOS zapyta raz o dostęp do zapisanych haseł – wpisz hasło do Maca i kliknij **Zawsze pozwalaj**.
@@ -142,19 +142,18 @@ W [zgłoszeniach na GitHubie](https://github.com/naymapl/NuboMail/issues). Link 
 
 ## Budowanie ze źródeł
 
-Wymaga Xcode 16 lub nowszego oraz [Rusta](https://rustup.rs). Silnik pocztowy [`mailflare-core`](https://github.com/hieunc229/mailflare-core) musi leżeć obok tego projektu.
+Wymaga tylko Xcode 16 lub nowszego. Silnik pocztowy jest w tym repozytorium, w folderze `NuboCore/`, i nie korzysta z żadnych zewnętrznych bibliotek.
 
 ```bash
-git clone https://github.com/hieunc229/mailflare-core.git
 git clone https://github.com/naymapl/NuboMail.git
 cd NuboMail
 ./scripts/build.sh
 open build/NuboMail.app
 ```
 
-Skrypt buduje silnik w Rust, potem aplikację w wersji release, podpisuje ją lokalnie i zapisuje gotowe `NuboMail.app` w folderze `build/`.
+Skrypt buduje aplikację w wersji release bez symboli debugowania, podpisuje ją lokalnie i zapisuje gotowe `NuboMail.app` w folderze `build/`.
 
-Logowanie do Outlooka przez przeglądarkę (OAuth) wymaga identyfikatora aplikacji Microsoft w zmiennej `MAILFLARE_OAUTH_MICROSOFT_CLIENT_ID`. Bez niego Outlook pokaże formularz hasła.
+Logowanie do Outlooka przez przeglądarkę (OAuth) korzysta z identyfikatora aplikacji Microsoft zapisanego w projekcie. Własny identyfikator podasz w zmiennej `MAILFLARE_OAUTH_MICROSOFT_CLIENT_ID`.
 
 ### Struktura projektu
 
@@ -167,7 +166,10 @@ Mailflare/
 ├── Models/     # modele wiadomości i skrzynek
 ├── Support/    # język, ustawienia, pęk kluczy, OAuth
 └── Theme/      # kolory i style
+NuboCore/       # silnik poczty: IMAP, SMTP, OAuth, odczyt wiadomości, baza SQLite
 ```
+
+Testy silnika uruchomisz poleceniem `swift test` w folderze `NuboCore/`. Korzystają z małego serwera testowego w Pythonie i nie łączą się z prawdziwymi kontami.
 
 ## Licencja
 
@@ -177,8 +179,8 @@ Mailflare/
 
 ## English
 
-**NuboMail** is a fast, native mail client for macOS on Apple Silicon. It is a separate app built on [Mailflare for macOS](https://github.com/hieunc229/mailflare-macos) by Hieu Nguyen. It supports Gmail, Outlook, iCloud, Yahoo, Fastmail and any IMAP/SMTP account, with a unified inbox, offline reading, instant new mail, search across everything stored on your Mac, and notifications.
+**NuboMail** is a fast, native mail client for macOS on Apple Silicon. It is a separate app built on [Mailflare for macOS](https://github.com/hieunc229/mailflare-macos) by Hieu Nguyen. It supports Gmail, Outlook, iCloud, Yahoo and any other IMAP/SMTP server, with a unified inbox, offline reading, instant new mail, search across everything stored on your Mac, and notifications.
 
-Compared with the original, NuboMail adds a **Polish interface** (switchable to English in Settings), **HTML signatures** with a live preview, an **attachment bar** above the message (Quick Look with Space, Save / Save All), **sender avatars** from Gravatar or the company logo, **threads as an expanded tree** of message cards (quoted text folded under “•••”), **Move to Inbox** from Trash, Junk and Archive, and its own icon. It **removes** the AI features, MCP credentials and the Pro license. It checks this repository's GitHub releases once a day and **updates itself only after you agree**, installing a new version only if it carries the same signature; otherwise the app only talks to your mail servers.
+Compared with the original, NuboMail adds a **Polish interface** (switchable to English in Settings), **HTML signatures** with a live preview, an **attachment bar** above the message (Quick Look with Space, Save / Save All), **sender avatars** from Gravatar or the company logo, **threads as an expanded tree** of message cards (quoted text folded under “•••”), **Move to Inbox** from Trash, Junk and Archive, its own icon and its own mail engine written in Swift (the whole app is about 5 MB). It **removes** the AI features, MCP credentials and the Pro license. It checks this repository's GitHub releases once a day and **updates itself only after you agree**, installing a new version only if it carries the same signature; otherwise the app only talks to your mail servers.
 
 [Download the latest release](https://github.com/naymapl/NuboMail/releases/latest). The app is not notarized: on first launch open **System Settings → Privacy & Security → Open Anyway**, or run `xattr -dr com.apple.quarantine /Applications/NuboMail.app`. Requires macOS 14 or later on Apple Silicon. Licensed under the [GNU AGPL v3](LICENSE).

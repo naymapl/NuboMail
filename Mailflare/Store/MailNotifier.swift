@@ -1,7 +1,7 @@
 import AppKit
 import Observation
 import UserNotifications
-import MailflareCore
+import NuboCore
 
 /// Keys and defaults of the Notifications settings.
 enum NotificationSettings {

@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 import Foundation
 import UniformTypeIdentifiers
-import MailflareCore
+import NuboCore
 
 /// Turns dropped or picked files into outgoing attachments.
 enum AttachmentFiles {

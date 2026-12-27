@@ -1,6 +1,6 @@
 import AppKit
 import SwiftUI
-import MailflareCore
+import NuboCore
 
 /// A contact's profile, opened from the reader's header: picture, name and description.
 ///

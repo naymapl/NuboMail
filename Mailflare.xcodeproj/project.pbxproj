@@ -7,7 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		A1B2C3D4E5F600010000BB02 /* MailflareCore in Frameworks */ = {isa = PBXBuildFile; productRef = A1B2C3D4E5F600010000BB03 /* MailflareCore */; };
+		A1B2C3D4E5F600010000BB02 /* NuboCore in Frameworks */ = {isa = PBXBuildFile; productRef = A1B2C3D4E5F600010000BB03 /* NuboCore */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -27,7 +27,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				A1B2C3D4E5F600010000BB02 /* MailflareCore in Frameworks */,
+				A1B2C3D4E5F600010000BB02 /* NuboCore in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -70,7 +70,7 @@
 			);
 			name = Mailflare;
 			packageProductDependencies = (
-				A1B2C3D4E5F600010000BB03 /* MailflareCore */,
+				A1B2C3D4E5F600010000BB03 /* NuboCore */,
 			);
 			productName = Mailflare;
 			productReference = 049EB8F53088886A00838D5E /* NuboMail.app */;
@@ -102,7 +102,7 @@
 			mainGroup = 049EB8EC3088886A00838D5E;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
-				A1B2C3D4E5F600010000BB01 /* XCLocalSwiftPackageReference "../mailflare-core" */,
+				A1B2C3D4E5F600010000BB01 /* XCLocalSwiftPackageReference "NuboCore" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 049EB8F63088886A00838D5E /* Products */;
@@ -236,6 +236,7 @@
 				COPY_PHASE_STRIP = NO;
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEPLOYMENT_POSTPROCESSING = YES;
 				DEVELOPMENT_TEAM = 67329XW74P;
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -253,6 +254,9 @@
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				SDKROOT = macosx;
+				STRIP_INSTALLED_PRODUCT = YES;
+				STRIP_STYLE = all;
+				STRIP_SWIFT_SYMBOLS = YES;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_OPTIMIZATION_LEVEL = "-Osize";
 			};
@@ -344,16 +348,16 @@
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
-		A1B2C3D4E5F600010000BB01 /* XCLocalSwiftPackageReference "../mailflare-core" */ = {
+		A1B2C3D4E5F600010000BB01 /* XCLocalSwiftPackageReference "NuboCore" */ = {
 			isa = XCLocalSwiftPackageReference;
-			relativePath = "../mailflare-core";
+			relativePath = "NuboCore";
 		};
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-		A1B2C3D4E5F600010000BB03 /* MailflareCore */ = {
+		A1B2C3D4E5F600010000BB03 /* NuboCore */ = {
 			isa = XCSwiftPackageProductDependency;
-			productName = MailflareCore;
+			productName = NuboCore;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

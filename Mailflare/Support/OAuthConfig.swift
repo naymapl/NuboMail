@@ -1,5 +1,5 @@
 import Foundation
-import MailflareCore
+import NuboCore
 
 /// OAuth client registration for Outlook / Microsoft 365 (the only provider without app passwords). Client ids are public
 /// identifiers, never secrets, and come from build settings so a fork can use its own registration:

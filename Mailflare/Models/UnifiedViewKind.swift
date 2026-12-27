@@ -2,12 +2,11 @@ import SwiftUI
 
 /// A cross-account view the sidebar's Unified section can list.
 enum UnifiedViewKind: String, CaseIterable, Identifiable {
-	case today, inbox, drafts, sent, starred, archive, spam, trash
+	case inbox, drafts, sent, starred, archive, spam, trash
 
 	var id: String { rawValue }
 	var title: String {
 		switch self {
-		case .today: L("Today", "Dzisiaj")
 		case .inbox: L("Inboxes", "Skrzynki odbiorcze")
 		case .drafts: L("Drafts", "Wersje robocze")
 		case .sent: L("Sent", "Wysłane")
@@ -19,7 +18,6 @@ enum UnifiedViewKind: String, CaseIterable, Identifiable {
 	}
 	var icon: AppIcon {
 		switch self {
-		case .today: .smartMailbox
 		case .inbox: .allInboxes
 		case .drafts: .drafts
 		case .sent: .sent
@@ -31,7 +29,6 @@ enum UnifiedViewKind: String, CaseIterable, Identifiable {
 	}
 	var item: SidebarItem {
 		switch self {
-		case .today: .smartToday
 		case .inbox: .allInboxes
 		case .drafts: .allDrafts
 		case .sent: .allSent

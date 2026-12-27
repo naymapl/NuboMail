@@ -1,5 +1,5 @@
 import SwiftUI
-import MailflareCore
+import NuboCore
 import UniformTypeIdentifiers
 
 struct ComposeView: View {

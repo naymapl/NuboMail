@@ -1,10 +1,9 @@
 import Foundation
-import MailflareCore
+import NuboCore
 
 enum SidebarItem: Hashable {
 	case allInboxes, vips, flagged, remindMe, allDrafts, allSent
 	case allJunk, allTrash, allArchive
-	case smartToday
 	/// A tab the user made, by its id (see `CustomTab`).
 	case customTab(String)
 	case mailbox(String)
@@ -49,7 +48,7 @@ extension Account: Identifiable {
 	}
 }
 
-extension EmailAddress: Hashable, Identifiable {
+extension EmailAddress: Identifiable {
 	public var id: String { email }
 	var display: String { (name?.isEmpty == false ? name : nil) ?? email }
 	var initials: String {
@@ -90,11 +89,6 @@ extension OutgoingAttachment: Identifiable {
 	public var id: String { (filePath ?? blobId ?? "") + name }
 }
 
-enum SignInOutcome {
-	case signedIn
-	case needsCode(challenge: String, serverURL: String)
-}
-
 enum Addresses {
 	/// Parses `a@b, Name <c@d>` into addresses; entries without an `@` are dropped.
 	static func parse(_ field: String) -> [EmailAddress] {
@@ -115,7 +109,7 @@ enum Addresses {
 func describe(_ error: Error) -> String {
 	if let e = error as? CoreError {
 		switch e {
-		case .Auth(let m), .Discovery(let m), .Network(let m), .Server(let m),
+		case .Auth(let m), .Network(let m), .Server(let m),
 			 .Storage(let m), .NotFound(let m), .InvalidInput(let m): return m
 		}
 	}

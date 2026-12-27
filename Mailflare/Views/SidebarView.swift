@@ -1,5 +1,5 @@
 import SwiftUI
-import MailflareCore
+import NuboCore
 
 struct SidebarView: View {
 	@State private var settingsHover = false
@@ -324,20 +324,19 @@ private func actionRow(_ icon: AppIcon, _ title: String, action: @escaping () ->
 		.help(collapsed(id) ? L("Show \(title)", "Pokaż: \(title)") : L("Hide \(title)", "Ukryj: \(title)"))
 	}
 
-	/// Everything Organize has on, directly below Today, over the whole scope the dropdown chose. The
-	/// custom tabs follow Today (or lead, when Today is turned off), each with its unread count.
+	/// The custom tabs, each with its unread count, then everything Organize has on, over the whole
+	/// scope the dropdown chose.
 	private var topList: some View {
 		VStack(alignment: .leading, spacing: 2) {
-			if !store.unifiedShows(.today) { customTabRows }
+			customTabRows
 			ForEach(UnifiedViewKind.allCases.filter { store.unifiedShows($0) }) { kind in
 				let title = kind == .inbox ? (store.showsAllInboxes ? L("Inboxes", "Skrzynki odbiorcze") : L("Inbox", "Skrzynka odbiorcza")) : kind.title
-				let badge = kind == .inbox || kind == .today ? store.unreadCount(for: kind.item) : 0
+				let badge = kind == .inbox ? store.unreadCount(for: kind.item) : 0
 				SidebarRow(icon: kind.icon, title: title, badge: badge, tint: nil,
 						   isSelected: store.settingsPage == nil && store.focus == nil && store.sidebar == kind.item,
 						   drop: roleDrop(kind, accountID: nil)) {
 					store.openTopItem(kind.item)
 				}
-				if kind == .today { customTabRows }
 			}
 		}
 		.padding(.top, 4)

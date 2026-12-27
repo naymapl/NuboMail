@@ -2,7 +2,7 @@ import Foundation
 import Observation
 import AppKit
 import SwiftUI
-import MailflareCore
+import NuboCore
 
 /// Hands core events back to the main actor.
 private final class CoreEvents: CoreListener {
@@ -46,8 +46,6 @@ final class MailStore {
 	var inboxUnread = 0
 	/// The address mailbox the sidebar is scoped to; nil means all inboxes.
 	var scopeID: String? = UserDefaults.standard.string(forKey: "scopeInbox")
-	var brandName = "NuboMail"
-	var displayBrandName: String { brandName }
 	let profiles = AccountProfiles()
 	/// Names and descriptions given to senders and recipients, kept on this Mac.
 	let contacts = ContactProfiles()
@@ -72,7 +70,7 @@ final class MailStore {
 
 	/// Inbox views: named sets of inboxes, across accounts, listed together. Saved on this Mac.
 	var inboxViews: [InboxView] = MailStore.loadInboxViews()
-	/// Custom tabs, listed under Today. Saved on this Mac. Today itself is `CustomTab.today`, not stored.
+	/// Custom tabs, listed at the top of the sidebar. Saved on this Mac.
 	var customTabs: [CustomTab] = MailStore.loadCustomTabs()
 	/// The tab open in the create/edit popup.
 	var customTabEditor: CustomTab?
@@ -267,6 +265,7 @@ final class MailStore {
 			#endif
 			avatars = AvatarCache(directory: base.appendingPathComponent("avatars", isDirectory: true))
 			quickReplies = QuickReplies(file: base.appendingPathComponent("quick-replies.json"))
+			CoreLanguage.isPolish = AppLanguage.current == .pl
 			let core = try MailCore(dataDir: base.path, credentials: KeychainCredentialStore())
 			core.setListener(listener: events)
 			core.setOfflineDepth(depth: UInt32(clamping: ReadingSettings.offlineDepth))
@@ -289,11 +288,13 @@ final class MailStore {
 		guard phase == .connecting else { return }
 		guard let core else { phase = .signedOut; return }
 		#if DEBUG
-		// Debug builds only: sign in from launch variables so screenshots need no typing.
+		// Debug builds only: sign in to a mail server on this Mac from launch variables, for screenshots
+		// and tests: `NUBOMAIL_DEV_PORTS=<imap>,<smtp>`, with the address and password of the test server.
 		let env = ProcessInfo.processInfo.environment
-		if let key = env["MAILFLARE_DEV_KEY"], let email = env["MAILFLARE_DEV_EMAIL"] {
-			phase = .connecting
-			do { activate(try await core.signIn(email: email, appPassword: key, serverUrl: env["MAILFLARE_DEV_SERVER"])) }
+		if let ports = env["NUBOMAIL_DEV_PORTS"]?.split(separator: ",").compactMap({ UInt16($0) }), ports.count == 2,
+		   let email = env["NUBOMAIL_DEV_EMAIL"], let password = env["NUBOMAIL_DEV_PASSWORD"] {
+			func local(_ port: UInt16) -> MailEndpoint { MailEndpoint(host: "127.0.0.1", port: port, security: .none) }
+			do { try await signInIMAP(email: email, password: password, config: MailServerConfig(incoming: local(ports[0]), outgoing: local(ports[1]), username: "")) }
 			catch { phase = .signedOut; banner = describe(error) }
 			return
 		}
@@ -309,40 +310,6 @@ final class MailStore {
 			return
 		}
 		phase = .signedOut
-	}
-
-	/// Tries the account password first (device key + MFA), then falls back to an app password.
-	func signIn(server: String, email: String, password: String, deviceName: String) async throws -> SignInOutcome {
-		guard let core else { throw CoreError.Storage(message: L("The mail database is not available.", "Baza poczty jest niedostępna.")) }
-		let url = server.trimmingCharacters(in: .whitespaces).isEmpty ? nil : Self.normalize(server)
-		do {
-			switch try await core.signInWithPassword(email: email, password: password, serverUrl: url, deviceName: deviceName) {
-			case .signedIn(let account):
-				activate(account)
-				return .signedIn
-			case .mfaRequired(let challenge, let serverURL):
-				return .needsCode(challenge: challenge, serverURL: serverURL)
-			}
-		} catch let error as CoreError {
-			switch error {
-			case .Network:
-				// Say which address was tried: with no server given, the core guesses from the email's domain.
-				if url == nil {
-					let domain = email.split(separator: "@").last.map(String.init) ?? L("your email's domain", "domeny Twojego adresu")
-					throw CoreError.Network(message: L("Could not reach a Mailflare server at \(domain). Enter your server address (for example mail.\(domain)).", "Nie znaleziono serwera Mailflare pod \(domain). Wpisz adres serwera (np. mail.\(domain))."))
-				}
-				throw CoreError.Network(message: L("Could not connect to \(server.trimmingCharacters(in: .whitespaces)). Check the address and your connection.", "Nie można połączyć się z \(server.trimmingCharacters(in: .whitespaces)). Sprawdź adres i połączenie."))
-			case .Auth, .Discovery:
-				do {
-					activate(try await core.signIn(email: email, appPassword: password, serverUrl: url))
-					return .signedIn
-				} catch let second as CoreError {
-					if case .Auth = second { throw CoreError.Auth(message: L("Invalid credentials. Use your account password or an app password.", "Nieprawidłowe dane logowania. Użyj hasła do konta lub hasła aplikacji.")) }
-					throw second
-				}
-			default: throw error
-			}
-		}
 	}
 
 	/// IMAP accounts: the core checks the login on the incoming and outgoing servers, then stores it.
@@ -367,11 +334,6 @@ final class MailStore {
 		activate(try await core.signInOauth(
 			email: email, client: client, authorization: authorization, redirectUrl: callback.absoluteString, config: config))
 		return true
-	}
-
-	func completeMFA(email: String, challenge: String, code: String, serverURL: String, deviceName: String) async throws {
-		guard let core else { return }
-		activate(try await core.completeMfa(email: email, challengeToken: challenge, code: code, serverUrl: serverURL, deviceName: deviceName))
 	}
 
 	// MARK: Folders and labels
@@ -516,15 +478,6 @@ final class MailStore {
 		if accountID == account?.id { refreshMailboxes() }
 	}
 
-	private static func normalize(_ server: String) -> String {
-		var s = server.trimmingCharacters(in: .whitespacesAndNewlines)
-		if !s.contains("://") {
-			let local = s.hasPrefix("localhost") || s.hasPrefix("127.0.0.1")
-			s = (local ? "http://" : "https://") + s
-		}
-		return s
-	}
-
 	private func activate(_ account: Account) {
 		self.account = account
 		accountList = (try? core?.accounts()) ?? [account]
@@ -555,7 +508,6 @@ final class MailStore {
 			try? await Task.sleep(for: .milliseconds(200))
 			guard let self, self.phase == .ready else { return }
 			WebViewWarmup.run()
-			self.loadBrand()
 			for a in self.accountList { self.loadAvatars(for: a); self.loadNames(for: a) }
 			await self.notifier.prepare()
 		}
@@ -592,7 +544,7 @@ final class MailStore {
 		compose = nil; minimizedDraft = nil; searchText = ""; settingsPage = nil
 		// VIPs and reminders belong to the account that was signed in.
 		vips = []; reminders = [:]
-		scopeID = nil; brandName = "NuboMail"
+		scopeID = nil
 		UserDefaults.standard.removeObject(forKey: "scopeInbox")
 		UserDefaults.standard.removeObject(forKey: "vips")
 		UserDefaults.standard.removeObject(forKey: "reminders")
@@ -673,9 +625,8 @@ final class MailStore {
 		tabCounts.removeAll()
 	}
 
-	/// Today, or the custom tab with this id.
 	func customTab(_ id: String) -> CustomTab? {
-		id == CustomTab.today.id ? CustomTab.today : customTabs.first { $0.id == id }
+		customTabs.first { $0.id == id }
 	}
 
 	func saveCustomTab(_ tab: CustomTab) {
@@ -1051,7 +1002,7 @@ final class MailStore {
 
 	// MARK: Favorites and sections
 
-	/// Everything the sidebar can list below Today, by stable key. Favorites is a chosen subset; the
+	/// Everything the sidebar can list, by stable key. Favorites is a chosen subset; the
 	/// rest are listed in the section below it, so nothing appears twice.
 	static let defaultFavorites = ["inbox", "vips", "flagged", "remind", "drafts", "sent"]
 	private static let systemKeys = ["inbox", "vips", "flagged", "remind", "drafts", "sent", "junk", "trash", "archive"]
@@ -1322,31 +1273,6 @@ final class MailStore {
 		}
 	}
 
-	// MARK: Brand
-
-	func loadBrand() {
-		guard let account else { return }
-		let key = "brand.\(account.id)"
-		brandName = UserDefaults.standard.string(forKey: key) ?? "NuboMail"
-		let id = account.id
-		Task {
-			guard let json = await Self.fetchBranding(of: account), self.account?.id == id else { return }
-			guard let name = json["appName"] as? String else { return }
-			brandName = name.isEmpty ? "NuboMail" : name
-			UserDefaults.standard.set(brandName, forKey: key)
-		}
-	}
-
-	private nonisolated static func fetchBranding(of account: Account) async -> [String: Any]? {
-		var parts = URLComponents(string: account.serverUrl.contains("://") ? account.serverUrl : "https://\(account.serverUrl)")
-		guard parts?.host != nil, ["http", "https"].contains(parts?.scheme ?? "") else { return nil }
-		parts?.path = "/api/branding"; parts?.query = nil; parts?.fragment = nil
-		guard let url = parts?.url,
-			  let (data, response) = try? await URLSession.shared.data(from: url),
-			  (response as? HTTPURLResponse)?.statusCode == 200 else { return nil }
-		return try? JSONSerialization.jsonObject(with: data) as? [String: Any]
-	}
-
 	static var appVersion: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0" }
 
 	/// The address sections the sidebar lists: the chosen inbox only, or all of them.
@@ -1381,7 +1307,6 @@ final class MailStore {
 		case .allInboxes: activeView.map(unreadCount(of:)) ?? inboxUnread
 		case .flagged: activeViewID == nil ? flaggedCount : 0
 		case .mailbox(let id): mailbox(id).map { $0.role == "drafts" ? 0 : Int($0.unreadEmails) } ?? 0
-		case .smartToday: unreadCount(of: .today)
 		case .customTab(let id): customTab(id).map(unreadCount(of:)) ?? 0
 		default: 0
 		}
@@ -1411,7 +1336,6 @@ final class MailStore {
 			case .allTrash: L("Trash", "Kosz")
 			case .allArchive: L("Archive", "Archiwum")
 			case .flagged: L("Starred", "Oznaczone gwiazdką")
-			case .smartToday: L("Today", "Dzisiaj")
 			case .mailbox(let id): mailbox(id)?.name
 			case .allInboxes: focus == nil ? nil : L("Inbox", "Skrzynka odbiorcza")
 			case .customTab(let id): customTab(id)?.name
@@ -1434,17 +1358,15 @@ final class MailStore {
 		case .allJunk: return scopedTitle("Spam", all: "Spam")
 		case .allTrash: return scopedTitle(L("Trash", "Kosz"), all: L("Trash", "Kosz"))
 		case .allArchive: return scopedTitle(L("Archive", "Archiwum"), all: L("Archive", "Archiwum"))
-		case .smartToday: return L("Today", "Dzisiaj")
 		case .customTab(let id): return customTab(id)?.name ?? "NuboMail"
 		}
 	}
 
-	/// Whether the list holds only unread mail when it is listed: the unread filter, Today, or a tab
+	/// Whether the list holds only unread mail when it is listed: the unread filter, or a tab
 	/// that requires unread mail.
 	private var listsUnreadMail: Bool {
 		if unreadOnly { return true }
 		switch sidebar {
-		case .smartToday: return true
 		case .customTab(let id):
 			guard let tab = customTab(id), tab.matchAll else { return false }
 			return tab.activeRules.contains { $0.kind == .unread }
@@ -1473,7 +1395,7 @@ final class MailStore {
 		case .allArchive: scopedFolder("archive")
 		case .flagged: scopeInbox == nil ? .starred : nil
 		case .mailbox(let id): .mailbox(id: id)
-		case .vips, .remindMe, .smartToday, .customTab: nil
+		case .vips, .remindMe, .customTab: nil
 		}
 	}
 
@@ -1489,7 +1411,6 @@ final class MailStore {
 		case .mailbox(let id): m.mailboxId == id
 		case .vips: vips.contains(m.fromEmail.lowercased()) && inScope(m)
 		case .remindMe: reminders[m.id] != nil && inScope(m)
-		case .smartToday: role(of: m) == "inbox" && CustomTab.today.matches(m) && inScope(m)
 		case .customTab(let id): role(of: m) == "inbox" && inScope(m) && (customTab(id)?.matches(m) ?? false)
 		}
 	}
@@ -1648,7 +1569,7 @@ final class MailStore {
 		"\(sidebar)|\(activeViewID ?? "")|\(scopeID ?? "")|\(String(describing: focus))|\(account?.id ?? "")|\(searchText)|\(unreadOnly)"
 	}
 
-	/// A list of unread mail (Today, a tab with an unread rule, the unread filter) would lose a message
+	/// A list of unread mail (a tab with an unread rule, the unread filter) would lose a message
 	/// the moment it is read, and the reader with it. So mail opened from the list stays in it, as it
 	/// was, until the list is of something else or is opened again. Mail that left for another reason
 	/// (moved, archived, deleted) stays gone.
@@ -1690,7 +1611,6 @@ final class MailStore {
 			case .allTrash: return box.role == "trash"
 			case .allArchive: return box.role == "archive"
 			case .flagged: return m.flagged
-			case .smartToday: return box.role == "inbox" && CustomTab.today.matches(m)
 			case .customTab(let id): return box.role == "inbox" && (customTab(id)?.matches(m) ?? false)
 			case .mailbox(let id): return ViewMessageID.split(id).message == m.mailboxId
 			case .vips, .remindMe: return false
@@ -1712,7 +1632,7 @@ final class MailStore {
 		for account in view.accountIDs where accountList.contains(where: { $0.id == account }) {
 			switch item {
 			case .flagged: scanned.append((account, .starred))
-			case .smartToday, .customTab, .vips, .remindMe:
+			case .customTab, .vips, .remindMe:
 				for box in mailboxes(of: account) where box.role == "inbox" && inView(account, box) { scanned.append((account, .mailbox(id: box.id))) }
 			case .mailbox(let id):
 				let parts = ViewMessageID.split(id)

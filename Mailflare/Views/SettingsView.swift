@@ -1,5 +1,5 @@
 import SwiftUI
-import MailflareCore
+import NuboCore
 import UniformTypeIdentifiers
 import WebKit
 
@@ -413,7 +413,7 @@ private struct OrganizeTab: View {
 
 	var body: some View {
 		VStack(alignment: .leading, spacing: 22) {
-			SettingsGroup(title: L("Views", "Widoki"), footer: L("On: listed below Today for everything in the account dropdown. Off: listed in the section of each inbox instead.", "Włączone: pod „Dzisiaj” dla wszystkiego z listy kont. Wyłączone: w sekcji każdej skrzynki.")) {
+			SettingsGroup(title: L("Views", "Widoki"), footer: L("On: listed at the top of the sidebar for everything in the account dropdown. Off: listed in the section of each inbox instead.", "Włączone: na górze paska bocznego, dla wszystkiego z listy kont. Wyłączone: w sekcji każdej skrzynki.")) {
 				ForEach(Array(UnifiedViewKind.allCases.enumerated()), id: \.element.id) { index, kind in
 					if index > 0 { SettingsDivider() }
 					SettingsRow {
@@ -429,18 +429,15 @@ private struct OrganizeTab: View {
 	}
 }
 
-/// Tabs under Today in the sidebar: Today itself, which is fixed, and the ones made here.
+/// The tabs at the top of the sidebar.
 private struct CustomTabsTab: View {
 	@Environment(MailStore.self) private var store
 
 	var body: some View {
 		VStack(alignment: .leading, spacing: 22) {
-			SettingsGroup(title: L("Built in", "Wbudowane")) {
-				row(.today) { Text(L("Built in", "Wbudowane")).font(Typography.meta).foregroundStyle(.tertiary) }
-			}
 			SettingsGroup(
 				title: L("Custom Tabs", "Karty własne"),
-				footer: L("Tabs are listed under Today and show the Inbox mail that matches their rules, with the unread count beside them. The newest 1,000 messages of each inbox are checked.", "Karty są wyświetlane pod „Dzisiaj” i pokazują pocztę ze skrzynki odbiorczej zgodną z ich regułami, z liczbą nieprzeczytanych obok. Sprawdzanych jest 1000 najnowszych wiadomości każdej skrzynki.")
+				footer: L("Tabs are listed at the top of the sidebar and show the Inbox mail that matches their rules, with the unread count beside them. The newest 1,000 messages of each inbox are checked.", "Karty są wyświetlane na górze paska bocznego i pokazują pocztę ze skrzynki odbiorczej zgodną z ich regułami, z liczbą nieprzeczytanych obok. Sprawdzanych jest 1000 najnowszych wiadomości każdej skrzynki.")
 			) {
 				if store.customTabs.isEmpty {
 					SettingsRow { Text(L("No custom tabs yet", "Brak kart własnych")).font(Typography.body).foregroundStyle(.secondary) }
@@ -594,12 +591,10 @@ private struct AccountDetail: View {
 	@State private var signature = ""
 	@State private var htmlSignature = AccountProfiles.HTMLSignature()
 	@State private var loaded = false
-	@State private var saving = false
 	@State private var note: String?
 
 	private var profiles: AccountProfiles { store.profiles }
 	private var key: String { AvatarCache.key(account: account.id) }
-	private var remote: AccountProfiles.Remote? { profiles.remote[account.id] }
 	private var savedName: String { store.accountName(account) }
 	private var savedSignature: String { profiles.signature(account.id) }
 
@@ -698,10 +693,9 @@ private struct AccountDetail: View {
 			}
 
 			HStack(spacing: 8) {
-				if saving { ProgressView().controlSize(.small) }
 				Spacer()
-				Button(L("Revert", "Przywróć")) { fill() }.buttonStyle(.pill).disabled(!isDirty || saving)
-				Button(L("Save", "Zapisz"), action: save).buttonStyle(.pillProminent).disabled(!isDirty || saving)
+				Button(L("Revert", "Przywróć")) { fill() }.buttonStyle(.pill).disabled(!isDirty)
+				Button(L("Save", "Zapisz"), action: save).buttonStyle(.pillProminent).disabled(!isDirty)
 			}
 			if let note {
 				Text(note).font(Typography.meta).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
@@ -711,9 +705,6 @@ private struct AccountDetail: View {
 		}
 		.task {
 			fill()
-			await profiles.refresh(account)
-			// Take the server's values unless the user has started typing.
-			if !isDirty { fill() }
 			loaded = true
 		}
 	}
@@ -729,11 +720,9 @@ private struct AccountDetail: View {
 			return L("Paste the HTML code of your signature, for example one made in a signature generator. Images must use full web addresses (https://…). The HTML signature is kept on this Mac.",
 					 "Wklej kod HTML podpisu, np. przygotowany w generatorze podpisów. Obrazki muszą mieć pełne adresy internetowe (https://…). Podpis HTML jest przechowywany na tym Macu.")
 		}
-		var text = profiles.hasSignature(account.id)
+		return profiles.hasSignature(account.id)
 			? L("Added to new messages, replies and forwards from this account.", "Dodawany do nowych wiadomości, odpowiedzi i przekazań z tego konta.")
 			: L("No signature is set, so “\(AccountProfiles.defaultSignature)” is added to new messages. Write your own to replace it.", "Nie ustawiono podpisu, więc do nowych wiadomości dodawany jest „\(AccountProfiles.defaultSignature)”. Napisz własny, aby go zastąpić.")
-		if remote?.editable == false { text += L(" Your server doesn't allow edits, so changes stay on this Mac.", " Twój serwer nie pozwala na zmiany, więc pozostają one na tym Macu.") }
-		return text
 	}
 
 	private func fill() {
@@ -744,15 +733,9 @@ private struct AccountDetail: View {
 	}
 
 	private func save() {
-		saving = true; note = nil
-		let name = name, signature = signature
 		profiles.saveHTML(account.id, htmlSignature)
-		Task {
-			note = await profiles.save(account, name: name, signature: signature)
-			saving = false
-			fill()
-			if let kept = note { note = kept }
-		}
+		profiles.save(account, name: name, signature: signature)
+		fill()
 	}
 
 	private func choosePicture() {

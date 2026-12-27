@@ -1,5 +1,5 @@
 import SwiftUI
-import MailflareCore
+import NuboCore
 
 /// How a connection is secured.
 enum ConnectionSecurity: String, CaseIterable, Identifiable, Hashable {
@@ -28,16 +28,8 @@ struct ServerEndpoint: Hashable {
 	}
 }
 
-enum MailProtocol: String, CaseIterable, Identifiable, Hashable {
-	case jmap = "JMAP"
-	case imap = "IMAP"
-	var id: String { rawValue }
-}
-
 /// What the sign-in form needs for a provider.
 enum ProviderKind: Hashable {
-	/// Mailflare: found over JMAP; the password is the account password or an app password.
-	case mailflare
 	/// IMAP/SMTP with known servers, filled in by default and open to review.
 	case imap(incoming: ServerEndpoint, outgoing: ServerEndpoint)
 	/// Every field is entered by hand.
@@ -84,10 +76,9 @@ struct MailProvider: Identifiable, Hashable {
 }
 
 enum MailProviders {
-	static let mailflare = MailProvider(id: "mailflare", name: "Mailflare", color: 0xF4511E, kind: .mailflare, username: .email, domains: [])
 	static let custom = MailProvider(id: "custom", name: L("Other mail server", "Inny serwer poczty"), color: 0x757575, kind: .custom, username: .email, domains: [])
 
-	/// Common providers with their published IMAP and SMTP settings.
+	/// The providers offered by name, with their published IMAP and SMTP settings. Any other works through `custom`.
 	static let common: [MailProvider] = [
 		.imap("gmail", "Gmail", color: 0xEA4335, imap: "imap.gmail.com", smtp: "smtp.gmail.com", domains: ["gmail.com", "googlemail.com"]),
 		.imap("outlook", "Outlook", color: 0x0078D4, imap: "outlook.office365.com", smtp: "smtp-mail.outlook.com", smtpPort: 587,
@@ -96,12 +87,6 @@ enum MailProviders {
 			domains: ["icloud.com", "me.com", "mac.com"]),
 		.imap("yahoo", "Yahoo Mail", color: 0x6001D2, imap: "imap.mail.yahoo.com", smtp: "smtp.mail.yahoo.com",
 			domains: ["yahoo.com", "ymail.com", "rocketmail.com"]),
-		.imap("aol", "AOL Mail", color: 0x31459B, imap: "imap.aol.com", smtp: "smtp.aol.com", domains: ["aol.com"]),
-		.imap("zoho", "Zoho Mail", color: 0xE42527, imap: "imap.zoho.com", smtp: "smtp.zoho.com", domains: ["zoho.com", "zohomail.com"]),
-		.imap("yandex", "Yandex Mail", color: 0xFC3F1D, imap: "imap.yandex.com", smtp: "smtp.yandex.com", domains: ["yandex.com", "yandex.ru", "ya.ru"]),
-		.imap("gmx", "GMX", color: 0x1C449B, imap: "imap.gmx.com", smtp: "mail.gmx.com", smtpPort: 587, domains: ["gmx.com", "gmx.net", "gmx.de"]),
-		.imap("fastmail", "Fastmail", color: 0x0067B9, imap: "imap.fastmail.com", smtp: "smtp.fastmail.com", domains: ["fastmail.com", "fastmail.fm"]),
-		.imap("mailru", "Mail.ru", color: 0x005FF9, imap: "imap.mail.ru", smtp: "smtp.mail.ru", domains: ["mail.ru", "inbox.ru", "list.ru", "bk.ru"]),
 	]
 
 	/// The provider an address belongs to, if it is a well-known one.

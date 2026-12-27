@@ -1,23 +1,19 @@
 import SwiftUI
-import MailflareCore
+import NuboCore
 
 struct SignInView: View {
 	/// True when shown as a popup over the mail window (adding another account).
 	var isPopup = false
 
 	@Environment(MailStore.self) private var store
-	@AppStorage("lastServer") private var server = ""
 	@AppStorage("lastEmail") private var email = ""
-	@State private var provider = MailProviders.mailflare
+	@State private var provider = MailProviders.common[0]
 	@State private var providerPicked = false
 	@State private var providerOpen = false
 	@State private var password = ""
-	@State private var customProtocol: MailProtocol = .jmap
 	@State private var incoming = ServerEndpoint(host: "", port: 993, security: .tls)
 	@State private var outgoing = ServerEndpoint(host: "", port: 465, security: .tls)
 	@State private var username = ""
-	@State private var challenge: (token: String, serverURL: String)?
-	@State private var code = ""
 	@State private var busy = false
 	@State private var error: String?
 
@@ -47,26 +43,28 @@ struct SignInView: View {
 			}
 		}
 		.onAppear {
-			if !email.isEmpty, let match = MailProviders.match(email: email) { select(match, picked: false) }
+			select(MailProviders.match(email: email) ?? provider, picked: false)
 		}
-		.onChange(of: email) { _, value in
-			guard !providerPicked, value.contains("@") || provider != MailProviders.mailflare else { return }
-			let match = MailProviders.match(email: value) ?? MailProviders.mailflare
-			if match != provider { select(match, picked: false) }
+		.task(id: email) {
+			guard !providerPicked, let domain = email.split(separator: "@", maxSplits: 1).dropFirst().first else { return }
+			var match = MailProviders.match(email: email)
+			if match == nil {
+				// Half a known domain is not another server yet: wait until the typing pauses.
+				try? await Task.sleep(for: .seconds(1))
+				guard !Task.isCancelled, domain.contains("."), !domain.hasSuffix(".") else { return }
+				match = MailProviders.custom
+			}
+			if let match, match != provider { select(match, picked: false) }
 		}
 	}
 
 	private var form: some View {
 		VStack(alignment: .leading, spacing: 16) {
 			heading
-			if challenge != nil {
-				mfaForm
-			} else {
-				providerMenu
-				accountFields
-				hint
-				if case .custom = provider.kind { customFields }
-			}
+			providerMenu
+			accountFields
+			hint
+			if case .custom = provider.kind { customFields }
 			if let message = error ?? store.banner {
 				Text(message).font(Typography.notice).foregroundStyle(.red)
 					.fixedSize(horizontal: false, vertical: true)
@@ -81,15 +79,9 @@ struct SignInView: View {
 	// MARK: Pieces
 
 	private var heading: some View {
-		VStack(alignment: .leading, spacing: 6) {
-			Text(challenge != nil ? L("Enter your code", "Wpisz kod") : (isPopup ? L("Add Account", "Dodaj konto") : L("Sign In", "Zaloguj się")))
-				.font(.system(size: 21, weight: .medium))
-			if challenge != nil {
-				Text(L("The 6-digit code from your authenticator app, or a recovery code.", "6-cyfrowy kod z aplikacji uwierzytelniającej lub kod odzyskiwania."))
-					.font(Typography.notice).foregroundStyle(.secondary)
-			}
-		}
-		.padding(.top, isPopup ? 8 : 0)
+		Text(isPopup ? L("Add Account", "Dodaj konto") : L("Sign In", "Zaloguj się"))
+			.font(.system(size: 21, weight: .medium))
+			.padding(.top, isPopup ? 8 : 0)
 	}
 
 	private func labeled<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
@@ -99,7 +91,7 @@ struct SignInView: View {
 		}
 	}
 
-	/// The provider picker at the top: Mailflare, the common providers, or another server. A dropdown
+	/// The provider picker at the top: the common providers, or another server. A dropdown
 	/// card like the ones in the toolbar, opening below the button.
 	private var providerMenu: some View {
 		Button {
@@ -123,7 +115,7 @@ struct SignInView: View {
 			if providerOpen {
 				DropdownCard(width: nil, anchor: .topLeading) {
 					DropdownScroll(maxHeight: 290) {
-						ForEach([MailProviders.mailflare] + MailProviders.common + [MailProviders.custom]) { item in
+						ForEach(MailProviders.common + [MailProviders.custom]) { item in
 							DropdownRow(label: item.name, isSelected: item == provider) {
 								select(item, picked: true)
 								withAnimation(.snappy(duration: 0.2)) { providerOpen = false }
@@ -140,17 +132,12 @@ struct SignInView: View {
 
 	private var accountFields: some View {
 		VStack(alignment: .leading, spacing: 14) {
-			if provider.kind == .mailflare {
-				labeled(L("Server", "Serwer")) {
-					TextField("mail.example.com", text: $server).textFieldStyle(.card).autocorrectionDisabled()
-				}
-			}
 			labeled(L("Email", "E-mail")) {
 				TextField("you@example.com", text: $email).textFieldStyle(.card).textContentType(.username).autocorrectionDisabled()
 			}
 			if !usesOAuth {
 				labeled(L("Password", "Hasło")) {
-					CardSecureField(title: usesIMAP ? L("App password", "Hasło aplikacji") : L("Password or app password", "Hasło lub hasło aplikacji"), text: $password)
+					CardSecureField(title: provider.kind == .custom ? L("Password", "Hasło") : L("App password", "Hasło aplikacji"), text: $password)
 				}
 			}
 		}
@@ -162,29 +149,17 @@ struct SignInView: View {
 		if usesOAuth {
 			Text(L("You'll sign in on \(provider.name)'s own page. NuboMail never sees your password.", "Zalogujesz się na stronie \(provider.name). NuboMail nigdy nie widzi Twojego hasła."))
 				.font(Typography.meta).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-		} else if usesIMAP {
-			Text(L("Gmail, iCloud, Yahoo and most other providers need an app password here, not your account password.", "Gmail, iCloud, Yahoo i większość innych dostawców wymaga tu hasła aplikacji, a nie hasła do konta."))
+		} else if provider.kind != .custom {
+			Text(L("\(provider.name) needs an app password here, not your account password.", "\(provider.name) wymaga tu hasła aplikacji, a nie hasła do konta."))
 				.font(Typography.meta).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
 		}
 	}
 
-	/// Other mail servers: JMAP needs one address, IMAP needs both servers.
+	/// Another mail server: both of its addresses.
 	private var customFields: some View {
 		VStack(alignment: .leading, spacing: 14) {
-			labeled(L("Protocol", "Protokół")) {
-				Picker(L("Protocol", "Protokół"), selection: $customProtocol) {
-					ForEach(MailProtocol.allCases) { Text($0.rawValue).tag($0) }
-				}
-				.pickerStyle(.segmented).labelsHidden()
-			}
-			if customProtocol == .jmap {
-				labeled(L("Server", "Serwer")) {
-					TextField("https://mail.example.com", text: $server).textFieldStyle(.card).autocorrectionDisabled()
-				}
-			} else {
-				endpointCard(L("Incoming (IMAP)", "Przychodzące (IMAP)"), endpoint: $incoming, showsUsername: true)
-				endpointCard(L("Outgoing (SMTP)", "Wychodzące (SMTP)"), endpoint: $outgoing, showsUsername: false)
-			}
+			endpointCard(L("Incoming (IMAP)", "Przychodzące (IMAP)"), endpoint: $incoming, showsUsername: true)
+			endpointCard(L("Outgoing (SMTP)", "Wychodzące (SMTP)"), endpoint: $outgoing, showsUsername: false)
 		}
 	}
 
@@ -193,11 +168,11 @@ struct SignInView: View {
 			Text(title).font(Typography.meta.weight(.medium)).foregroundStyle(.secondary)
 			VStack(spacing: 0) {
 				settingRow(L("Server", "Serwer")) {
-					TextField("imap.example.com", text: endpoint.host).textFieldStyle(.plain).multilineTextAlignment(.trailing).autocorrectionDisabled()
+					TextField(showsUsername ? "imap.example.com" : "smtp.example.com", text: endpoint.host).textFieldStyle(.plain).multilineTextAlignment(.trailing).autocorrectionDisabled()
 				}
 				rowDivider
 				settingRow("Port") {
-					TextField("993", text: portText(endpoint.port)).textFieldStyle(.plain).multilineTextAlignment(.trailing)
+					TextField(showsUsername ? "993" : "465", text: portText(endpoint.port)).textFieldStyle(.plain).multilineTextAlignment(.trailing)
 				}
 				rowDivider
 				settingRow(L("Security", "Zabezpieczenia")) {
@@ -239,20 +214,10 @@ struct SignInView: View {
 			set: { port.wrappedValue = Int($0.filter(\.isNumber).prefix(5)) ?? 0 })
 	}
 
-	private var mfaForm: some View {
-		VStack(alignment: .leading, spacing: 14) {
-			labeled(L("Verification code", "Kod weryfikacyjny")) {
-				TextField(L("6-digit code", "6-cyfrowy kod"), text: $code).textFieldStyle(.card).autocorrectionDisabled().onSubmit(submit)
-			}
-			Button(L("Start over", "Zacznij od nowa")) { challenge = nil; code = ""; error = nil }
-				.buttonStyle(.light).font(Typography.notice).foregroundStyle(Color.accentColor)
-		}
-	}
-
 	private var bottomBar: some View {
 		VStack(spacing: 10) {
 			Button(action: submit) {
-				Text(busy ? (challenge == nil ? L("Signing in…", "Logowanie…") : L("Verifying…", "Weryfikowanie…")) : (challenge == nil ? (usesOAuth ? L("Continue with \(provider.name)", "Kontynuuj z \(provider.name)") : L("Sign In", "Zaloguj się")) : L("Verify", "Zweryfikuj")))
+				Text(busy ? L("Signing in…", "Logowanie…") : usesOAuth ? L("Continue with \(provider.name)", "Kontynuuj z \(provider.name)") : L("Sign In", "Zaloguj się"))
 					.font(.system(size: 14, weight: .semibold))
 					.frame(maxWidth: .infinity)
 					.padding(.vertical, 7)
@@ -273,14 +238,6 @@ struct SignInView: View {
 	/// ModalMetrics would measure the sign-in window itself and shrink it on every keystroke.
 	private var maxHeight: CGFloat { isPopup ? min(680, ModalMetrics.maxHeight) : 680 }
 
-	private var usesIMAP: Bool {
-		switch provider.kind {
-		case .imap: true
-		case .custom: customProtocol == .imap
-		case .mailflare: false
-		}
-	}
-
 	/// This build has a client id for the provider, so the browser sign-in replaces the password.
 	private var usesOAuth: Bool {
 		guard let oauth = provider.oauth else { return false }
@@ -288,11 +245,9 @@ struct SignInView: View {
 	}
 
 	private var canSubmit: Bool {
-		if challenge != nil { return code.trimmingCharacters(in: .whitespaces).count >= 6 }
 		let blank = { (s: String) in s.trimmingCharacters(in: .whitespaces).isEmpty }
-		let needsHosts = usesIMAP && (blank(incoming.host) || blank(outgoing.host))
-		let needsServer = provider.kind == .custom && customProtocol == .jmap && blank(server)
-		return !needsHosts && !needsServer && !blank(email) && (usesOAuth || !password.isEmpty)
+		let needsHosts = blank(incoming.host) || blank(outgoing.host)
+		return !needsHosts && !blank(email) && (usesOAuth || !password.isEmpty)
 	}
 
 	private var mailServerConfig: MailServerConfig {
@@ -321,30 +276,20 @@ struct SignInView: View {
 		case .custom:
 			incoming = ServerEndpoint(host: "", port: 993, security: .tls)
 			outgoing = ServerEndpoint(host: "", port: 465, security: .tls)
-		case .mailflare:
-			break
 		}
 	}
 
 	private func submit() {
 		guard canSubmit, !busy else { return }
 		busy = true; error = nil; store.banner = nil
-		let device = "NuboMail (\(Host.current().localizedName ?? "Mac"))"
 		Task {
 			defer { busy = false }
 			do {
-				if let challenge {
-					try await store.completeMFA(email: email, challenge: challenge.token, code: code, serverURL: challenge.serverURL, deviceName: device)
-				} else if usesOAuth, let oauth = provider.oauth, let client = OAuthConfig.client(for: oauth) {
+				if let oauth = provider.oauth, let client = OAuthConfig.client(for: oauth) {
 					try await store.signInOAuth(email: email, client: client, config: mailServerConfig)
-				} else if usesIMAP {
+				} else {
 					try await store.signInIMAP(email: email, password: passwordToSend, config: mailServerConfig)
 					password = ""
-				} else {
-					switch try await store.signIn(server: server, email: email, password: password, deviceName: device) {
-					case .signedIn: password = ""
-					case .needsCode(let token, let url): challenge = (token, url); password = ""
-					}
 				}
 			} catch {
 				self.error = describe(error)
