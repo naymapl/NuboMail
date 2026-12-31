@@ -29,6 +29,12 @@ final class ComposerController {
 	func quote() { script("__mf.quote()") }
 	func clearFormatting() { script("__mf.clear()") }
 	func focus() { script("__mf.focus()") }
+	/// Moves the keyboard into the text, with the caret where it was (at the start, at first).
+	func takeCaret() {
+		guard let webView else { return }
+		webView.window?.makeFirstResponder(webView)
+		focus()
+	}
 	func rememberSelection() { script("__mf.remember()") }
 
 	/// Links the selection, or inserts the address itself when nothing is selected.
@@ -41,6 +47,10 @@ final class ComposerController {
 
 	/// Inserts HTML at the caret, or at the end when the editor was never focused.
 	func insert(html: String) { script("__mf.insert(\(Self.literal(ComposerEditor.sanitize(html))))") }
+
+	/// Puts another account's signature in the place of the one the message opened with. One the user
+	/// has edited or removed is left alone.
+	func replaceSignature(_ html: String) { script("__mf.signature(\(Self.literal(ComposerEditor.sanitize(html))))") }
 
 	private func run(_ command: String) { script("__mf.run(\(Self.literal(command)))") }
 
@@ -251,7 +261,18 @@ struct ComposerEditor: NSViewRepresentable {
 			if (e.key === "Escape") { post("escape", ""); return; }
 			if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); saved = getSelection().rangeCount ? getSelection().getRangeAt(0).cloneRange() : null; post("link", ""); }
 		});
+		const signed = () => ed.querySelector(".nubomail-signature");
+		let signature = signed()?.innerHTML;
 		window.__mf = {
+			signature(markup) {
+				const now = signed(), next = document.createElement("div");
+				next.innerHTML = markup;
+				const other = next.querySelector(".nubomail-signature");
+				if (!now || !other || now.innerHTML !== signature) return;
+				now.innerHTML = other.innerHTML;
+				signature = now.innerHTML;
+				emit();
+			},
 			run(cmd) { ed.focus(); document.execCommand(cmd, false, null); emit(); state(); },
 			quote() {
 				ed.focus();

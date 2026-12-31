@@ -2,7 +2,7 @@ import Foundation
 import NuboCore
 import Observation
 
-/// What the Accounts settings page shows and edits per account: display name and signature. Mail
+/// What the Accounts settings page shows and edits per account: display name, color and signature. Mail
 /// servers have no place for them, so they are kept on this Mac.
 @MainActor
 @Observable
@@ -25,12 +25,39 @@ final class AccountProfiles {
 
 	private static let defaultsKey = "accountProfiles"
 
+	/// Each account's color by name, kept from the first time it is seen so it never moves to another account.
+	private var colors: [String: String] = UserDefaults.standard.dictionary(forKey: colorsKey) as? [String: String] ?? [:]
+	private static let colorsKey = "accountColors"
+
 	init() {
 		if let data = UserDefaults.standard.data(forKey: Self.defaultsKey),
 		   let saved = try? JSONDecoder().decode([String: Entry].self, from: data) { entries = saved } else { entries = [:] }
 		if let data = UserDefaults.standard.data(forKey: Self.htmlKey),
 		   let saved = try? JSONDecoder().decode([String: HTMLSignature].self, from: data) { htmlSignatures = saved } else { htmlSignatures = [:] }
 	}
+
+	// MARK: Color
+
+	func color(_ accountID: String) -> AccountColor { colors[accountID].flatMap(AccountColor.init) ?? AccountColor.automatic[0] }
+
+	func setColor(_ color: AccountColor, accountID: String) {
+		guard colors[accountID] != color.rawValue else { return }
+		colors[accountID] = color.rawValue
+		persistColors()
+	}
+
+	/// Gives every account without a color the next one no other account has.
+	func assignColors(to accountIDs: [String]) {
+		let missing = accountIDs.filter { colors[$0].flatMap(AccountColor.init) == nil }
+		guard !missing.isEmpty else { return }
+		for id in missing {
+			let used = Set(colors.values)
+			colors[id] = (AccountColor.automatic.first { !used.contains($0.rawValue) } ?? AccountColor.automatic[colors.count % AccountColor.automatic.count]).rawValue
+		}
+		persistColors()
+	}
+
+	private func persistColors() { UserDefaults.standard.set(colors, forKey: Self.colorsKey) }
 
 	// MARK: Reading
 
@@ -86,6 +113,8 @@ final class AccountProfiles {
 		entries[accountID] = nil
 		persist()
 		saveHTML(accountID, HTMLSignature())
+		colors[accountID] = nil
+		persistColors()
 	}
 
 	private func persist() {

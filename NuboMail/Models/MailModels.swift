@@ -55,8 +55,13 @@ extension EmailAddress: Identifiable {
 		let parts = display.split(whereSeparator: { " .@".contains($0) }).prefix(2)
 		return parts.compactMap(\.first).map { String($0).uppercased() }.joined()
 	}
-	/// `Name <a@b>` for the To field.
-	var formatted: String { name?.isEmpty == false ? "\(name!) <\(email)>" : email }
+	/// `Name <a@b>` for the To field, with a name that holds a separator in quotes.
+	var formatted: String {
+		guard let name, !name.isEmpty else { return email }
+		guard name.contains(where: { ",;<>\"\n".contains($0) }) else { return "\(name) <\(email)>" }
+		let escaped = name.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
+		return "\"\(escaped)\" <\(email)>"
+	}
 }
 
 extension Attachment: Identifiable {
@@ -90,18 +95,44 @@ extension OutgoingAttachment: Identifiable {
 }
 
 enum Addresses {
-	/// Parses `a@b, Name <c@d>` into addresses; entries without an `@` are dropped.
-	static func parse(_ field: String) -> [EmailAddress] {
-		field.split(whereSeparator: { ",;\n".contains($0) }).compactMap { part in
-			let s = part.trimmingCharacters(in: .whitespaces)
-			if let lt = s.lastIndex(of: "<"), let gt = s.lastIndex(of: ">"), lt < gt {
-				let email = String(s[s.index(after: lt)..<gt]).trimmingCharacters(in: .whitespaces)
-				let name = s[..<lt].trimmingCharacters(in: CharacterSet.whitespaces.union(CharacterSet(charactersIn: "\"")))
-				return email.contains("@") ? EmailAddress(name: name.isEmpty ? nil : name, email: email) : nil
-			}
-			return s.contains("@") ? EmailAddress(name: nil, email: s) : nil
+	/// The addresses in `a@b, Name <c@d>`; for the entries that are none, see `invalid`.
+	static func parse(_ field: String) -> [EmailAddress] { split(field).compactMap(one) }
+
+	/// The entries of a field that are not addresses.
+	static func invalid(_ field: String) -> [String] { split(field).filter { !$0.isEmpty && one($0) == nil } }
+
+	/// The entries of a field, trimmed. A separator inside a quoted name does not split it.
+	static func split(_ field: String) -> [String] {
+		// A quote that is never closed is just a character.
+		let honorsQuotes = field.filter { $0 == "\"" }.count.isMultiple(of: 2)
+		var parts = [""], quoted = false, escaped = false
+		for c in field {
+			if c == "\"", !escaped, honorsQuotes { quoted.toggle() }
+			escaped = c == "\\" && !escaped
+			if !quoted, ",;\n".contains(c) { parts.append("") } else { parts[parts.count - 1].append(c) }
 		}
+		return parts.map { $0.trimmingCharacters(in: .whitespaces) }
 	}
+
+	/// One entry, `a@b` or `Name <a@b>`, or nil when it is no address.
+	static func one(_ entry: String) -> EmailAddress? {
+		let s = entry.trimmingCharacters(in: .whitespacesAndNewlines)
+		guard let lt = s.lastIndex(of: "<"), s.last == ">" else { return isAddress(s) ? EmailAddress(name: nil, email: s) : nil }
+		let email = s[s.index(after: lt)...].dropLast().trimmingCharacters(in: .whitespaces)
+		guard isAddress(email) else { return nil }
+		var name = s[..<lt].trimmingCharacters(in: .whitespaces)
+		if name.count >= 2, name.first == "\"", name.last == "\"" {
+			name = String(name.dropFirst().dropLast()).replacingOccurrences(of: #"\\(.)"#, with: "$1", options: .regularExpression)
+		}
+		return EmailAddress(name: name.isEmpty ? nil : name, email: email)
+	}
+
+	private static func isAddress(_ s: String) -> Bool {
+		s.range(of: #"^[^\s@<>,;"]+@[^\s@<>,;"]+$"#, options: .regularExpression) != nil
+	}
+
+	/// Whether `s` reads as a finished address, ending in a whole domain.
+	static func isComplete(_ s: String) -> Bool { isAddress(s) && s.range(of: #"\.[^.@]{2,}$"#, options: .regularExpression) != nil }
 
 	static func format(_ list: [EmailAddress]) -> String { list.map(\.formatted).joined(separator: ", ") }
 }

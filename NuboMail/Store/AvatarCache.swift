@@ -10,6 +10,8 @@ import Observation
 final class AvatarCache {
 	private(set) var images: [String: NSImage] = [:]
 	@ObservationIgnored private var requested: Set<String> = []
+	/// Senders whose picture is being looked for.
+	@ObservationIgnored private var loadingContacts: Set<String> = []
 	@ObservationIgnored private let directory: URL
 
 	init(directory: URL) {
@@ -104,7 +106,9 @@ final class AvatarCache {
 		let file = base.appendingPathExtension("img2"), miss = base.appendingPathExtension("miss3")
 		// A picture chosen on this Mac is never replaced by Gravatar's.
 		if let image = NSImage(contentsOf: localFile(key)) { images[key] = image; return }
+		loadingContacts.insert(key)
 		Task {
+			defer { loadingContacts.remove(key) }
 			let cached = await Task.detached(priority: .utility) {
 				for old in ["img", "miss", "miss2"] { try? FileManager.default.removeItem(at: base.appendingPathExtension(old)) }
 				return Self.readContact(file: file, miss: miss)
@@ -127,6 +131,16 @@ final class AvatarCache {
 				try? FileManager.default.removeItem(at: miss)
 				images[key] = image
 			}
+		}
+	}
+
+	/// Loads a sender's picture and waits for it, but not longer than a notification can be held back.
+	func contactLoaded(email: String) async {
+		loadContact(email: email)
+		let key = Self.contactKey(email)
+		let deadline = ContinuousClock.now + .seconds(4)
+		while images[key] == nil, loadingContacts.contains(key), ContinuousClock.now < deadline {
+			try? await Task.sleep(for: .milliseconds(50))
 		}
 	}
 

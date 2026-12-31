@@ -20,11 +20,13 @@ struct NuboMailApp: App {
 
 	var body: some Scene {
 		// The mail window. It stays hidden until an account is signed in.
-		WindowGroup(id: "main") {
+		// One window only: with a `WindowGroup` a clicked mailto link could open a second one, as a tab.
+		Window("NuboMail", id: "main") {
 			RootView()
 				.environment(store)
 				.task { await store.restore() }
 				.frame(minWidth: 540, minHeight: 560)
+				.onOpenURL { store.openMailto($0) }
 		}
 		// The window draws its own titlebar band; the content runs to the top of the window.
 		.windowStyle(.hiddenTitleBar)

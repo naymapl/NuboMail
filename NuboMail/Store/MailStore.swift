@@ -20,7 +20,9 @@ final class MailStore {
 	/// Starts as `.connecting` until `restore()` knows whether an account exists, so neither the
 	/// main window nor the sign-in window flashes up first.
 	var phase: Phase = .connecting
-	var accountList: [Account] = []
+	var accountList: [Account] = [] {
+		didSet { profiles.assignColors(to: accountList.map(\.id)) }
+	}
 	/// Set while the sign-in popup is up over the main window (adding another account).
 	var showAddAccount = false
 	/// The Settings page in view; nil shows the mailbox. Settings replace the list and reader.
@@ -45,7 +47,6 @@ final class MailStore {
 	var flaggedCount = 0
 	var inboxUnread = 0
 	/// The address mailbox the sidebar is scoped to; nil means all inboxes.
-	var scopeID: String? = UserDefaults.standard.string(forKey: "scopeInbox")
 	let profiles = AccountProfiles()
 	/// Names and descriptions given to senders and recipients, kept on this Mac.
 	let contacts = ContactProfiles()
@@ -64,7 +65,11 @@ final class MailStore {
 	/// the toolbar's colors button flips it for that sender.
 	var adaptColors = true
 	var unreadOnly = false
-	var compose: ComposeDraft?
+	var compose: ComposeDraft? {
+		didSet { if compose == nil, oldValue != nil { openWaitingMailto() } }
+	}
+	/// A clicked `mailto:` link that waits for the account to open or for the message being written.
+	@ObservationIgnored private var waitingMailto: MailtoLink?
 	/// The image open in the full-window editor.
 	var imageEditor: ImageEditSession?
 
@@ -79,15 +84,13 @@ final class MailStore {
 	/// worked out again then, whatever else they happen to read: a count with the default scope reads
 	/// nothing else that changes when a message is read.
 	private(set) var mailRevision = 0
-	/// The view whose inboxes are listed; nil lists the account in view as usual. Kept across
-	/// launches, so the app reopens on the Unified Inbox (or the view) it was closed on.
-	var activeViewID: String? {
-		didSet { if activeViewID != oldValue { UserDefaults.standard.set(activeViewID, forKey: Self.activeViewKey) } }
-	}
-	private static let activeViewKey = "activeViewID"
+	/// The view whose inboxes are listed: every account's (`homeViewID`), or one made in Settings.
+	/// Nil when there is a single account, which needs no view.
+	var activeViewID: String?
+	/// What the sidebar's own rows list: all accounts together. The list narrows to one account only
+	/// through `focus`, when that account's row is clicked, and any other row brings all of them back.
+	var homeViewID: String? { accountList.count > 1 ? Self.allAccountsID : nil }
 	private static let lastAccountKey = "lastAccountID"
-	/// The view that was open when the app last quit, until the first account is opened.
-	@ObservationIgnored private var launchViewID: String? = UserDefaults.standard.string(forKey: MailStore.activeViewKey)
 	/// The view open in the create/edit popup.
 	var inboxViewEditor: InboxView?
 	/// The folder popup in view: a new folder, or a rename or delete of one.
@@ -98,45 +101,34 @@ final class MailStore {
 		return id == Self.allAccountsID ? allAccountsView : inboxViews.first { $0.id == id }
 	}
 
-	/// A sidebar group's inbox kept apart from the dropdown's scope: the list narrows to it while the
-	/// dropdown keeps showing what it chose.
+	/// The account or inbox a sidebar row narrows the list to.
 	struct SidebarFocus: Equatable {
 		var accountID: String
 		var inboxID: String?
 	}
 	var focus: SidebarFocus?
 
-	/// One entry of the sidebar's Accounts section: an account, or one inbox of an account with several.
+	/// One row under INBOX, Sent or Trash: an account, or one inbox of an account with several.
 	struct SidebarGroup: Identifiable {
 		var id: String
 		var title: String
 		var help: String
-		var avatarKey: String
 		var account: Account
 		var inbox: Mailbox?
 		var focus: SidebarFocus { SidebarFocus(accountID: account.id, inboxID: inbox?.id) }
 	}
 
-	/// The groups of the inboxes in view, one level deep: "Account" or "Account / Inbox".
+	/// Every account, one level deep: "Account" or, for one with several inboxes, "Account / Inbox".
 	var sidebarGroups: [SidebarGroup] {
-		func groups(of account: Account, wanted: Set<String>?) -> [SidebarGroup] {
+		accountList.flatMap { account -> [SidebarGroup] in
 			let addresses = inboxAddresses(of: account.id)
 			guard addresses.count > 1 else {
-				return [SidebarGroup(id: account.id, title: accountName(account), help: account.email,
-									 avatarKey: AvatarCache.key(account: account.id), account: account, inbox: nil)]
+				return [SidebarGroup(id: account.id, title: accountName(account), help: account.email, account: account, inbox: nil)]
 			}
-			return addresses.filter { wanted?.contains($0.id) ?? true }.map { inbox in
-				SidebarGroup(id: account.id + ":" + inbox.id, title: activeView == nil ? label(inbox) : "\(switcherName(account)) / \(label(inbox))", help: inbox.inboxEmail,
-							 avatarKey: AvatarCache.key(account: account.id, mailbox: inbox.id), account: account, inbox: inbox)
+			return addresses.map { inbox in
+				SidebarGroup(id: account.id + ":" + inbox.id, title: homeViewID == nil ? label(inbox) : "\(switcherName(account)) / \(label(inbox))", help: inbox.inboxEmail, account: account, inbox: inbox)
 			}
 		}
-		if let view = activeView {
-			return view.accountIDs.compactMap { id in accountList.first { $0.id == id } }.flatMap { account -> [SidebarGroup] in
-				let members = view.members.filter { $0.accountID == account.id }
-				return groups(of: account, wanted: members.contains { $0.inboxID == nil } ? nil : Set(members.compactMap(\.inboxID)))
-			}
-		}
-		return account.map { groups(of: $0, wanted: nil) } ?? []
 	}
 
 	/// The inbox a sidebar group narrows to inside the current account (no view in play).
@@ -144,8 +136,6 @@ final class MailStore {
 		guard activeViewID == nil, let focus, focus.accountID == account?.id, let id = focus.inboxID else { return nil }
 		return inboxAddresses.first { $0.id == id }
 	}
-	/// The chosen inbox, else the one a group narrowed to.
-	var scopeInbox: Mailbox? { currentInbox ?? focusInbox }
 
 	/// The view as it is loaded: narrowed to the focused group when there is one.
 	var loadView: InboxView? {
@@ -154,15 +144,17 @@ final class MailStore {
 		return view
 	}
 
-	/// Opens `item` over everything in the dropdown's scope.
+	/// Opens `item` over every account.
 	func openTopItem(_ item: SidebarItem) {
+		activeViewID = homeViewID
 		focus = nil
 		settingsPage = nil
 		go(to: item)
 	}
 
-	/// Opens `item` in one sidebar group, leaving the dropdown as it is.
+	/// Opens `item` in one account or inbox.
 	func openGroupItem(_ item: SidebarItem, in group: SidebarGroup) {
+		activeViewID = homeViewID
 		focus = group.focus
 		settingsPage = nil
 		go(to: item)
@@ -177,12 +169,8 @@ final class MailStore {
 		reload()
 	}
 
-	/// Whether the single-inbox sidebar is in play: one inbox, not several combined.
-	var isSingleScope: Bool { !showsAllInboxes }
-
 	/// The folders and labels of the one inbox in view.
 	var scopeFolders: [Mailbox] {
-		if let inbox = currentInbox { return children(of: inbox).filter { $0.role == nil } }
 		if inboxAddresses.isEmpty { return plainFolders }
 		if inboxAddresses.count == 1 { return children(of: inboxAddresses[0]).filter { $0.role == nil } }
 		return []
@@ -191,7 +179,7 @@ final class MailStore {
 	/// The unified scope: every inbox of every account, as a view that is never saved.
 	static let allAccountsID = "all-accounts"
 	var allAccountsView: InboxView {
-		InboxView(id: Self.allAccountsID, name: L("Unified Inbox", "Wspólna skrzynka"), members: accountList.filter { unifiedIncludes($0.id) }.map { .init(accountID: $0.id, inboxID: nil) })
+		InboxView(id: Self.allAccountsID, name: "INBOX", members: accountList.filter { unifiedIncludes($0.id) }.map { .init(accountID: $0.id, inboxID: nil) })
 	}
 
 	// MARK: Unified settings
@@ -256,12 +244,15 @@ final class MailStore {
 	init() {
 		events.store = self
 		notifier.open = { [weak self] account, message in self?.openMessage(accountID: account, messageID: message) }
+		notifier.avatar = { [weak self] email, name in await self?.senderPicture(email: email, name: name) }
 		do {
 			var base = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
 				.appendingPathComponent(RenameMigration.folderName, isDirectory: true)
 			#if DEBUG
 			// Debug builds can point at a scratch directory so tests never touch a real account's cache.
 			if let scratch = ProcessInfo.processInfo.environment["NUBOMAIL_DATA_DIR"] { base = URL(fileURLWithPath: scratch, isDirectory: true) }
+			// A test copy (another bundle id) never opens the real mail, even when started without the variable.
+			else if Bundle.main.bundleIdentifier != "pl.nayma.NuboMail" { base = base.deletingLastPathComponent().appendingPathComponent("NuboMail Test", isDirectory: true) }
 			#endif
 			avatars = AvatarCache(directory: base.appendingPathComponent("avatars", isDirectory: true))
 			quickReplies = QuickReplies(file: base.appendingPathComponent("quick-replies.json"))
@@ -446,7 +437,7 @@ final class MailStore {
 			if let failure { folderFailed("rename", mailbox.name, accountID: accountID, error: failure); return }
 			// Over IMAP a folder's id is its path, so a renamed folder is a new id: keep it open.
 			if isOpen(mailbox), let moved = mailboxes(of: accountID).filter({ !before.contains($0.id) && $0.parentId == mailbox.parentId }).first {
-				sidebar = .mailbox(moved.id)
+				sidebar = .mailbox(activeViewID == nil ? moved.id : ViewMessageID.make(account: accountID, message: moved.id))
 			}
 		}
 	}
@@ -482,15 +473,10 @@ final class MailStore {
 		self.account = account
 		accountList = (try? core?.accounts()) ?? [account]
 		showAddAccount = false
-		activeViewID = nil
+		// Always all accounts together, also at launch and after an account is added.
+		activeViewID = homeViewID
 		focus = nil
 		UserDefaults.standard.set(account.id, forKey: Self.lastAccountKey)
-		// Opening the app again returns to the view it was closed on, if that view still exists.
-		if let saved = launchViewID {
-			launchViewID = nil
-			let exists = saved == Self.allAccountsID ? !allAccountsView.members.isEmpty : inboxViews.contains { $0.id == saved }
-			if exists { activeViewID = saved }
-		}
 		banner = nil
 		connectionNote = nil
 		phase = .ready
@@ -503,6 +489,7 @@ final class MailStore {
 		sync()
 		startPush()
 		startPolling()
+		openWaitingMailto()
 		// Nothing below is needed to show the inbox, so it waits for the first frame.
 		Task { [weak self] in
 			try? await Task.sleep(for: .milliseconds(200))
@@ -511,19 +498,6 @@ final class MailStore {
 			for a in self.accountList { self.loadAvatars(for: a); self.loadNames(for: a) }
 			await self.notifier.prepare()
 		}
-	}
-
-	func switchAccount(_ target: Account) {
-		guard target.id != account?.id else { return }
-		stopPolling()
-		reloadScratch()
-		activate(target)
-	}
-
-	private func reloadScratch() {
-		messages = []; mailboxes = []; identities = []; detail = nil; selectedID = nil
-		compose = nil; minimizedDraft = nil; searchText = ""; scopeID = nil
-		UserDefaults.standard.removeObject(forKey: "scopeInbox")
 	}
 
 	/// Signs out one saved account: the one in view the usual way, any other quietly in the background.
@@ -535,6 +509,13 @@ final class MailStore {
 		profiles.forget(target.id)
 		quickReplies.forget(account: target.id)
 		accountList = (try? core?.accounts()) ?? accountList.filter { $0.id != target.id }
+		// The list may have been showing its mail, and with one account left there is no view any more.
+		activeViewID = homeViewID
+		focus = nil
+		sidebar = .allInboxes
+		selectedID = nil; detail = nil
+		pageLimit = pageSize
+		reload()
 	}
 
 	func signOut(notice: String? = nil) {
@@ -544,8 +525,6 @@ final class MailStore {
 		compose = nil; minimizedDraft = nil; searchText = ""; settingsPage = nil
 		// VIPs and reminders belong to the account that was signed in.
 		vips = []; reminders = [:]
-		scopeID = nil
-		UserDefaults.standard.removeObject(forKey: "scopeInbox")
 		UserDefaults.standard.removeObject(forKey: "vips")
 		UserDefaults.standard.removeObject(forKey: "reminders")
 		// Another saved account takes over; otherwise the sign-in window comes back.
@@ -610,7 +589,7 @@ final class MailStore {
 	func deleteInboxView(_ id: String) {
 		inboxViews.removeAll { $0.id == id }
 		persistInboxViews()
-		if activeViewID == id { activeViewID = nil; focus = nil; selectedID = nil; detail = nil; pageLimit = pageSize; reload() }
+		if activeViewID == id { activeViewID = homeViewID; focus = nil; sidebar = .allInboxes; selectedID = nil; detail = nil; pageLimit = pageSize; reload() }
 	}
 
 	// MARK: Custom tabs
@@ -643,10 +622,10 @@ final class MailStore {
 		if sidebar == .customTab(id) { sidebar = .allInboxes; selectedID = nil; detail = nil }
 	}
 
-	/// The Inbox mail of the scope the dropdown chose (the account in view, one of its inboxes, or an
-	/// inbox view), as far back as the local store is read for derived lists.
+	/// The Inbox mail of every account, as far back as the local store is read for derived lists.
 	private func scopeInboxMessages() -> [MessageSummary] {
-		if let view = activeView {
+		if homeViewID != nil {
+			let view = allAccountsView
 			var list: [MessageSummary] = []
 			for account in view.accountIDs where accountList.contains(where: { $0.id == account }) {
 				for box in mailboxes(of: account) where box.role == "inbox" && Self.isMember(box, of: account, in: view) {
@@ -655,17 +634,14 @@ final class MailStore {
 			}
 			return list
 		}
-		let folder: Folder = currentInbox
-			.flatMap { inbox in mailboxes.first { $0.parentId == inbox.id && $0.role == "inbox" } }
-			.map { .mailbox(id: $0.id) } ?? .role(role: "inbox")
-		return (try? fetch(accountID, folder, limit: scanLimit).list) ?? []
+		return (try? fetch(accountID, .role(role: "inbox"), limit: scanLimit).list) ?? []
 	}
 
-	/// Unread mail a tab lists, over the scope the dropdown chose: the number on its sidebar row.
+	/// Unread mail a tab lists, over every account: the number on its sidebar row.
 	func unreadCount(of tab: CustomTab) -> Int {
 		_ = mailRevision
 		let day = Calendar.current.startOfDay(for: .now).timeIntervalSince1970
-		let key = "\(activeViewID ?? "-")|\(scopeID ?? "-")|\(accountID)|\(tab.id)|\(tab.hashValue)|\(day)"
+		let key = "\(homeViewID ?? "-")|\(accountID)|\(tab.id)|\(tab.hashValue)|\(day)"
 		if let hit = tabCounts[key] { return hit }
 		let now = Date.now
 		let count = scopeInboxMessages().filter { !$0.seen && tab.matches($0, now: now) }.count
@@ -691,30 +667,6 @@ final class MailStore {
 		focus = nil
 		settingsPage = nil
 		sidebar = .allInboxes
-		searchText = ""
-		selectedID = nil; detail = nil
-		pageLimit = pageSize
-		reload()
-	}
-
-	/// Opens `item` across every account (the sidebar's Unified section and the switcher's Unified Inbox).
-	func selectAllAccounts(_ item: SidebarItem = .allInboxes) {
-		activeViewID = Self.allAccountsID
-		focus = nil
-		settingsPage = nil
-		sidebar = item
-		searchText = ""
-		selectedID = nil; detail = nil
-		pageLimit = pageSize
-		reload()
-	}
-
-	/// Opens `item` in one account (all of its inboxes), switching to the account first when needed.
-	func openAccountItem(_ item: SidebarItem, accountID: String, inbox: Mailbox? = nil) {
-		settingsPage = nil
-		if accountID != account?.id, let target = accountList.first(where: { $0.id == accountID }) { switchAccount(target) }
-		setScope(inbox?.id)
-		sidebar = item
 		searchText = ""
 		selectedID = nil; detail = nil
 		pageLimit = pageSize
@@ -930,22 +882,41 @@ final class MailStore {
 		updateBadge()
 	}
 
+	/// The sender's avatar as the message list shows it, for a notification.
+	private func senderPicture(email: String, name: String) async -> Data? {
+		await avatars.contactLoaded(email: email)
+		let view = SenderAvatar(email: email, name: name, size: 128, isLive: false).environment(self)
+		let renderer = ImageRenderer(content: view)
+		renderer.scale = 2
+		guard let image = renderer.cgImage else { return nil }
+		return NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])
+	}
+
 	/// The Dock badge counts unread inbox mail across every account.
 	func updateBadge() {
 		notifier.setBadge(accountList.reduce(0) { $0 + unreadCount(accountID: $1.id, inbox: nil) })
 	}
 
-	/// Opens a message from a notification: its account, the combined inbox, then the message.
+	/// Opens a message from a notification in the common INBOX, so the other accounts' mail stays in view.
 	func openMessage(accountID: String, messageID: String) {
 		NSApp.activate(ignoringOtherApps: true)
-		NSApp.windows.first(where: { $0.canBecomeMain })?.makeKeyAndOrderFront(nil)
-		guard phase == .ready else { return }
+		if let window = NSApp.windows.first(where: { $0.canBecomeMain && ($0.isVisible || $0.isMiniaturized) }) {
+			window.makeKeyAndOrderFront(nil)
+		} else {
+			// Closed: the same request as a click on the Dock icon, which opens it again.
+			NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: .init())
+		}
+		guard phase == .ready, accountList.contains(where: { $0.id == accountID }) else { return }
 		settingsPage = nil
-		if accountID != account?.id, let target = accountList.first(where: { $0.id == accountID }) { switchAccount(target) }
 		searchText = ""; unreadOnly = false
 		sidebar = .allInboxes
-		setScope(nil)
-		select(messageID)
+		activeViewID = homeViewID
+		// Only an account left out of INBOX in Settings is opened by itself.
+		focus = homeViewID == nil || unifiedIncludes(accountID) ? nil : SidebarFocus(accountID: accountID, inboxID: nil)
+		selectedID = nil; detail = nil
+		pageLimit = pageSize
+		reload()
+		select(homeViewID == nil ? messageID : ViewMessageID.make(account: accountID, message: messageID))
 	}
 
 	func handle(_ event: CoreEvent) {
@@ -955,7 +926,7 @@ final class MailStore {
 			quietSyncs.remove(id)
 			let current = id == account?.id
 			// Sent mail may have just arrived, which is where names come from.
-			scheduleRefresh(mailboxes: current, list: current || activeView?.accountIDs.contains(id) == true, names: current, newMailOf: id)
+			scheduleRefresh(mailboxes: current, list: current || loadView?.accountIDs.contains(id) == true, names: current, newMailOf: id)
 			if current {
 				isSyncing = false
 				// Failures are classified where `sync()` throws; a clean finish means we're connected.
@@ -989,15 +960,8 @@ final class MailStore {
 		if let loaded = try? core.identities(accountId: accountID), loaded != identities { identities = loaded }
 		if let a = account { loadAvatars(for: a) }
 		updateBadge()
-		if let id = scopeID, !mailboxes.contains(where: { $0.id == id && $0.isAccount }) { setScope(nil) }
-		if let scope = currentInbox {
-			let starred = (try? core.messages(accountId: accountID, folder: .starred, offset: 0, limit: scanLimit)) ?? []
-			flaggedCount = starred.filter(inScope).count
-			inboxUnread = Int(mailboxes.first { $0.parentId == scope.id && $0.role == "inbox" }?.unreadEmails ?? 0)
-		} else {
-			flaggedCount = Int((try? core.messageCount(accountId: accountID, folder: .starred)) ?? 0)
-			inboxUnread = Int((try? core.unreadCount(accountId: accountID, folder: .role(role: "inbox"))) ?? 0)
-		}
+		flaggedCount = Int((try? core.messageCount(accountId: accountID, folder: .starred)) ?? 0)
+		inboxUnread = Int((try? core.unreadCount(accountId: accountID, folder: .role(role: "inbox"))) ?? 0)
 	}
 
 	// MARK: Favorites and sections
@@ -1060,7 +1024,7 @@ final class MailStore {
 	/// Custom folders are listed when one inbox is in view, or when the account has only one.
 	private var folderKeys: [String] {
 		if let view = activeView { return viewFolderKeys(view) }
-		guard currentInbox != nil || inboxAddresses.count <= 1 else { return [] }
+		guard inboxAddresses.count <= 1 else { return [] }
 		if inboxAddresses.isEmpty { return plainFolders.map { "folder:\($0.id)" } }
 		return accounts.flatMap { children(of: $0) }.filter { $0.role == nil }.map { "folder:\($0.id)" }
 	}
@@ -1141,38 +1105,17 @@ final class MailStore {
 	var inboxAddresses: [Mailbox] { Self.addressMailboxes(in: mailboxes) }
 
 	/// True only when several inboxes are combined in the view, the one case that is "All …".
-	var showsAllInboxes: Bool { activeViewID != nil || (currentInbox == nil && inboxAddresses.count > 1) }
-	var currentInbox: Mailbox? { scopeID.flatMap { id in inboxAddresses.first { $0.id == id } } }
-
-	/// What the sidebar header shows: the chosen inbox, "All Inboxes", or the only inbox there is.
-	var scopeTitle: String {
-		if let view = activeView { return view.name }
-		if let inbox = currentInbox { return label(inbox) }
-		if inboxAddresses.count == 1 { return label(inboxAddresses[0]) }
-		if inboxAddresses.isEmpty, let account { return accountName(account) }
-		return account.map(switcherName) ?? L("Inboxes", "Skrzynki odbiorcze")
-	}
-
-	func setScope(_ id: String?) {
-		scopeID = id
-		activeViewID = nil
-		focus = nil
-		if let id { UserDefaults.standard.set(id, forKey: "scopeInbox") } else { UserDefaults.standard.removeObject(forKey: "scopeInbox") }
-		if case .mailbox = sidebar { sidebar = .allInboxes }
-		pageLimit = pageSize
-		refreshMailboxes()
-		reload()
-	}
+	var showsAllInboxes: Bool { activeViewID != nil || inboxAddresses.count > 1 }
 
 	/// Whether a message belongs to the chosen inbox (always true when scoped to all).
 	private func inScope(_ m: MessageSummary) -> Bool {
-		guard let scope = scopeInbox?.id else { return true }
+		guard let scope = focusInbox?.id else { return true }
 		return mailbox(m.mailboxId)?.parentId == scope
 	}
 
 	/// A system folder within the chosen inbox, or across all inboxes.
 	private func scopedFolder(_ role: String) -> Folder {
-		if let inbox = scopeInbox, let leaf = mailboxes.first(where: { $0.parentId == inbox.id && $0.role == role }) {
+		if let inbox = focusInbox, let leaf = mailboxes.first(where: { $0.parentId == inbox.id && $0.role == role }) {
 			return .mailbox(id: leaf.id)
 		}
 		return .role(role: role)
@@ -1191,12 +1134,6 @@ final class MailStore {
 		_ = mailRevision
 		guard core != nil else { return 0 }
 		return mailboxes(of: accountID).filter { $0.role == "inbox" && (inbox == nil || $0.parentId == inbox?.id) }.reduce(0) { $0 + Int($1.unreadEmails) }
-	}
-
-	/// Switches to `inbox` (or all of the account's inboxes), changing account first when needed.
-	func selectInbox(_ inbox: Mailbox?, accountID: String) {
-		if accountID != account?.id, let target = accountList.first(where: { $0.id == accountID }) { switchAccount(target) }
-		setScope(inbox?.id)
 	}
 
 	// MARK: Names
@@ -1275,8 +1212,8 @@ final class MailStore {
 
 	static var appVersion: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0" }
 
-	/// The address sections the sidebar lists: the chosen inbox only, or all of them.
-	var accounts: [Mailbox] { currentInbox.map { [$0] } ?? inboxAddresses }
+	/// The address sections of the account in view.
+	var accounts: [Mailbox] { inboxAddresses }
 
 	private static let roleOrder = ["inbox", "drafts", "sent", "junk", "trash", "archive"]
 
@@ -1304,7 +1241,7 @@ final class MailStore {
 
 	func unreadCount(for item: SidebarItem) -> Int {
 		switch item {
-		case .allInboxes: activeView.map(unreadCount(of:)) ?? inboxUnread
+		case .allInboxes: homeViewID == nil ? inboxUnread : unreadAllAccounts
 		case .flagged: activeViewID == nil ? flaggedCount : 0
 		case .mailbox(let id): mailbox(id).map { $0.role == "drafts" ? 0 : Int($0.unreadEmails) } ?? 0
 		case .customTab(let id): customTab(id).map(unreadCount(of:)) ?? 0
@@ -1323,8 +1260,7 @@ final class MailStore {
 
 	private func scopedTitle(_ base: String, all: String) -> String {
 		if let focusLabel { return "\(base) — \(focusLabel)" }
-		if showsAllInboxes { return all }
-		return currentInbox.map { "\(base) — \(label($0))" } ?? base
+		return showsAllInboxes ? all : base
 	}
 
 	var title: String {
@@ -1337,10 +1273,12 @@ final class MailStore {
 			case .allArchive: L("Archive", "Archiwum")
 			case .flagged: L("Starred", "Oznaczone gwiazdką")
 			case .mailbox(let id): mailbox(id)?.name
-			case .allInboxes: focus == nil ? nil : L("Inbox", "Skrzynka odbiorcza")
+			case .allInboxes: focus == nil ? nil : "INBOX"
 			case .customTab(let id): customTab(id)?.name
 			case .vips, .remindMe: nil
 			}
+			// Over all accounts the row's own name says it all.
+			if focus == nil, isAllAccounts { return base ?? view.name }
 			let scope = focusLabel ?? view.name
 			return base.map { "\($0) — \(scope)" } ?? scope
 		}
@@ -1349,7 +1287,7 @@ final class MailStore {
 			guard let box = mailbox(id) else { return "NuboMail" }
 			let parent = box.parentId.flatMap(mailbox)?.name ?? ""
 			return parent.isEmpty ? box.name : "\(box.name) — \(parent)"
-		case .allInboxes: return scopedTitle(L("Inbox", "Skrzynka odbiorcza"), all: L("Inboxes", "Skrzynki odbiorcze"))
+		case .allInboxes: return scopedTitle("INBOX", all: "INBOX")
 		case .vips: return L("VIPs", "VIP")
 		case .flagged: return focusLabel.map { L("Starred — \($0)", "Oznaczone gwiazdką — \($0)") } ?? L("Starred", "Oznaczone gwiazdką")
 		case .remindMe: return L("Remind Me", "Przypomnienia")
@@ -1393,7 +1331,7 @@ final class MailStore {
 		case .allJunk: scopedFolder("junk")
 		case .allTrash: scopedFolder("trash")
 		case .allArchive: scopedFolder("archive")
-		case .flagged: scopeInbox == nil ? .starred : nil
+		case .flagged: focusInbox == nil ? .starred : nil
 		case .mailbox(let id): .mailbox(id: id)
 		case .vips, .remindMe, .customTab: nil
 		}
@@ -1566,7 +1504,7 @@ final class MailStore {
 
 	/// What the list is of: the same context keeps the opened mail, any other forgets it.
 	private var listContext: String {
-		"\(sidebar)|\(activeViewID ?? "")|\(scopeID ?? "")|\(String(describing: focus))|\(account?.id ?? "")|\(searchText)|\(unreadOnly)"
+		"\(sidebar)|\(activeViewID ?? "")|\(String(describing: focus))|\(account?.id ?? "")|\(searchText)|\(unreadOnly)"
 	}
 
 	/// A list of unread mail (a tab with an unread rule, the unread filter) would lose a message
@@ -2266,6 +2204,8 @@ final class MailStore {
 	var minimizedDraft: ComposeDraft?
 
 	func minimize(_ draft: ComposeDraft) {
+		// Only one message waits at a time: one already waiting is kept as a saved draft, never lost.
+		if let other = minimizedDraft, other.id != draft.id { try? commit(other, send: false) }
 		minimizedDraft = draft
 		compose = nil
 	}
@@ -2276,10 +2216,58 @@ final class MailStore {
 			compose = draft
 			return
 		}
-		var d = ComposeDraft()
-		d.identityID = (scopeID.flatMap { scope in identities.first { $0.id.hasPrefix(scope + "~") } } ?? identities.first)?.id
-		d.body = profiles.signatureHTML(accountID)
+		compose = blankDraft()
+	}
+
+	/// A new message to whoever sent `message`, from the account that received it.
+	func write(to message: MessageSummary) {
+		var d = blankDraft(from: owner(of: message.id).account)
+		d.to = message.sender.formatted
 		compose = d
+	}
+
+	/// An empty message with its signature, from `account`, or else the one the list is narrowed to.
+	private func blankDraft(from account: String? = nil) -> ComposeDraft {
+		let sender = account ?? focus?.accountID ?? accountID
+		let addresses = identities(forAccount: sender)
+		var d = ComposeDraft()
+		d.accountID = sender
+		d.identityID = (focus?.inboxID.flatMap { inbox in addresses.first { $0.id.hasPrefix(inbox + "~") } } ?? addresses.first)?.id
+		d.body = profiles.signatureHTML(sender)
+		return d
+	}
+
+	/// The accounts and addresses a message can be sent from. A reply, a saved draft or a forward with
+	/// the original's attachments stays with the account that holds them.
+	func senders(for draft: ComposeDraft) -> [(id: String, accountID: String, identity: Identity)] {
+		let own = draft.accountID ?? accountID
+		let isTied = draft.inReplyTo != nil || draft.replacesDraftID != nil || draft.attachments.contains { $0.filePath == nil }
+		return accountList.map(\.id).filter { !isTied || $0 == own }.flatMap { id in identities(forAccount: id).map { (id + "/" + $0.id, id, $0) } }
+	}
+
+	/// A `mailto:` link from a browser or another app: a new message to that address. A message already
+	/// being written is never replaced; the new one opens once it is sent, closed or minimized.
+	func openMailto(_ url: URL) {
+		guard let link = MailtoLink(url) else { return }
+		waitingMailto = link
+		if compose == nil { openWaitingMailto() } else {
+			showToast(L("The new message opens after this one", "Nowa wiadomość otworzy się po zamknięciu tej"), detail: link.to, icon: .compose)
+		}
+	}
+
+	private func openWaitingMailto() {
+		guard waitingMailto != nil, phase == .ready else { return }
+		Task {
+			// A closing composer needs a moment before the next one can slide in.
+			try? await Task.sleep(for: .milliseconds(350))
+			guard compose == nil, phase == .ready, let link = waitingMailto else { return }
+			waitingMailto = nil
+			var d = blankDraft()
+			d.to = link.to; d.cc = link.cc; d.bcc = link.bcc
+			d.subject = link.subject
+			d.body = link.bodyHTML + d.body
+			compose = d
+		}
 	}
 
 	private func draft(from t: ComposeTemplate, title: String, accountID acct: String) -> ComposeDraft {
@@ -2457,7 +2445,7 @@ final class MailStore {
 		}
 	}
 
-	func showToast(_ title: String, detail: String = "", icon: AppIcon, isProgress: Bool = false, duration: Double = 3) {
+	func showToast(_ title: String, detail: String = "", icon: AppIcon, isProgress: Bool = false, duration: Double = 4.5) {
 		let item = Toast(title: title, detail: detail, icon: icon, isProgress: isProgress)
 		toast = item
 		toastTask?.cancel()
@@ -2467,9 +2455,15 @@ final class MailStore {
 		}
 	}
 
-	func suggestions(_ prefix: String) -> [EmailAddress] {
+	func suggestions(_ prefix: String, accountID: String?) -> [EmailAddress] {
 		guard let core, prefix.count >= 2 else { return [] }
-		return (try? core.suggestContacts(accountId: accountID, prefix: prefix, limit: 5)) ?? []
+		// The sending account's contacts first, then those of the other accounts.
+		let own = accountID ?? self.accountID
+		var seen: Set<String> = []
+		return ([own] + accountList.map(\.id).filter { $0 != own })
+			.flatMap { (try? core.suggestContacts(accountId: $0, prefix: prefix, limit: 5)) ?? [] }
+			.filter { seen.insert($0.email.lowercased()).inserted }
+			.prefix(5).map { $0 }
 	}
 
 	// MARK: Attachments

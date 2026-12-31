@@ -33,6 +33,9 @@ enum SelectAllKey {
 /// Before the app quits, the drag pasteboard is emptied: a drag of messages that was never dropped
 /// otherwise leaves data macOS insists on fetching from the quitting app, and the app hangs.
 final class AppDelegate: NSObject, NSApplicationDelegate {
+	/// Mail keeps being checked and announced after the window is closed; the Dock icon brings it back.
+	func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+
 	func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
 		NSPasteboard(name: .drag).clearContents()
 		return .terminateNow

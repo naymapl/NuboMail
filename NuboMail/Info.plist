@@ -13,6 +13,19 @@
 	<string>$(NUBOMAIL_OAUTH_MICROSOFT_CLIENT_ID)</string>
 	<key>NUBOMAIL_OAUTH_MICROSOFT_REDIRECT_SCHEME</key>
 	<string>$(NUBOMAIL_OAUTH_MICROSOFT_REDIRECT_SCHEME)</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>E-mail</string>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>mailto</string>
+			</array>
+		</dict>
+	</array>
 	<key>UTExportedTypeDeclarations</key>
 	<array>
 		<dict>

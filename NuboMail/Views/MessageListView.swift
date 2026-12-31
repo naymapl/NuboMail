@@ -439,7 +439,7 @@ struct MessageRow: View {
 					.font(Typography.meta).foregroundStyle(.secondary).lineLimit(1).fixedSize()
 				// In a unified list, the inbox the message is in follows its date.
 				if let sourceAccount {
-					ProfileAvatar(key: AvatarCache.key(account: sourceAccount), name: store.accountList.first { $0.id == sourceAccount }.map(store.accountName) ?? "?", size: 15)
+					AccountDot(accountID: sourceAccount)
 				}
 			}
 			.overlay(alignment: .bottomLeading) {
@@ -493,6 +493,8 @@ struct SenderAvatar: View {
 	let email: String
 	let name: String
 	var size: CGFloat = 32
+	/// Off when the view is only drawn once into a picture.
+	var isLive = true
 
 	private var identity: String {
 		let address = email.trimmingCharacters(in: .whitespaces).lowercased()
@@ -520,7 +522,7 @@ struct SenderAvatar: View {
 		.clipShape(Circle())
 		// A hairline (one screen pixel) of very light grey keeps white logos from melting into the list.
 		.overlay(Circle().strokeBorder(Color.primary.opacity(0.1), lineWidth: 1 / displayScale))
-		.task(id: email) { store.avatars.loadContact(email: email) }
+		.task(id: email) { if isLive { store.avatars.loadContact(email: email) } }
 	}
 }
 

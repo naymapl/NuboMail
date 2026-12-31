@@ -14,11 +14,13 @@ struct ComposeView: View {
 	@State private var templateTitle = ""
 	@State private var isDropTarget = false
 	@State private var sendMenuOpen = false
+	@State private var sendHover = false
 	@State private var fromOpen = false
 	@State private var showCc: Bool
 	/// Fixed when the composer opens: tall, but always shorter than the window it sits in.
 	@State private var height: CGFloat = ComposeView.fittingHeight()
 	@State private var showBcc: Bool
+	@State private var focus = ComposeFocus()
 
 	/// The draft as the composer opened (a reply arrives with recipients and a subject filled in).
 	private let initial: ComposeDraft
@@ -57,25 +59,28 @@ struct ComposeView: View {
 			rule
 
 			// Headers, then the body and its tools, flat on the window with hairlines between.
-			if store.identities(for: draft).count > 1 {
+			if store.senders(for: draft).count > 1 {
 				fromRow
 				rule
 			}
-			recipientField(L("To", "Do"), text: $draft.to, trailing: AnyView(ccToggles))
+			RecipientField(title: L("To", "Do"), text: $draft.to, focusToken: focus.token(.to), suggest: suggest, onNext: { leave(.to, 1) }) { ccToggles }
+				.zIndex(9)
 			rule
 			if showCc {
-				field("Cc", text: $draft.cc)
+				RecipientField(title: "Cc", text: $draft.cc, focusToken: focus.token(.cc), suggest: suggest, onNext: { leave(.cc, 1) }, onPrevious: { leave(.cc, -1) })
+					.zIndex(8)
 				rule
 			}
 			if showBcc {
-				field("Bcc", text: $draft.bcc)
+				RecipientField(title: "Bcc", text: $draft.bcc, focusToken: focus.token(.bcc), suggest: suggest, onNext: { leave(.bcc, 1) }, onPrevious: { leave(.bcc, -1) })
+					.zIndex(7)
 				rule
 			}
-			field(L("Subject", "Temat"), text: $draft.subject)
+			subjectField
 			rule
 			// Above the editor (a web view), so tooltips and the link popover are not drawn under it.
 			formattingBar.zIndex(3)
-			ComposerEditor(initialHTML: draft.body, controller: controller, onChange: { draft.body = $0 }, onFiles: addFiles)
+			ComposerEditor(initialHTML: draft.body, controller: controller, onChange: { draft.body = $0 }, onFiles: addFiles, onReady: { if startsInBody { controller.takeCaret() } })
 				.frame(minHeight: 140, maxHeight: .infinity)
 			if !draft.quotedHTML.isEmpty { quoted }
 			if !draft.attachments.isEmpty {
@@ -95,6 +100,9 @@ struct ComposeView: View {
 				.zIndex(5)
 		}
 		.frame(width: 680, height: height)
+		.onAppear {
+			if initial.to.isEmpty { focus.move(to: .to) } else if initial.subject.isEmpty { focus.move(to: .subject) }
+		}
 		.background(AppTheme.background)
 		.overlay { if isDropTarget { Rectangle().stroke(Color.accentColor, lineWidth: 2) } }
 		.attachmentDrop(isTargeted: $isDropTarget) { addFiles($0) }
@@ -110,8 +118,8 @@ struct ComposeView: View {
 	/// Cc and Bcc, at the end of the To row: each shows or hides its own field.
 	private var ccToggles: some View {
 		HStack(spacing: 4) {
-			toggleButton("Cc", isOn: showCc) { showCc.toggle() }
-			toggleButton("Bcc", isOn: showBcc) { showBcc.toggle() }
+			toggleButton("Cc", isOn: showCc) { showCc.toggle(); focus.move(to: showCc ? .cc : .to) }
+			toggleButton("Bcc", isOn: showBcc) { showBcc.toggle(); focus.move(to: showBcc ? .bcc : .to) }
 		}
 	}
 
@@ -205,6 +213,8 @@ struct ComposeView: View {
 		}
 	}
 
+	private var sendLit: Bool { sendHover && canSend }
+
 	/// Send, with a menu beside it for templates, as in the web composer.
 	private var sendButton: some View {
 		HStack(spacing: 0) {
@@ -219,7 +229,7 @@ struct ComposeView: View {
 			.buttonStyle(.plain)
 			.keyboardShortcut(.return, modifiers: .command)
 			.disabled(!canSend)
-			Rectangle().fill(AppTheme.prominentPillText.opacity(0.25)).frame(width: 1, height: 18)
+			Rectangle().fill((sendLit ? Color.white : AppTheme.prominentPillText).opacity(0.25)).frame(width: 1, height: 18)
 			Button {
 				withAnimation(.snappy(duration: 0.2)) { sendMenuOpen.toggle() }
 			} label: {
@@ -230,8 +240,13 @@ struct ComposeView: View {
 			.help(L("Templates", "Szablony"))
 		}
 		.font(.system(size: 13, weight: .medium))
-		.foregroundStyle(AppTheme.prominentPillText)
-		.background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(AppTheme.prominentPillFill))
+		.foregroundStyle(sendLit ? Color.white : AppTheme.prominentPillText)
+		.background {
+			RoundedRectangle(cornerRadius: 10, style: .continuous).fill(AppTheme.prominentPillFill)
+			RoundedRectangle(cornerRadius: 10, style: .continuous).fill(AppTheme.prominentPillHover).blueGlow().opacity(sendLit ? 1 : 0)
+		}
+		.onPointerHover { sendHover = $0 }
+		.animation(.easeOut(duration: 0.16), value: sendLit)
 		.opacity(canSend ? 1 : 0.45)
 		// The dropdown opens upward from the chevron.
 		.overlay(alignment: .bottomTrailing) {
@@ -288,11 +303,17 @@ struct ComposeView: View {
 			.overlay(alignment: .topLeading) {
 				if fromOpen {
 					DropdownCard(width: nil, anchor: .topLeading) {
-						ForEach(store.identities(for: draft)) { identity in
+						// IMAP accounts all call their one address "imap", so the account is part of what is chosen.
+						ForEach(store.senders(for: draft), id: \.id) { sender in
+							let identity = sender.identity
 							DropdownRow(
 								label: identity.name.isEmpty ? identity.email : "\(identity.name) <\(identity.email)>",
-								isSelected: identity.id == (draft.identityID ?? store.identities(for: draft).first?.id)
+								isSelected: sender.accountID == draft.accountID && identity.id == (draft.identityID ?? store.identities(for: draft).first?.id)
 							) {
+								if sender.accountID != draft.accountID {
+									draft.accountID = sender.accountID
+									controller.replaceSignature(store.profiles.signatureHTML(sender.accountID))
+								}
 								draft.identityID = identity.id
 								withAnimation(.snappy(duration: 0.2)) { fromOpen = false }
 							}
@@ -314,6 +335,11 @@ struct ComposeView: View {
 
 	private func submit() {
 		error = nil
+		// Never send to only some of those named: text that is not an address is pointed out instead.
+		if let wrong = [draft.to, draft.cc, draft.bcc].flatMap(Addresses.invalid).first {
+			error = L("“\(wrong)” is not an e-mail address. Correct or remove it.", "„\(wrong)” to nie jest adres e-mail. Popraw go albo usuń.")
+			return
+		}
 		do {
 			try store.commit(draft, send: true)
 		} catch { self.error = describe(error) }
@@ -332,37 +358,37 @@ struct ComposeView: View {
 		Text(text).font(Typography.notice).foregroundStyle(.secondary).frame(width: 56, alignment: .leading)
 	}
 
-	private func field(_ title: String, text: Binding<String>, trailing: AnyView? = nil) -> some View {
+	private var subjectField: some View {
 		HStack {
-			label(title)
-			TextField("", text: text).textFieldStyle(.plain).font(Typography.body)
-			if let trailing { trailing }
+			label(L("Subject", "Temat"))
+			ComposerTextField(text: $draft.subject, focusToken: focus.token(.subject), label: L("Subject", "Temat")) { command in
+				switch command {
+				case .enter, .tab: leave(.subject, 1)
+				case .backtab: leave(.subject, -1)
+				default: return false
+				}
+				return true
+			}
+			.frame(height: 24)
 		}
-		.padding(.horizontal, 16).padding(.vertical, 9)
+		.padding(.horizontal, 16).padding(.vertical, 6)
+		.contentShape(Rectangle())
+		.onTapGesture { focus.move(to: .subject) }
+		.textPointer(true)
 	}
 
-	/// To field with contact suggestions for the address being typed.
-	private func recipientField(_ title: String, text: Binding<String>, trailing: AnyView? = nil) -> some View {
-		let last = text.wrappedValue.split(separator: ",", omittingEmptySubsequences: false).last.map { $0.trimmingCharacters(in: .whitespaces) } ?? ""
-		let suggestions = store.suggestions(last).filter { !text.wrappedValue.contains($0.email) }
-		return VStack(spacing: 0) {
-			field(title, text: text, trailing: trailing)
-			if !suggestions.isEmpty {
-				HStack(spacing: 6) {
-					ForEach(suggestions) { s in
-						Button(s.formatted) {
-							var parts = text.wrappedValue.split(separator: ",", omittingEmptySubsequences: false).map { $0.trimmingCharacters(in: .whitespaces) }
-							parts[parts.count - 1] = s.formatted
-							text.wrappedValue = parts.joined(separator: ", ") + ", "
-						}
-						.buttonStyle(.pill)
-					}
-					Spacer()
-				}
-				.padding(.horizontal, 16).padding(.bottom, 8)
-			}
-		}
+	/// A message that opens with its recipient and subject filled in (a reply) starts in the text.
+	private var startsInBody: Bool { !initial.to.isEmpty && !initial.subject.isEmpty }
+
+	/// Moves the caret to the next or previous field; after the subject comes the text.
+	private func leave(_ field: ComposeField, _ step: Int) {
+		let fields: [ComposeField] = [.to] + (showCc ? [.cc] : []) + (showBcc ? [.bcc] : []) + [.subject]
+		guard let index = fields.firstIndex(of: field) else { return }
+		let next = index + step
+		if next == fields.count { controller.takeCaret() } else if next >= 0 { focus.move(to: fields[next]) }
 	}
+
+	private func suggest(_ prefix: String) -> [EmailAddress] { store.suggestions(prefix, accountID: draft.accountID) }
 
 	// MARK: Attachments
 

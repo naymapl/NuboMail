@@ -30,7 +30,7 @@
 
 <br>
 
-![NuboMail – wspólna skrzynka dwóch kont i otwarta wiadomość z załącznikami](docs/screenshot.png)
+![NuboMail – wspólny INBOX dwóch kont i otwarta wiadomość z załącznikami](docs/screenshot.png)
 
 ## Dlaczego NuboMail?
 
@@ -46,7 +46,8 @@
 ### 📬 Konta i skrzynki
 
 - Gotowa konfiguracja dla **Gmaila, Outlooka, iCloud i Yahoo** albo dowolny inny serwer IMAP/SMTP.
-- **Wspólna skrzynka** dla wszystkich kont albo osobna skrzynka dla każdego adresu.
+- **Jeden wspólny INBOX** dla wszystkich kont, a pod nim każda skrzynka osobno. Tak samo Wysłane i Kosz.
+- **Kolor każdej skrzynki:** 16 kolorów do wyboru. Kropka w tym kolorze jest przy koncie i przy każdej wiadomości na liście, a etykiety i foldery konta mają ten sam kolor.
 - Skrzynka odbiorcza, wersje robocze, wysłane, oznaczone gwiazdką, archiwum, spam, kosz i własne foldery lub etykiety Gmaila.
 - **Nowa poczta od razu** (IMAP IDLE) albo sprawdzanie w wybranym odstępie czasu. <kbd>⌘</kbd> <kbd>R</kbd> sprawdza pocztę na żądanie.
 - **Praca offline:** czytasz pocztę bez internetu, a Twoje działania zostaną wysłane po połączeniu.
@@ -60,8 +61,11 @@
 
 ### ✍️ Pisanie
 
-- Tekst sformatowany, DW i UDW, wersje robocze, odpowiedz, odpowiedz wszystkim, przekaż dalej, cofnij i ponów.
+- Tekst sformatowany, Cc i Bcc, wersje robocze, odpowiedz, odpowiedz wszystkim, przekaż dalej, cofnij i ponów.
+- **Podpowiedzi adresów** w polach „Do”, „Cc” i „Bcc” ze wszystkich kont. Możesz wpisać kilku odbiorców naraz, a błędny adres zobaczysz przed wysłaniem.
 - **Szybka odpowiedź** prosto spod wiadomości.
+- **Skopiuj adres nadawcy** albo napisz do niego nową wiadomość jednym kliknięciem.
+- **Domyślny program pocztowy:** NuboMail otwiera linki z adresami e-mail ze stron internetowych i innych programów.
 - **Podpisy w HTML** z podglądem na żywo, obok zwykłych podpisów tekstowych. Osobny podpis dla każdego konta.
 
 ### 🗂️ Porządkowanie i szukanie
@@ -81,7 +85,7 @@
 - **Awatary nadawców:** Gravatar, a jeśli go nie ma – logo firmy z jej strony internetowej.
 - Tryb jasny i **ciemny**, z dopasowaniem kolorów wiadomości, które nie mają własnego ciemnego stylu.
 - Bezpieczne czytanie: blokada obrazków z internetu i podgląd oryginalnej wiadomości.
-- **Powiadomienia** o nowej poczcie i licznik nieprzeczytanych na ikonie w Docku.
+- **Powiadomienia** o nowej poczcie z awatarem nadawcy i licznik nieprzeczytanych na ikonie w Docku.
 
 ![Ustawienia NuboMail – wybór języka, motyw i opcje wiadomości](docs/screenshot-ustawienia.png)
 
@@ -171,8 +175,8 @@ Testy silnika uruchomisz poleceniem `swift test` w folderze `NuboCore/`. Korzyst
 
 ## English
 
-**NuboMail** is a fast, native mail client for macOS on Apple Silicon. It supports Gmail, Outlook, iCloud, Yahoo and any other IMAP/SMTP server, with a unified inbox, offline reading, instant new mail, search across everything stored on your Mac, and notifications.
+**NuboMail** is a fast, native mail client for macOS on Apple Silicon. It supports Gmail, Outlook, iCloud, Yahoo and any other IMAP/SMTP server, with one shared inbox for all accounts, a color for each account, offline reading, instant new mail, search across everything stored on your Mac, and notifications.
 
-NuboMail has a **Polish interface** (switchable to English in Settings), **HTML signatures** with a live preview, an **attachment bar** above the message (Quick Look with Space, Save / Save All), **sender avatars** from Gravatar or the company logo, **threads as an expanded tree** of message cards (quoted text folded under “•••”), and **Move to Inbox** from Trash, Junk and Archive. The mail engine is written in Swift and the whole app is about 5 MB. There is no AI, no telemetry and no paid version. It checks this repository's GitHub releases once a day and **updates itself only after you agree**, installing a new version only if it carries the same signature; otherwise the app only talks to your mail servers.
+NuboMail has a **Polish interface** (switchable to English in Settings), **HTML signatures** with a live preview, an **attachment bar** above the message (Quick Look with Space, Save / Save All), **sender avatars** from Gravatar or the company logo (in notifications too), **address suggestions** from all your accounts, support for **mailto links** as the default mail app, **threads as an expanded tree** of message cards (quoted text folded under “•••”), and **Move to Inbox** from Trash, Junk and Archive. The mail engine is written in Swift and the whole app is about 5 MB. There is no AI, no telemetry and no paid version. It checks this repository's GitHub releases once a day and **updates itself only after you agree**, installing a new version only if it carries the same signature; otherwise the app only talks to your mail servers.
 
 [Download the latest release](https://github.com/naymapl/NuboMail/releases/latest). The app is not notarized: on first launch open **System Settings → Privacy & Security → Open Anyway**, or run `xattr -dr com.apple.quarantine /Applications/NuboMail.app`. Requires macOS 14 or later on Apple Silicon. Licensed under the [GNU AGPL v3](LICENSE).

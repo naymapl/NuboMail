@@ -17,9 +17,24 @@ enum AppTheme {
 	static let composerShadow = Color(nsColor: NSColor(name: nil) { appearance in
 		appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? NSColor(white: 0, alpha: 0.25) : NSColor(white: 0, alpha: 0.07)
 	})
-	/// The emphasised pill button: white on dark, near-black on light.
+	/// The main action of a view (New Message, Send): white on dark, near-black on light.
 	static let prominentPillFill = adaptive(dark: 0xFFFFFF, light: NSColor(white: 0.1, alpha: 1))
+	/// Under the pointer it turns full blue, with white text.
+	static let prominentPillHover = adaptive(dark: 0x2F78E8, light: NSColor(rgb: 0x1F6FEB))
 	static let prominentPillText = adaptive(dark: 0x111111, light: NSColor(white: 1, alpha: 1))
+	/// The message bubble in the corner: white on dark, near-black on light, to stand off the window.
+	static let toastFill = adaptive(dark: 0xFFFFFF, light: NSColor(white: 0.1, alpha: 1))
+	static let toastText = adaptive(dark: 0x111111, light: NSColor(white: 1, alpha: 1))
+	/// The selected row of the sidebar: a blue icon, on plain white in the light appearance
+	/// (a light blue looks dirty on the grey chrome) and on a see-through blue in the dark one.
+	static let sidebarSelectionIcon = adaptive(dark: 0x8AB8FF, light: NSColor(rgb: 0x1F6FEB))
+	static let sidebarSelectionFill = Color(nsColor: NSColor(name: nil) { appearance in
+		appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? NSColor(rgb: 0x5B9DFF).withAlphaComponent(0.22) : .white
+	})
+	/// Settings beside New Message: the same white, a faint light on dark.
+	static let sidebarButtonFill = Color(nsColor: NSColor(name: nil) { appearance in
+		appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? NSColor(white: 1, alpha: 0.10) : .white
+	})
 	/// The selected row in lists, and the soft pill button's fill.
 	static let railSelection = adaptive(dark: 0x444444, light: NSColor(white: 0.898, alpha: 1))
 	/// Notices, summaries, chips and fields: a light borderless band.
@@ -31,7 +46,7 @@ enum AppTheme {
 	/// The window's own chrome: the titlebar band, the rail and the sidebar sit on it. Translucent,
 	/// so the window's vibrancy shows through (the container is transparent).
 	static let chrome = translucent(dark: 0x333333, light: NSColor(white: 0.945, alpha: 1), alpha: 0.55)
-	/// The outline around the main card and the account dropdown: none in the dark appearance,
+	/// The outline around the main card: none in the dark appearance,
 	/// the hairline grey in the light one.
 	static let outline = Color(nsColor: NSColor(name: nil) { appearance in
 		appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? NSColor.clear : NSColor(white: 0.90, alpha: 1)

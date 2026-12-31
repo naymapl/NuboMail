@@ -413,7 +413,7 @@ private struct OrganizeTab: View {
 
 	var body: some View {
 		VStack(alignment: .leading, spacing: 22) {
-			SettingsGroup(title: L("Views", "Widoki"), footer: L("On: listed at the top of the sidebar for everything in the account dropdown. Off: listed in the section of each inbox instead.", "Włączone: na górze paska bocznego, dla wszystkiego z listy kont. Wyłączone: w sekcji każdej skrzynki.")) {
+			SettingsGroup(title: L("Views", "Widoki"), footer: L("The views the sidebar lists.", "Widoki pokazywane na pasku bocznym.")) {
 				ForEach(Array(UnifiedViewKind.allCases.enumerated()), id: \.element.id) { index, kind in
 					if index > 0 { SettingsDivider() }
 					SettingsRow {
@@ -473,7 +473,7 @@ private struct InboxViewsTab: View {
 
 	var body: some View {
 		VStack(alignment: .leading, spacing: 22) {
-			SettingsGroup(title: L("Unified Inbox", "Wspólna skrzynka")) {
+			SettingsGroup(title: "INBOX", footer: L("Accounts whose mail is listed in INBOX. The others open from their own row under it.", "Konta, których poczta jest w INBOX. Pozostałe otwierasz z ich własnego wiersza pod nim.")) {
 				ForEach(Array(store.accountList.enumerated()), id: \.element.id) { index, account in
 					let isOn = store.unifiedIncludes(account.id)
 					if index > 0 { SettingsDivider() }
@@ -646,6 +646,10 @@ private struct AccountDetail: View {
 				}
 			}
 
+			SettingsGroup(title: L("Color", "Kolor"), footer: L("Marks this account in the sidebar and the message list, and colors its labels and folders.", "Oznacza tę skrzynkę w pasku bocznym i na liście wiadomości oraz barwi jej etykiety i foldery.")) {
+				AccountColorPicker(accountID: account.id)
+			}
+
 			SettingsGroup(title: L("Notifications", "Powiadomienia"), footer: L("Off: no system notification for new mail in this account. Its mail still arrives and counts toward the Dock badge.", "Wyłączone: brak powiadomień systemowych o nowej poczcie na tym koncie. Poczta nadal przychodzi i jest liczona na ikonie w Docku.")) {
 				SettingsToggle(title: L("Notify about new mail", "Powiadamiaj o nowej poczcie"), isOn: Binding(
 					get: { store.notifier.notifies(account.id) },
@@ -745,6 +749,47 @@ private struct AccountDetail: View {
 		panel.message = L("Choose a picture for \(savedName)", "Wybierz zdjęcie dla: \(savedName)")
 		guard panel.runModal() == .OK, let url = panel.url else { return }
 		if !store.avatars.setLocal(key: key, from: url) { note = L("That file couldn't be read as a picture.", "Nie udało się odczytać pliku jako zdjęcia.") }
+	}
+}
+
+/// The colors an account can have; a click applies at once.
+private struct AccountColorPicker: View {
+	@Environment(MailStore.self) private var store
+	var accountID: String
+
+	var body: some View {
+		let selected = store.profiles.color(accountID)
+		VStack(alignment: .leading, spacing: 12) {
+			HStack(spacing: 10) {
+				Text(L("Account color", "Kolor skrzynki")).font(Typography.body)
+				Spacer(minLength: 12)
+				Text(selected.title).font(Typography.body).foregroundStyle(.secondary)
+				AccountDot(accountID: accountID)
+			}
+			LazyVGrid(columns: [GridItem(.adaptive(minimum: 24, maximum: 24), spacing: 9)], alignment: .leading, spacing: 11) {
+				ForEach(AccountColor.allCases) { color in
+					Button { store.profiles.setColor(color, accountID: accountID) } label: {
+						Circle().fill(color.fill)
+							.frame(width: 24, height: 24)
+							.overlay {
+								if color == selected { HIcon(.check, size: 13).foregroundStyle(.white) }
+							}
+							.overlay {
+								Circle().strokeBorder(Color.primary.opacity(color == selected ? 0.75 : 0), lineWidth: 1.5).padding(-3.5)
+							}
+							.contentShape(Circle())
+					}
+					.buttonStyle(.plain)
+					.linkCursor()
+					.help(color.title)
+					.accessibilityLabel(color.title)
+					.accessibilityAddTraits(color == selected ? .isSelected : [])
+				}
+			}
+			.padding(3.5)
+		}
+		.padding(.vertical, 12)
+		.animation(.easeOut(duration: 0.15), value: selected)
 	}
 }
 

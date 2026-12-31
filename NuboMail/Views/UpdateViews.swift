@@ -1,14 +1,15 @@
 import SwiftUI
 
 /// The release notes in the app's language: the Polish part before "What's new", the English after it.
-/// Headings are dropped (the notice has its own title) and list markers become bullets.
+/// Headings are dropped (the notice has its own title), so are pictures, and list markers become bullets.
 func updateNotes(_ body: String) -> AttributedString {
 	let parts = body.components(separatedBy: "## What's new")
 	var text = AppLanguage.current == .en && parts.count > 1 ? parts[1] : parts[0]
 	text = text.components(separatedBy: "\n")
-		.filter { !$0.hasPrefix("#") }
+		.filter { !$0.hasPrefix("#") && !$0.hasPrefix("![") }
 		.map { $0.hasPrefix("- ") ? "• " + $0.dropFirst(2) : $0 }
 		.joined(separator: "\n")
+		.replacingOccurrences(of: "\n{3,}", with: "\n\n", options: .regularExpression)
 		.trimmingCharacters(in: .whitespacesAndNewlines)
 	return (try? AttributedString(markdown: text, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(text)
 }

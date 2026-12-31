@@ -33,6 +33,10 @@ final class MailNotifier: NSObject, UNUserNotificationCenterDelegate {
 
 	/// Called with the account and message ids when a notification is clicked.
 	@ObservationIgnored var open: (String, String) -> Void = { _, _ in }
+	/// The sender's avatar (address, name) as PNG.
+	@ObservationIgnored var avatar: (String, String) async -> Data? = { _, _ in nil }
+	/// Notifications still waiting for their avatar; reading the message takes it off the list.
+	@ObservationIgnored private var waiting: Set<String> = []
 	@ObservationIgnored private var known: [String: Set<String>] = [:]
 	@ObservationIgnored private let center = UNUserNotificationCenter.current()
 
@@ -102,12 +106,12 @@ final class MailNotifier: NSObject, UNUserNotificationCenterDelegate {
 				post(id: message.id, accountID: accountID, messageID: message.id,
 					title: previews ? message.senderDisplay : L("New Message", "Nowa wiadomość"),
 					body: previews ? (message.subject.isEmpty ? L("(No Subject)", "(Bez tematu)") : message.subject) : "",
-					accountLabel: accountLabel)
+					accountLabel: accountLabel, sender: previews ? message : nil)
 			}
 		}
 	}
 
-	private func post(id: String, accountID: String, messageID: String, title: String, body: String, accountLabel: String?) {
+	private func post(id: String, accountID: String, messageID: String, title: String, body: String, accountLabel: String?, sender: MessageSummary? = nil) {
 		let content = UNMutableNotificationContent()
 		content.title = title
 		if let accountLabel { content.subtitle = accountLabel }
@@ -115,11 +119,33 @@ final class MailNotifier: NSObject, UNUserNotificationCenterDelegate {
 		content.threadIdentifier = accountID
 		content.userInfo = ["account": accountID, "message": messageID]
 		if NotificationSettings.flag(NotificationSettings.soundKey) { content.sound = .default }
-		center.add(UNNotificationRequest(identifier: id, content: content, trigger: nil))
+		guard let sender else {
+			center.add(UNNotificationRequest(identifier: id, content: content, trigger: nil))
+			return
+		}
+		waiting.insert(id)
+		Task {
+			let picture = await avatar(sender.fromEmail, title)
+			// Read in the meantime: nothing to announce any more.
+			guard waiting.remove(id) != nil else { return }
+			if let picture, let avatar = Self.attachment(picture) { content.attachments = [avatar] }
+			try? await center.add(UNNotificationRequest(identifier: id, content: content, trigger: nil))
+		}
+	}
+
+	/// The avatar as the picture beside the text. Putting it in the place of the app's icon takes the
+	/// communication notifications entitlement, which Apple gives only to paid developer accounts: with
+	/// any other signature macOS will not even start the app.
+	private static func attachment(_ picture: Data) -> UNNotificationAttachment? {
+		// macOS moves the file into its own store, so every notification gets a new one.
+		let file = FileManager.default.temporaryDirectory.appendingPathComponent("avatar-\(UUID().uuidString).png")
+		guard (try? picture.write(to: file)) != nil else { return nil }
+		return try? UNNotificationAttachment(identifier: "avatar", url: file)
 	}
 
 	/// Takes a message's notification away once it has been read.
 	func clear(messageID: String) {
+		waiting.remove(messageID)
 		center.removeDeliveredNotifications(withIdentifiers: [messageID])
 	}
 

@@ -241,7 +241,8 @@ private struct MessageDetail: View {
 			.popover(isPresented: $editingContact, arrowEdge: .bottom) { ContactEditor(contact: message.sender) }
 			VStack(alignment: .leading, spacing: 3) {
 				HStack(alignment: .firstTextBaseline, spacing: 6) {
-					senderLine
+					senderLine.contextMenu { senderMenu }
+					senderActions
 					Spacer(minLength: 8)
 					if store.role(of: message) == "drafts" {
 						Button(L("Edit Draft", "Edytuj wersję roboczą")) { store.editDraft(message.id) }.buttonStyle(.pill)
@@ -300,9 +301,69 @@ private struct MessageDetail: View {
 		.buttonStyle(.plain)
 	}
 
+	/// A message the account wrote itself has nobody else behind its sender line.
+	private var isOwnMessage: Bool { ["drafts", "sent"].contains(store.role(of: message)) }
+
+	/// Right after the sender's address: copy it, or write to it.
+	@ViewBuilder private var senderActions: some View {
+		if !message.fromEmail.isEmpty, !isOwnMessage {
+			HStack(spacing: 0) {
+				SenderActionButton(icon: .copy, help: L("Copy address", "Kopiuj adres"), doneHelp: L("Copied", "Skopiowano"), action: copySender)
+				SenderActionButton(icon: .compose, help: L("New message to \(message.fromEmail)", "Nowa wiadomość do \(message.fromEmail)")) { store.write(to: message) }
+			}
+			.fixedSize()
+			// Centred on the text of the line, without making the line taller.
+			.alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 5 }
+			.padding(.vertical, -4)
+		}
+	}
+
+	@ViewBuilder private var senderMenu: some View {
+		Button(L("Copy Address", "Kopiuj adres"), action: copySender)
+		if !isOwnMessage { Button(L("New Message to Sender", "Nowa wiadomość do nadawcy")) { store.write(to: message) } }
+	}
+
+	private func copySender() {
+		NSPasteboard.general.clearContents()
+		NSPasteboard.general.setString(message.fromEmail, forType: .string)
+	}
+
 	/// "To: Name <address>, …" or "Cc: …", every recipient with its address.
 	private func recipientLine(_ label: String, _ people: [EmailAddress]) -> String {
 		"\(label): " + people.map(\.formatted).joined(separator: ", ")
+	}
+}
+
+/// A small quiet button beside the sender. With `doneHelp`, it shows a check for a moment once pressed.
+private struct SenderActionButton: View {
+	let icon: AppIcon
+	let help: String
+	var doneHelp: String?
+	let action: () -> Void
+	@State private var isHovering = false
+	@State private var presses = 0
+	@State private var isDone = false
+
+	var body: some View {
+		Button {
+			action()
+			if doneHelp != nil { isDone = true; presses += 1 }
+		} label: {
+			HIcon(isDone ? .check : icon, size: 14)
+				.foregroundStyle(isDone ? Color.green : (isHovering ? Color.primary : Color.secondary))
+				.frame(width: 24, height: 24)
+				.background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(isHovering ? AppTheme.railSelection.opacity(0.6) : .clear))
+				.contentShape(Rectangle())
+		}
+		.buttonStyle(.plain)
+		.onHover { isHovering = $0 }
+		.help(isDone ? doneHelp ?? help : help)
+		.accessibilityLabel(isDone ? doneHelp ?? help : help)
+		.task(id: presses) {
+			guard presses > 0 else { return }
+			try? await Task.sleep(for: .seconds(1.5))
+			if !Task.isCancelled { isDone = false }
+		}
 	}
 }
 

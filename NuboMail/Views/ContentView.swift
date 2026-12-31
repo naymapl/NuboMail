@@ -141,16 +141,19 @@ struct ContentView: View {
 					.transition(.move(edge: .top).combined(with: .opacity))
 			}
 		}
-		.overlay(alignment: .topTrailing) {
+		.overlay(alignment: .bottomLeading) {
 			if let toast = store.toast {
-				ToastView(toast: toast)
-					.padding(.top, WindowChromeMetrics.titlebarHeight + 8)
-					.padding(.trailing, WindowChromeMetrics.cardInset + 12)
-					.transition(.move(edge: .trailing).combined(with: .opacity))
+				// As wide as the sidebar and just above New Message, which is never covered.
+				let showsFooter = (sideDocked || drawerOpen) && store.settingsPage == nil
+				ToastView(toast: toast, width: sideDocked ? max(236, sideW - SidebarView.gutter * 2) : 280)
+					.padding(.leading, SidebarView.gutter)
+					.padding(.bottom, showsFooter ? 60 : 20)
+					.onTapGesture { store.toast = nil }
+					.transition(.move(edge: .bottom).combined(with: .opacity))
 			}
 		}
 		.animation(.easeInOut(duration: 0.2), value: store.banner)
-		.animation(.easeInOut(duration: 0.2), value: store.toast)
+		.animation(.snappy(duration: 0.3), value: store.toast)
 	}
 
 	// MARK: Layout
@@ -263,7 +266,7 @@ struct ContentView: View {
 	private var blockedBySystem: Bool { store.notifier.authorization == .denied }
 
 	private var titlebarLeading: some View {
-		// With the sidebar docked the toggle ends where the account dropdown does, and the
+		// With the sidebar docked the toggle ends where the sidebar's rows do, and the
 		// notification warning sits to its left. Otherwise the toggle starts past the traffic lights.
 		let docked = sidebarDocked
 		let toggle = TitlebarIconButton(icon: .sidebar, help: L("Toggle sidebar (⌃⌘S)", "Pokaż/ukryj pasek boczny (⌃⌘S)")) { toggleSidebar() }

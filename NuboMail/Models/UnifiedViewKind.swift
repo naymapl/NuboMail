@@ -7,7 +7,7 @@ enum UnifiedViewKind: String, CaseIterable, Identifiable {
 	var id: String { rawValue }
 	var title: String {
 		switch self {
-		case .inbox: L("Inboxes", "Skrzynki odbiorcze")
+		case .inbox: "INBOX"
 		case .drafts: L("Drafts", "Wersje robocze")
 		case .sent: L("Sent", "Wysłane")
 		case .starred: L("Starred", "Oznaczone gwiazdką")

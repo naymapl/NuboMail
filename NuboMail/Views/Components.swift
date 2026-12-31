@@ -139,29 +139,41 @@ struct BannerView: View {
 /// A short confirmation card: an icon (or spinner), a title and the message it is about.
 struct ToastView: View {
 	var toast: Toast
+	var width: CGFloat
 
 	var body: some View {
-		HStack(spacing: 10) {
-			if toast.isProgress {
-				ProgressView().controlSize(.small)
-			} else {
-				HIcon(toast.icon, size: 15).foregroundStyle(.green)
-			}
-			VStack(alignment: .leading, spacing: 1) {
-				Text(toast.title).font(Typography.bodySemibold)
-				if !toast.detail.isEmpty {
-					Text(toast.detail).font(Typography.meta).foregroundStyle(.secondary).lineLimit(1)
+		HStack(spacing: 11) {
+			ZStack {
+				Circle().fill(toast.isProgress ? AppTheme.toastText.opacity(0.16) : Color.green)
+				if toast.isProgress {
+					ProgressView().controlSize(.small).tint(AppTheme.toastText)
+						// The spinner is drawn for the window's appearance; the card is its opposite.
+						.colorScheme(colorScheme == .dark ? .light : .dark)
+				} else {
+					HIcon(toast.icon, size: 15).foregroundStyle(.white)
 				}
 			}
+			.frame(width: 28, height: 28)
+			VStack(alignment: .leading, spacing: 2) {
+				Text(toast.title).font(Typography.bodySemibold).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+				if !toast.detail.isEmpty {
+					Text(toast.detail).font(Typography.meta).opacity(0.7).lineLimit(1)
+				}
+			}
+			Spacer(minLength: 0)
 		}
-		.padding(.horizontal, 14)
-		.padding(.vertical, 10)
-		.frame(maxWidth: 320, alignment: .leading)
-		.fixedSize(horizontal: true, vertical: false)
-		.background(AppTheme.elevated, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-		.overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(AppTheme.cardStroke, lineWidth: 1))
-		.shadow(color: AppTheme.composerShadow, radius: 12, y: 4)
+		.foregroundStyle(AppTheme.toastText)
+		.padding(.horizontal, 12)
+		.padding(.vertical, 12)
+		.frame(width: width, alignment: .leading)
+		.background(AppTheme.toastFill, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+		.shadow(color: .black.opacity(0.22), radius: 14, y: 5)
+		// The text and the icon move with the card, not after it.
+		.geometryGroup()
+		.accessibilityElement(children: .combine)
 	}
+
+	@Environment(\.colorScheme) private var colorScheme
 }
 
 struct EmptyStateView: View {
@@ -192,7 +204,10 @@ struct WindowVisibility: NSViewRepresentable {
 	var isVisible: Bool
 
 	final class Host: NSView {
-		var isVisible = false { didSet { apply() } }
+		/// Only a change counts: a redraw must not bring back a window that was just closed.
+		var isVisible = false { didSet { if isVisible != oldValue { shown = false; apply() } } }
+		/// The window has been brought up; if it is gone after that, the user closed it.
+		private var shown = false
 		override func viewDidMoveToWindow() { super.viewDidMoveToWindow(); apply() }
 
 		/// SwiftUI may order a scene's window front a moment after its view is attached, so the check
@@ -202,6 +217,8 @@ struct WindowVisibility: NSViewRepresentable {
 				DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
 					guard let self, let window else { return }
 					if isVisible {
+						guard !shown else { return }
+						shown = true
 						if !window.isVisible {
 							window.makeKeyAndOrderFront(nil)
 							NSApp.activate(ignoringOtherApps: true)
@@ -768,8 +785,40 @@ extension View {
 	}
 }
 
-/// The look of the sidebar's New Message button for other primary actions: a dark rounded pill that
-/// turns accent blue and lifts a little under the pointer, and gives when pressed.
+/// Reports the pointer coming and going straight from AppKit.
+private struct PointerTracker: NSViewRepresentable {
+	var changed: (Bool) -> Void
+
+	final class Tracker: NSView {
+		var changed: (Bool) -> Void = { _ in }
+
+		override init(frame: NSRect) {
+			super.init(frame: frame)
+			addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .activeInKeyWindow, .inVisibleRect], owner: self))
+		}
+		required init?(coder: NSCoder) { nil }
+
+		override func mouseEntered(with event: NSEvent) { changed(true) }
+		override func mouseExited(with event: NSEvent) { changed(false) }
+		/// Clicks belong to the button in front.
+		override func hitTest(_ point: NSPoint) -> NSView? { nil }
+	}
+
+	func makeNSView(context: Context) -> Tracker { Tracker() }
+	func updateNSView(_ view: Tracker, context: Context) { view.changed = changed }
+}
+
+extension View {
+	/// `onHover` for buttons used right after typing: SwiftUI's own misses the first time the pointer
+	/// comes over a view once keys have been pressed.
+	func onPointerHover(_ changed: @escaping (Bool) -> Void) -> some View { background(PointerTracker(changed: changed)) }
+
+	/// The soft blue light around a main button under the pointer.
+	func blueGlow() -> some View { shadow(color: AppTheme.prominentPillHover.opacity(0.45), radius: 8, y: 3) }
+}
+
+/// The look of the sidebar's New Message button for other primary actions: a light blue rounded pill that
+/// turns full blue under the pointer, and gives when pressed.
 struct ProminentButtonStyle: ButtonStyle {
 	var cornerRadius: CGFloat = 10
 
@@ -791,16 +840,13 @@ struct ProminentButtonStyle: ButtonStyle {
 				.background {
 					ZStack {
 						shape.fill(AppTheme.prominentPillFill)
-						shape.fill(LinearGradient(colors: [Color.accentColor.opacity(0.85), Color.accentColor],
-												  startPoint: .topLeading, endPoint: .bottomTrailing))
-							.opacity(lit ? 1 : 0)
+						shape.fill(AppTheme.prominentPillHover).blueGlow().opacity(lit ? 1 : 0)
 					}
 				}
-				.shadow(color: Color.accentColor.opacity(lit ? 0.35 : 0), radius: lit ? 8 : 0, y: lit ? 3 : 0)
-				.scaleEffect(configuration.isPressed ? 0.96 : lit ? 1.02 : 1)
+				.scaleEffect(configuration.isPressed ? 0.97 : 1)
 				.contentShape(shape)
-				.onHover { hovering = $0 }
-				.animation(.spring(response: 0.2, dampingFraction: 0.7), value: lit)
+				.onPointerHover { hovering = $0 }
+				.animation(.easeOut(duration: 0.16), value: lit)
 				.animation(.spring(response: 0.12, dampingFraction: 0.6), value: configuration.isPressed)
 		}
 	}
